@@ -1,0 +1,188 @@
+import Phaser from 'phaser';
+import { NPC_REGISTRY } from '@/data/registries';
+import { ensureCharacterSheet } from '@/game/art/characterCompositor';
+import { TILE_SIZE } from '@/game/art/tilesetBuilder';
+import type { Direction, MapNpcSpawn, NpcDefinition } from '@/types/game';
+import type { AmbianceSystem } from './AmbianceSystem';
+
+export interface ActiveNpc {
+  def: NpcDefinition;
+  sprite: Phaser.Physics.Arcade.Sprite;
+  sheetKey: string;
+  facing: Direction;
+  homeFacing: Direction;
+  chatterTimer: number;
+  behaviorTimer: number;
+  bubble?: Phaser.GameObjects.Container;
+  questMark?: Phaser.GameObjects.Text;
+}
+
+/**
+ * Manages living Y-sorted NPCs with idle animations, head-turning when approached,
+ * subtle role micro-behaviors (bard notes, smith sparks), and ambient speech bubbles.
+ */
+export class NpcSystem {
+  private scene: Phaser.Scene;
+  private ambiance: AmbianceSystem;
+  readonly npcs: ActiveNpc[] = [];
+
+  constructor(scene: Phaser.Scene, ambiance: AmbianceSystem) {
+    this.scene = scene;
+    this.ambiance = ambiance;
+  }
+
+  spawnNpcs(spawns: MapNpcSpawn[], staticGroup: Phaser.Physics.Arcade.StaticGroup): void {
+    for (const sp of spawns) {
+      const def = NPC_REGISTRY[sp.npcId];
+      if (!def) continue;
+
+      const sheetKey = ensureCharacterSheet(this.scene, def.appearance);
+      const px = sp.tileX * TILE_SIZE + 8;
+      const py = sp.tileY * TILE_SIZE + 8;
+
+      const sprite = this.scene.physics.add.sprite(px, py, sheetKey, 0);
+      sprite.setOrigin(0.5, 0.85);
+      sprite.setImmovable(true);
+      sprite.setDepth(py);
+      sprite.play(`${sheetKey}_idle_${sp.facing}`);
+
+      // Small foot collider so player doesn't walk through NPCs
+      const blocker = this.scene.add.rectangle(px, py - 2, 12, 8);
+      this.scene.physics.add.existing(blocker, true);
+      staticGroup.add(blocker);
+
+      // Subtle floating gold diamond above key story/companion NPCs
+      let questMark: Phaser.GameObjects.Text | undefined;
+      if (def.isCompanion) {
+        questMark = this.scene.add
+          .text(px, py - 30, '◆', {
+            fontFamily: 'Silkscreen, monospace',
+            fontSize: '7px',
+            color: '#ffe285',
+            stroke: '#26191b',
+            strokeThickness: 2,
+          })
+          .setOrigin(0.5)
+          .setDepth(1460);
+        this.scene.tweens.add({
+          targets: questMark,
+          y: py - 33,
+          yoyo: true,
+          repeat: -1,
+          duration: 1100,
+          ease: 'Sine.easeInOut',
+        });
+      }
+
+      this.npcs.push({
+        def,
+        sprite,
+        sheetKey,
+        facing: sp.facing,
+        homeFacing: sp.facing,
+        chatterTimer: 2500 + Math.random() * 5500,
+        behaviorTimer: Math.random() * 1400,
+        questMark,
+      });
+    }
+  }
+
+  update(delta: number, playerX: number, playerY: number, isLocked: boolean): void {
+    for (const npc of this.npcs) {
+      const dist = Phaser.Math.Distance.Between(playerX, playerY, npc.sprite.x, npc.sprite.y);
+
+      // 1. Natural head-turning when the player walks close
+      let desiredFacing: Direction = npc.homeFacing;
+      if (dist < 42) {
+        const dx = playerX - npc.sprite.x;
+        const dy = playerY - npc.sprite.y;
+        if (Math.abs(dx) > Math.abs(dy)) {
+          desiredFacing = dx < 0 ? 'left' : 'right';
+        } else {
+          desiredFacing = dy < 0 ? 'up' : 'down';
+        }
+      }
+
+      if (desiredFacing !== npc.facing) {
+        npc.facing = desiredFacing;
+        npc.sprite.play(`${npc.sheetKey}_idle_${npc.facing}`, true);
+      }
+
+      // 2. Role micro-behaviors (Bard strums music notes, Smith hammers sparks!)
+      npc.behaviorTimer += delta;
+      if (npc.def.behavior === 'bard' && npc.behaviorTimer > 1900) {
+        npc.behaviorTimer = 0;
+        this.ambiance.spawnMusicNote(npc.sprite.x, npc.sprite.y - 4);
+      } else if (npc.def.behavior === 'smith' && npc.behaviorTimer > 2100) {
+        npc.behaviorTimer = 0;
+        // Subtle hammer swing hop
+        this.scene.tweens.add({
+          targets: npc.sprite,
+          y: npc.sprite.y - 2,
+          yoyo: true,
+          duration: 120,
+        });
+      }
+
+      // 3. Ambient overheard chatter bubble when strolling nearby
+      if (!isLocked && npc.def.ambientLines.length > 0 && dist < 86 && dist > 20) {
+        npc.chatterTimer -= delta;
+        if (npc.chatterTimer <= 0 && !npc.bubble) {
+          npc.chatterTimer = 8500 + Math.random() * 6500;
+          const line =
+            npc.def.ambientLines[Math.floor(Math.random() * npc.def.ambientLines.length)]!;
+          this.showAmbientBubble(npc, line);
+        }
+      }
+    }
+  }
+
+  private showAmbientBubble(npc: ActiveNpc, text: string): void {
+    const label = this.scene.add
+      .text(0, 0, text, {
+        fontFamily: 'Crimson Pro, Georgia, serif',
+        fontSize: '9px',
+        color: '#2b1e1b',
+        wordWrap: { width: 120 },
+        align: 'center',
+      })
+      .setOrigin(0.5);
+
+    const padX = 5;
+    const padY = 3;
+    const bg = this.scene.add.rectangle(
+      0,
+      0,
+      label.width + padX * 2,
+      label.height + padY * 2,
+      0xfaf1dc,
+      0.94,
+    );
+    bg.setStrokeStyle(1, 0x5c4234, 1);
+
+    const container = this.scene.add.container(npc.sprite.x, npc.sprite.y - 36, [bg, label]);
+    container.setDepth(1700);
+    container.setAlpha(0);
+    npc.bubble = container;
+
+    this.scene.tweens.add({
+      targets: container,
+      alpha: 1,
+      y: npc.sprite.y - 40,
+      duration: 240,
+      onComplete: () => {
+        this.scene.time.delayedCall(3200, () => {
+          this.scene.tweens.add({
+            targets: container,
+            alpha: 0,
+            duration: 320,
+            onComplete: () => {
+              container.destroy();
+              if (npc.bubble === container) npc.bubble = undefined;
+            },
+          });
+        });
+      },
+    });
+  }
+}
