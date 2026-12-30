@@ -1,0 +1,455 @@
+import Phaser from 'phaser';
+import { MAP_REGISTRY } from '@/data/registries';
+import { ensureCharacterSheet } from '@/game/art/characterCompositor';
+import { hash2D } from '@/game/art/pixelCanvas';
+import { ensureBuildingTexture, TILE_SIZE } from '@/game/art/tilesetBuilder';
+import { gameEvents } from '@/game/events';
+import { AmbianceSystem } from '@/game/systems/AmbianceSystem';
+import { LightingSystem } from '@/game/systems/LightingSystem';
+import { NpcSystem } from '@/game/systems/NpcSystem';
+import { useGameStore } from '@/store/gameStore';
+import type { Direction, GroundTileType, MapDefinition } from '@/types/game';
+
+interface InteractableTarget {
+  id: string;
+  x: number;
+  y: number;
+  radius: number;
+  label: string;
+  actionHint: string;
+  onInteract: () => void;
+}
+
+const PLAYER_SPEED = 78;
+
+export class WorldScene extends Phaser.Scene {
+  private mapDef!: MapDefinition;
+  private player!: Phaser.Physics.Arcade.Sprite;
+  private playerSheetKey = '';
+  private facing: Direction = 'down';
+
+  private cursors!: Phaser.Types.Input.Keyboard.CursorKeys;
+  private keys!: {
+    w: Phaser.Input.Keyboard.Key;
+    a: Phaser.Input.Keyboard.Key;
+    s: Phaser.Input.Keyboard.Key;
+    d: Phaser.Input.Keyboard.Key;
+    e: Phaser.Input.Keyboard.Key;
+    space: Phaser.Input.Keyboard.Key;
+    enter: Phaser.Input.Keyboard.Key;
+    j: Phaser.Input.Keyboard.Key;
+    t: Phaser.Input.Keyboard.Key;
+  };
+
+  private waterTiles: Array<{ img: Phaser.GameObjects.Image; phase: number }> = [];
+  private animatedProps: Array<{ img: Phaser.GameObjects.Image; prefix: string }> = [];
+  private animFrameTick = 0;
+  private animFrameToggle = 0;
+
+  private ambiance!: AmbianceSystem;
+  private lighting!: LightingSystem;
+  private npcSystem!: NpcSystem;
+  private interactables: InteractableTarget[] = [];
+  private currentTarget: InteractableTarget | null = null;
+  private focusRing!: Phaser.GameObjects.Arc;
+  private unsubEvents: Array<() => void> = [];
+
+  constructor() {
+    super('WorldScene');
+  }
+
+  create(): void {
+    const store = useGameStore.getState();
+    const map = MAP_REGISTRY[store.currentMapId] ?? MAP_REGISTRY['alderbrook']!;
+    this.mapDef = map;
+
+    const worldW = map.width * TILE_SIZE;
+    const worldH = map.height * TILE_SIZE;
+    this.physics.world.setBounds(0, 0, worldW, worldH);
+
+    const staticColliders = this.physics.add.staticGroup();
+    this.ambiance = new AmbianceSystem(this);
+    this.lighting = new LightingSystem(this, worldW, worldH, store.timeOfDay);
+    this.npcSystem = new NpcSystem(this, this.ambiance);
+
+    // 1. Render organic multi-variant ground tiles & water colliders
+    this.renderGround(map, staticColliders);
+
+    // 2. Render buildings (auto-colliders, overhanging roofs, warm windows, chimney smoke)
+    this.renderBuildings(map, staticColliders);
+
+    // 3. Render hand-crafted props, foliage, lights & interactive points
+    this.renderProps(map, staticColliders);
+
+    // 4. Spawn living wildlife (pettable cat, startling birds, butterflies)
+    this.ambiance.spawnWildlife(map.wildlife);
+    for (const cat of this.ambiance.cats) {
+      this.interactables.push({
+        id: `cat_${cat.name}`,
+        x: cat.x,
+        y: cat.y,
+        radius: 26,
+        label: cat.name,
+        actionHint: 'Pet',
+        onInteract: () => {
+          this.ambiance.spawnHeartBurst(cat.x, cat.y);
+          useGameStore.getState().recordCatPet();
+        },
+      });
+    }
+
+    // 5. Spawn Y-sorted living NPCs
+    this.npcSystem.spawnNpcs(map.npcs, staticColliders);
+    for (const npc of this.npcSystem.npcs) {
+      this.interactables.push({
+        id: npc.def.id,
+        x: npc.sprite.x,
+        y: npc.sprite.y,
+        radius: 28,
+        label: npc.def.name,
+        actionHint: 'Speak',
+        onInteract: () => {
+          useGameStore.getState().openDialogue(npc.def.defaultDialogueId);
+        },
+      });
+    }
+
+    // 6. Spawn player with live layered chibi appearance
+    const spawn = map.spawnPoints['south_gate'] ?? { tileX: 17, tileY: 22, facing: 'up' as Direction };
+    this.facing = spawn.facing;
+    this.playerSheetKey = ensureCharacterSheet(this, store.appearance);
+    this.player = this.physics.add.sprite(
+      spawn.tileX * TILE_SIZE + 8,
+      spawn.tileY * TILE_SIZE + 8,
+      this.playerSheetKey,
+      0,
+    );
+    this.player.setOrigin(0.5, 0.85);
+    this.player.setCollideWorldBounds(true);
+    // Forgiving foot collider for crisp Zelda/Stardew corner sliding
+    this.player.body?.setSize(10, 7);
+    this.player.body?.setOffset(7, 22);
+    this.player.play(`${this.playerSheetKey}_idle_${this.facing}`);
+
+    this.physics.add.collider(this.player, staticColliders);
+
+    // Subtle glowing ground ring highlighting the currently focused interactive object/NPC
+    this.focusRing = this.add.circle(0, 0, 10, 0xffe285, 0.14);
+    this.focusRing.setStrokeStyle(1, 0xffe285, 0.85);
+    this.focusRing.setDepth(5);
+    this.focusRing.setVisible(false);
+
+    // 7. Crisp pixel-perfect 3x camera
+    const cam = this.cameras.main;
+    cam.setZoom(3);
+    cam.setRoundPixels(true);
+    cam.setBounds(0, 0, worldW, worldH);
+    cam.startFollow(this.player, true, 0.12, 0.12);
+
+    // 8. Input bindings
+    this.cursors = this.input.keyboard!.createCursorKeys();
+    this.keys = {
+      w: this.input.keyboard!.addKey(Phaser.Input.Keyboard.KeyCodes.W),
+      a: this.input.keyboard!.addKey(Phaser.Input.Keyboard.KeyCodes.A),
+      s: this.input.keyboard!.addKey(Phaser.Input.Keyboard.KeyCodes.S),
+      d: this.input.keyboard!.addKey(Phaser.Input.Keyboard.KeyCodes.D),
+      e: this.input.keyboard!.addKey(Phaser.Input.Keyboard.KeyCodes.E),
+      space: this.input.keyboard!.addKey(Phaser.Input.Keyboard.KeyCodes.SPACE),
+      enter: this.input.keyboard!.addKey(Phaser.Input.Keyboard.KeyCodes.ENTER),
+      j: this.input.keyboard!.addKey(Phaser.Input.Keyboard.KeyCodes.J),
+      t: this.input.keyboard!.addKey(Phaser.Input.Keyboard.KeyCodes.T),
+    };
+
+    // 9. Subscribe to live appearance & time-of-day updates from React UI
+    this.unsubEvents.push(
+      gameEvents.on('player:appearanceChanged', (appearance) => {
+        if (!this.scene.isActive()) return;
+        this.playerSheetKey = ensureCharacterSheet(this, appearance);
+        this.player.play(`${this.playerSheetKey}_idle_${this.facing}`, true);
+      }),
+      gameEvents.on('world:timeChanged', (tod) => {
+        this.lighting.setTimeOfDay(tod);
+      }),
+    );
+
+    this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
+      this.unsubEvents.forEach((fn) => fn());
+      this.unsubEvents = [];
+    });
+  }
+
+  private renderGround(map: MapDefinition, staticColliders: Phaser.Physics.Arcade.StaticGroup): void {
+    // Bake all static ground tiles into a single seamless canvas texture (zero 1px camera seams!)
+    const groundKey = `baked_ground_${map.id}`;
+    const canvasW = map.width * TILE_SIZE;
+    const canvasH = map.height * TILE_SIZE;
+
+    if (!this.textures.exists(groundKey)) {
+      const canvas = document.createElement('canvas');
+      canvas.width = canvasW;
+      canvas.height = canvasH;
+      const ctx = canvas.getContext('2d');
+      if (ctx) {
+        ctx.imageSmoothingEnabled = false;
+        for (let y = 0; y < map.height; y++) {
+          for (let x = 0; x < map.width; x++) {
+            const t = map.ground[y]?.[x] ?? 'grass';
+            if (t === 'water') continue;
+            const v = Math.floor(hash2D(x, y, 77) * 4);
+            const tileTex = this.textures.get(`tile_${t}_${v}`).getSourceImage() as HTMLCanvasElement;
+            ctx.drawImage(tileTex, x * TILE_SIZE, y * TILE_SIZE);
+          }
+        }
+      }
+      const tex = this.textures.addCanvas(groundKey, canvas);
+      tex?.setFilter(Phaser.Textures.FilterMode.NEAREST);
+    }
+
+    this.add.image(0, 0, groundKey).setOrigin(0).setDepth(0);
+
+    // Animated water tiles & water colliders
+    for (let y = 0; y < map.height; y++) {
+      for (let x = 0; x < map.width; x++) {
+        const t = map.ground[y]?.[x] ?? 'grass';
+        if (t !== 'water') continue;
+        const phase = (x + y) % 3;
+        const img = this.add.image(x * TILE_SIZE, y * TILE_SIZE, `tile_water_${phase}`).setOrigin(0);
+        img.setDepth(0);
+        this.waterTiles.push({ img, phase });
+
+        const block = this.add.rectangle(x * TILE_SIZE + 8, y * TILE_SIZE + 8, TILE_SIZE, TILE_SIZE);
+        this.physics.add.existing(block, true);
+        staticColliders.add(block);
+      }
+    }
+  }
+
+  private renderBuildings(
+    map: MapDefinition,
+    staticColliders: Phaser.Physics.Arcade.StaticGroup,
+  ): void {
+    this.ambiance.registerBuildingChimneys(map.buildings);
+
+    for (const b of map.buildings) {
+      const texKey = ensureBuildingTexture(this, b);
+      const px = b.tileX * TILE_SIZE;
+      const py = b.tileY * TILE_SIZE;
+      const w = b.tileW * TILE_SIZE;
+      const h = b.tileH * TILE_SIZE;
+
+      const img = this.add.image(px, py, texKey).setOrigin(0);
+      // Y-sort by building doorstep baseline so player walks cleanly behind roof eaves
+      img.setDepth(py + h - 6);
+
+      // Solid footprint covering walls (leaving top roof eaves walkable behind)
+      const wallH = Math.floor(h * 0.56);
+      const col = this.add.rectangle(px + w / 2, py + h - wallH / 2 - 4, w - 8, wallH);
+      this.physics.add.existing(col, true);
+      staticColliders.add(col);
+
+      // Subtle warm glow leaking from lit building windows
+      if (b.kind !== 'tower') {
+        this.lighting.addWarmLight(px + 15, py + h - 22, 42);
+        this.lighting.addWarmLight(px + w - 15, py + h - 22, 42);
+      }
+
+      if (b.doorExamineText) {
+        this.interactables.push({
+          id: `door_${b.id}`,
+          x: px + w / 2,
+          y: py + h + 2,
+          radius: 26,
+          label: b.name,
+          actionHint: 'Inspect',
+          onInteract: () => {
+            useGameStore.getState().showExamine(b.name, b.doorExamineText!);
+          },
+        });
+      }
+    }
+  }
+
+  private renderProps(map: MapDefinition, staticColliders: Phaser.Physics.Arcade.StaticGroup): void {
+    for (const pr of map.props) {
+      const px = pr.tileX * TILE_SIZE + 8;
+      const py = pr.tileY * TILE_SIZE + 12;
+
+      const isAnimated = pr.kind === 'fountain' || pr.kind === 'anvil_forge';
+      const texKey = isAnimated ? `prop_${pr.kind}_0` : `prop_${pr.kind}`;
+      const img = this.add.image(px, py, texKey).setOrigin(0.5, 0.85);
+      img.setDepth(pr.kind === 'stone_arch' ? py + 12 : py);
+
+      if (isAnimated) {
+        this.animatedProps.push({ img, prefix: `prop_${pr.kind}` });
+      }
+
+      // Gentle breeze sway on oak & cypress trees
+      if (pr.kind === 'oak_tree' || pr.kind === 'cypress_tree') {
+        this.tweens.add({
+          targets: img,
+          angle: { from: -1.1, to: 1.1 },
+          duration: 2400 + Math.random() * 900,
+          yoyo: true,
+          repeat: -1,
+          ease: 'Sine.easeInOut',
+        });
+      }
+
+      if (pr.kind === 'anvil_forge') {
+        this.ambiance.registerForge(px - 6, py - 10);
+      }
+
+      if (pr.lightRadius) {
+        this.lighting.addWarmLight(px, py - 14, pr.lightRadius);
+      }
+
+      if (pr.solid) {
+        const cw =
+          pr.kind === 'fountain'
+            ? 36
+            : pr.kind === 'anvil_forge' || pr.kind === 'flower_cart'
+              ? 28
+              : pr.kind === 'notice_board' || pr.kind === 'bench'
+                ? 22
+                : 12;
+        const ch = pr.kind === 'fountain' ? 16 : 10;
+        const col = this.add.rectangle(px, py - 4, cw, ch);
+        this.physics.add.existing(col, true);
+        staticColliders.add(col);
+      }
+
+      if (pr.examineText) {
+        this.interactables.push({
+          id: pr.id,
+          x: px,
+          y: py,
+          radius: pr.kind === 'fountain' || pr.kind === 'stone_arch' ? 38 : 26,
+          label: pr.examineTitle ?? 'Inspect',
+          actionHint: 'Examine',
+          onInteract: () => {
+            useGameStore
+              .getState()
+              .showExamine(pr.examineTitle ?? 'Notice', pr.examineText!, pr.onExamineFlag);
+          },
+        });
+      }
+    }
+  }
+
+  update(time: number, delta: number): void {
+    const store = useGameStore.getState();
+
+    // Water & animated props keep flowing even while reading dialogue!
+    this.animFrameTick += delta;
+    if (this.animFrameTick > 440) {
+      this.animFrameTick = 0;
+      this.animFrameToggle = (this.animFrameToggle + 1) % 6;
+      const waterFrame = this.animFrameToggle % 3;
+      const propFrame = this.animFrameToggle % 2;
+
+      for (const wt of this.waterTiles) {
+        wt.img.setTexture(`tile_water_${(wt.phase + waterFrame) % 3}`);
+      }
+      for (const ap of this.animatedProps) {
+        ap.img.setTexture(`${ap.prefix}_${propFrame}`);
+      }
+    }
+
+    // Hotkeys when playing (Journal 'J', Time of Day 'T')
+    if (store.screen === 'playing' && !store.activeDialogue) {
+      if (Phaser.Input.Keyboard.JustDown(this.keys.j)) {
+        store.toggleJournal();
+      }
+      if (Phaser.Input.Keyboard.JustDown(this.keys.t)) {
+        store.cycleTimeOfDay();
+      }
+    }
+
+    const locked = store.isWorldInputLocked();
+    this.lighting.update(time);
+    this.ambiance.update(time, delta, this.player.x, this.player.y);
+    this.npcSystem.update(delta, this.player.x, this.player.y, locked);
+
+    if (locked) {
+      this.player.setVelocity(0, 0);
+      this.player.play(`${this.playerSheetKey}_idle_${this.facing}`, true);
+      this.focusRing.setVisible(false);
+      return;
+    }
+
+    // Dismiss examine toast cleanly on Space/E or movement
+    const interactPressed =
+      Phaser.Input.Keyboard.JustDown(this.keys.e) ||
+      Phaser.Input.Keyboard.JustDown(this.keys.space) ||
+      Phaser.Input.Keyboard.JustDown(this.keys.enter);
+
+    if (store.examineNotice && interactPressed) {
+      store.closeExamine();
+      return;
+    }
+
+    // Smooth 8-directional Zelda/Stardew movement
+    let vx = 0;
+    let vy = 0;
+    if (this.cursors.left.isDown || this.keys.a.isDown) vx -= 1;
+    if (this.cursors.right.isDown || this.keys.d.isDown) vx += 1;
+    if (this.cursors.up.isDown || this.keys.w.isDown) vy -= 1;
+    if (this.cursors.down.isDown || this.keys.s.isDown) vy += 1;
+
+    if (vx !== 0 || vy !== 0) {
+      if (store.examineNotice) store.closeExamine();
+      const len = Math.hypot(vx, vy);
+      vx = (vx / len) * PLAYER_SPEED;
+      vy = (vy / len) * PLAYER_SPEED;
+      this.player.setVelocity(vx, vy);
+
+      if (Math.abs(vx) > Math.abs(vy)) {
+        this.facing = vx < 0 ? 'left' : 'right';
+      } else {
+        this.facing = vy < 0 ? 'up' : 'down';
+      }
+      this.player.play(`${this.playerSheetKey}_walk_${this.facing}`, true);
+
+      // Tactile footstep dust / tall-grass rustle feedback
+      const tx = Math.floor(this.player.x / TILE_SIZE);
+      const ty = Math.floor(this.player.y / TILE_SIZE);
+      const tileType: GroundTileType = this.mapDef.ground[ty]?.[tx] ?? 'grass';
+      this.ambiance.spawnStepFeedback(this.player.x, this.player.y, tileType, delta);
+    } else {
+      this.player.setVelocity(0, 0);
+      this.player.play(`${this.playerSheetKey}_idle_${this.facing}`, true);
+    }
+
+    // Crisp Y-sorting depth
+    this.player.setDepth(this.player.y);
+
+    // Find closest interactable in range
+    let closest: InteractableTarget | null = null;
+    let bestDist = Infinity;
+    for (const target of this.interactables) {
+      const d = Phaser.Math.Distance.Between(this.player.x, this.player.y, target.x, target.y);
+      if (d <= target.radius && d < bestDist) {
+        bestDist = d;
+        closest = target;
+      }
+    }
+
+    if (closest?.id !== this.currentTarget?.id) {
+      this.currentTarget = closest;
+      store.setNearbyPrompt(
+        closest ? { label: closest.label, actionHint: closest.actionHint } : null,
+      );
+    }
+
+    if (closest) {
+      this.focusRing.setVisible(true);
+      this.focusRing.setPosition(closest.x, closest.y);
+    } else {
+      this.focusRing.setVisible(false);
+    }
+
+    if (interactPressed && closest) {
+      closest.onInteract();
+    }
+  }
+}
