@@ -36,7 +36,7 @@ Layers are composited back-to-front per direction and frame:
 8. Headgear / Accessory (wanderer hat, shinobi mask/hood, woodland hood, scarf, circlet, eyepatch)
 9. Equipped Weapon & Rune Glow (sword, dagger, staff, bow, hammer, lute) & optional Knight steel pauldrons
 
-> **Design Note:** Players start with a focused 4-class creator (**Knight**, **Witch / Wizard**, **Assassin**, **Ranger**) and curated starter colors. Additional hats, cloaks, outfits, and dye colors are unlocked/purchased from town merchants & tailors so visual progression feels earned in-world.
+> **Design Note:** **Oath & Vault** is **classless** (*Fable* × *Zelda* style). Players start in the Character Creator with just their Name, Skin Tone, Hair Style, and Hair Color in grounded traveler gear. Weapons (swords, dirks, staves, bows), hats, hoods, masks, cloaks, pauldrons, and outfit dyes are earned, bought, and forged in-world.
 
 ---
 

@@ -11,9 +11,7 @@ src/
   types/                 # Pure domain interfaces (character, world, dialogue, quest, item)
   data/                  # Declarative, expandable game content
     palettes.ts          # Cohesive curated warm fantasy color ramps (skin, hair, outfits, stone, foliage)
-    classes.ts           # 4 playable hero classes (Knight, Witch/Wizard, Assassin, Ranger)
     ancestries.ts        # Visual anatomies & skin ramps (used for heroes and diverse world NPCs)
-    origins.ts           # Background hooks for character creation
     items.ts             # Weapons, armor, headgear, accessories, runes (extensible registry)
     npcs/                # Modular NPC & companion definitions (one file per region or major cast)
     dialogues/           # Branching dialogue scripts with condition/effect DSL
