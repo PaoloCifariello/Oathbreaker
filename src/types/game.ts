@@ -1,0 +1,325 @@
+export type Direction = 'down' | 'left' | 'right' | 'up';
+
+/** Playable hero classes (clean 4-archetype lineup) */
+export type HeroClassId = 'knight' | 'wizard' | 'assassin' | 'ranger';
+
+/** Visual anatomies supported by the pixel compositor (used for heroes and diverse world NPCs) */
+export type AncestryId =
+  | 'human'
+  | 'elf'
+  | 'dwarf'
+  | 'orc'
+  | 'goblin'
+  | 'dragonkin'
+  | 'tiefling';
+
+export type HairStyleId =
+  | 'tousled'
+  | 'long'
+  | 'braided'
+  | 'spiky'
+  | 'bob'
+  | 'ponytail'
+  | 'bald';
+
+export type AccessoryId =
+  | 'none'
+  | 'wanderer_hat'
+  | 'scarf'
+  | 'circlet'
+  | 'hood'
+  | 'shinobi_mask'
+  | 'eyepatch';
+
+export type WeaponVisualId =
+  | 'none'
+  | 'sword'
+  | 'dagger'
+  | 'staff'
+  | 'bow'
+  | 'hammer'
+  | 'lute';
+
+export type RuneElement = 'none' | 'fire' | 'frost' | 'shadow';
+
+export type OriginId = 'relic_debt' | 'missing_kin' | 'disgraced_squire';
+
+export interface ColorRamp {
+  name: string;
+  outline: string;
+  shadow: string;
+  base: string;
+  highlight: string;
+}
+
+export interface CharacterAppearance {
+  ancestry: AncestryId;
+  skinIndex: number;
+  hairStyle: HairStyleId;
+  hairColorIndex: number;
+  eyeColorIndex: number;
+  outfitColorIndex: number;
+  cloakColorIndex: number; // -1 means no cloak
+  accessory: AccessoryId;
+  weapon: WeaponVisualId;
+  hasPauldrons?: boolean;
+  weaponTier?: number; // 0..5 visual upgrade tier
+  weaponRune?: RuneElement;
+}
+
+export interface HeroClassDefinition {
+  id: HeroClassId;
+  name: string;
+  subtitle: string;
+  tagline: string;
+  perkName: string;
+  perkDescription: string;
+  defaultOutfitColorIndex: number;
+  defaultCloakColorIndex: number;
+  defaultAccessory: AccessoryId;
+  defaultWeapon: WeaponVisualId;
+  hasPauldrons?: boolean;
+}
+
+export interface AncestryDefinition {
+  id: AncestryId;
+  name: string;
+  tagline: string;
+  perkName: string;
+  perkDescription: string;
+  skinRamps: ColorRamp[];
+  hasPointedEars?: boolean;
+  hasWideEars?: boolean;
+  hasBeardByDefault?: boolean;
+  hasTusks?: boolean;
+  hasHorns?: 'dragon' | 'tiefling';
+  hasTail?: 'dragon' | 'tiefling';
+}
+
+export interface OriginDefinition {
+  id: OriginId;
+  name: string;
+  hook: string;
+  startingGold: number;
+  startingFlag: string;
+}
+
+export interface ItemDefinition {
+  id: string;
+  name: string;
+  slot: 'weapon' | 'offhand' | 'armor' | 'headgear' | 'accessory' | 'consumable' | 'material' | 'quest';
+  description: string;
+  rarity: 'common' | 'uncommon' | 'rare' | 'relic';
+  visualWeapon?: WeaponVisualId;
+  visualAccessory?: AccessoryId;
+  attackBonus?: number;
+  defenseBonus?: number;
+  upgradeLevel?: number;
+  rune?: RuneElement;
+  value: number;
+}
+
+export type NpcRole = 'villager' | 'companion' | 'merchant' | 'romance' | 'guard';
+export type NpcBehavior = 'idle' | 'smith' | 'bard' | 'patrol' | 'watch' | 'cat';
+
+export interface NpcDefinition {
+  id: string;
+  name: string;
+  title: string;
+  role: NpcRole;
+  appearance: CharacterAppearance;
+  behavior: NpcBehavior;
+  defaultDialogueId: string;
+  ambientLines: string[];
+  isCompanion?: boolean;
+  isRomanceable?: boolean;
+  bio?: string;
+}
+
+export type DialogueCondition =
+  | { type: 'hasFlag'; flag: string }
+  | { type: 'notFlag'; flag: string }
+  | { type: 'classIs'; heroClass: HeroClassId }
+  | { type: 'ancestryIs'; ancestry: AncestryId }
+  | { type: 'originIs'; origin: OriginId }
+  | { type: 'questActive'; questId: string }
+  | { type: 'questStage'; questId: string; stageId: string }
+  | { type: 'affinityAtLeast'; npcId: string; min: number };
+
+export type DialogueEffect =
+  | { type: 'setFlag'; flag: string; value: boolean }
+  | { type: 'startQuest'; questId: string; stageId: string }
+  | { type: 'advanceQuest'; questId: string; stageId: string }
+  | { type: 'completeQuest'; questId: string }
+  | { type: 'changeAffinity'; npcId: string; delta: number }
+  | { type: 'addGold'; amount: number }
+  | { type: 'addClue'; clueId: string; title: string; text: string }
+  | { type: 'petCat' };
+
+export type ChoiceTag = 'quest' | 'insight' | 'flirt' | 'blunt' | 'oath' | 'origin';
+
+export interface DialogueChoice {
+  text: string;
+  nextNodeId: string | null;
+  tag?: ChoiceTag;
+  condition?: DialogueCondition;
+  effects?: DialogueEffect[];
+}
+
+export interface DialogueNode {
+  id: string;
+  speakerName: string;
+  speakerTitle?: string;
+  speakerNpcId?: string;
+  text: string;
+  choices: DialogueChoice[];
+}
+
+export interface DialogueScript {
+  id: string;
+  entryNodeId: string;
+  /** Optional conditional overrides checked in order before entryNodeId */
+  conditionalEntries?: Array<{
+    condition: DialogueCondition;
+    nodeId: string;
+  }>;
+  nodes: Record<string, DialogueNode>;
+}
+
+export type QuestCategory = 'main' | 'side' | 'companion' | 'contract';
+
+export interface QuestStage {
+  id: string;
+  text: string;
+}
+
+export interface QuestDefinition {
+  id: string;
+  title: string;
+  category: QuestCategory;
+  region: string;
+  summary: string;
+  stages: QuestStage[];
+}
+
+export interface ActiveQuestState {
+  questId: string;
+  currentStageId: string;
+  completed: boolean;
+  completedStageIds: string[];
+}
+
+export interface ClueEntry {
+  id: string;
+  title: string;
+  text: string;
+  discoveredAt: string;
+}
+
+export type GroundTileType =
+  | 'grass'
+  | 'cobble'
+  | 'dirt'
+  | 'water'
+  | 'bridge'
+  | 'flowers'
+  | 'tall_grass'
+  | 'stone_plaza';
+
+export type BuildingKind = 'cottage' | 'tavern' | 'smithy' | 'tower' | 'cottage_forsale';
+
+export interface BuildingDef {
+  id: string;
+  kind: BuildingKind;
+  name: string;
+  tileX: number;
+  tileY: number;
+  tileW: number;
+  tileH: number;
+  roofTone: 'terracotta' | 'slate' | 'moss' | 'indigo';
+  chimney?: boolean;
+  doorExamineText?: string;
+  doorDialogueId?: string;
+  signText?: string;
+}
+
+export type PropKind =
+  | 'oak_tree'
+  | 'cypress_tree'
+  | 'lantern'
+  | 'fountain'
+  | 'notice_board'
+  | 'signpost'
+  | 'barrel'
+  | 'crate'
+  | 'flower_cart'
+  | 'anvil_forge'
+  | 'bench'
+  | 'for_sale_sign'
+  | 'well'
+  | 'shrub'
+  | 'stone_arch';
+
+export interface PropDef {
+  id: string;
+  kind: PropKind;
+  tileX: number;
+  tileY: number;
+  solid?: boolean;
+  lightRadius?: number;
+  examineTitle?: string;
+  examineText?: string;
+  dialogueId?: string;
+  onExamineFlag?: string;
+  clueOnExamine?: { id: string; title: string; text: string };
+}
+
+export interface MapNpcSpawn {
+  npcId: string;
+  tileX: number;
+  tileY: number;
+  facing: Direction;
+  patrolPoints?: Array<{ tileX: number; tileY: number }>;
+  condition?: DialogueCondition;
+}
+
+export interface WildlifeSpawn {
+  kind: 'bird' | 'butterfly' | 'cat';
+  tileX: number;
+  tileY: number;
+  name?: string;
+}
+
+export interface PortalDef {
+  id: string;
+  tileX: number;
+  tileY: number;
+  tileW: number;
+  tileH: number;
+  label: string;
+  targetMapId?: string;
+  targetSpawnId?: string;
+  lockedText?: string;
+}
+
+export type LightingPreset = 'golden_hour' | 'daylight' | 'dusk' | 'interior_warm';
+
+export interface MapDefinition {
+  id: string;
+  name: string;
+  subtitle: string;
+  region: string;
+  width: number;
+  height: number;
+  lightingPreset: LightingPreset;
+  spawnPoints: Record<string, { tileX: number; tileY: number; facing: Direction }>;
+  ground: GroundTileType[][];
+  buildings: BuildingDef[];
+  props: PropDef[];
+  npcs: MapNpcSpawn[];
+  wildlife: WildlifeSpawn[];
+  portals: PortalDef[];
+}
+
+export type ScreenPhase = 'creator' | 'playing';
+export type TimeOfDay = 'afternoon' | 'golden_hour' | 'dusk';
