@@ -1,5 +1,4 @@
 import { useEffect, useMemo } from 'react';
-import { HERO_CLASS_BY_ID } from '@/data/classes';
 import { DIALOGUE_REGISTRY, NPC_REGISTRY } from '@/data/registries';
 import { renderCharacterPreviewDataUrl } from '@/game/art/characterCompositor';
 import { useGameStore } from '@/store/gameStore';
@@ -17,7 +16,6 @@ const TAG_LABELS: Record<ChoiceTag, { label: string; cls: string }> = {
 export function DialogueOverlay() {
   const activeDialogue = useGameStore((s) => s.activeDialogue);
   const playerName = useGameStore((s) => s.playerName);
-  const heroClassId = useGameStore((s) => s.heroClass);
   const evaluateCondition = useGameStore((s) => s.evaluateCondition);
   const selectChoice = useGameStore((s) => s.selectDialogueChoice);
   const closeDialogue = useGameStore((s) => s.closeDialogue);
@@ -55,10 +53,7 @@ export function DialogueOverlay() {
 
   if (!node) return null;
 
-  const className = HERO_CLASS_BY_ID[heroClassId].name.toLowerCase();
-  const formattedText = node.text
-    .replaceAll('{playerName}', playerName)
-    .replaceAll('{heroClass}', className);
+  const formattedText = node.text.replaceAll('{playerName}', playerName);
 
   return (
     <div className="dialogue-backdrop">

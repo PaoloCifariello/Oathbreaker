@@ -1,13 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { ANCESTRY_BY_ID } from '@/data/ancestries';
-import { HERO_CLASS_BY_ID, HERO_CLASSES } from '@/data/classes';
-import { ORIGINS } from '@/data/origins';
-import {
-  CREATOR_HAIR_INDICES,
-  CREATOR_OUTFIT_INDICES,
-  HAIR_RAMPS,
-  OUTFIT_RAMPS,
-} from '@/data/palettes';
+import { CREATOR_HAIR_INDICES, HAIR_RAMPS } from '@/data/palettes';
 import { renderCharacterPreviewDataUrl } from '@/game/art/characterCompositor';
 import { useGameStore } from '@/store/gameStore';
 import type { Direction, HairStyleId } from '@/types/game';
@@ -24,12 +17,9 @@ const DIRS: Direction[] = ['down', 'left', 'up', 'right'];
 
 export function CharacterCreator() {
   const appearance = useGameStore((s) => s.appearance);
-  const heroClass = useGameStore((s) => s.heroClass);
   const playerName = useGameStore((s) => s.playerName);
-  const origin = useGameStore((s) => s.origin);
-  const setHeroClass = useGameStore((s) => s.setHeroClass);
   const setAppearance = useGameStore((s) => s.setAppearance);
-  const setPlayerIdentity = useGameStore((s) => s.setPlayerIdentity);
+  const setPlayerName = useGameStore((s) => s.setPlayerName);
   const beginAdventure = useGameStore((s) => s.beginAdventure);
   const loadFromLocal = useGameStore((s) => s.loadFromLocal);
   const hasSave = useGameStore((s) => s.hasLocalSave());
@@ -47,7 +37,6 @@ export function CharacterCreator() {
     return () => window.clearInterval(id);
   }, []);
 
-  const currentClass = HERO_CLASS_BY_ID[heroClass];
   const skinRamps = ANCESTRY_BY_ID.human.skinRamps;
   const previewDir = DIRS[previewDirIdx]!;
 
@@ -57,11 +46,9 @@ export function CharacterCreator() {
   );
 
   const randomizeHero = () => {
-    const cls = HERO_CLASSES[Math.floor(Math.random() * HERO_CLASSES.length)]!;
     const hairStyle = HAIR_STYLES[Math.floor(Math.random() * HAIR_STYLES.length)]!.id;
     const hairColorIndex =
       CREATOR_HAIR_INDICES[Math.floor(Math.random() * CREATOR_HAIR_INDICES.length)]!;
-    setHeroClass(cls.id);
     setAppearance({
       skinIndex: Math.floor(Math.random() * skinRamps.length),
       hairStyle,
@@ -71,7 +58,7 @@ export function CharacterCreator() {
 
   return (
     <div className="creator-backdrop">
-      <div className="creator-shell">
+      <div className="creator-shell creator-shell-compact">
         <header className="creator-header">
           <div>
             <span className="eyebrow">Aurelia • Forty Years After the Five Oaths</span>
@@ -89,8 +76,8 @@ export function CharacterCreator() {
           </div>
         </header>
 
-        <div className="creator-grid">
-          {/* Left Column: Live Animated Hero Turntable & Identity */}
+        <div className="creator-grid creator-grid-compact">
+          {/* Left: Animated Chibi Preview */}
           <section className="creator-stage">
             <div className="stage-pedestal">
               <div className="stage-glow" />
@@ -120,8 +107,11 @@ export function CharacterCreator() {
                 </button>
               </div>
             </div>
+          </section>
 
-            <div className="identity-block">
+          {/* Right: Clean Name & Look Customization */}
+          <section className="creator-controls">
+            <div className="control-group">
               <label className="field-label" htmlFor="hero-name">
                 Traveler’s Name
               </label>
@@ -130,40 +120,10 @@ export function CharacterCreator() {
                 type="text"
                 maxLength={20}
                 value={playerName}
-                onChange={(e) => setPlayerIdentity(e.target.value, origin)}
+                onChange={(e) => setPlayerName(e.target.value)}
                 className="parchment-input"
                 placeholder="Enter your name..."
               />
-            </div>
-
-            <div className="perk-card">
-              <div className="perk-title">
-                {currentClass.name} • <span>{currentClass.perkName}</span>
-              </div>
-              <p className="perk-desc">{currentClass.perkDescription}</p>
-            </div>
-          </section>
-
-          {/* Right Column: Focused 4-Class Picker, Curated Looks & Origin */}
-          <section className="creator-controls">
-            <div className="control-group">
-              <div className="field-label">Choose Your Class</div>
-              <div className="class-card-grid">
-                {HERO_CLASSES.map((c) => (
-                  <button
-                    key={c.id}
-                    type="button"
-                    className={`class-card ${heroClass === c.id ? 'active' : ''}`}
-                    onClick={() => setHeroClass(c.id)}
-                  >
-                    <div className="class-card-top">
-                      <span className="class-name">{c.name}</span>
-                      <span className="class-sub">{c.subtitle}</span>
-                    </div>
-                    <p className="class-tagline">{c.tagline}</p>
-                  </button>
-                ))}
-              </div>
             </div>
 
             <div className="control-row">
@@ -203,61 +163,28 @@ export function CharacterCreator() {
               </div>
             </div>
 
-            <div className="control-row">
-              <div className="control-group">
-                <div className="field-label">Hair Style</div>
-                <div className="pill-grid">
-                  {HAIR_STYLES.map((h) => (
-                    <button
-                      key={h.id}
-                      type="button"
-                      className={`pill-btn ${appearance.hairStyle === h.id ? 'active' : ''}`}
-                      onClick={() => setAppearance({ hairStyle: h.id })}
-                    >
-                      {h.label}
-                    </button>
-                  ))}
-                </div>
-              </div>
-
-              <div className="control-group">
-                <div className="field-label">Starter Tunic Dye</div>
-                <div className="swatch-row">
-                  {CREATOR_OUTFIT_INDICES.map((idx) => {
-                    const o = OUTFIT_RAMPS[idx]!;
-                    return (
-                      <button
-                        key={o.name}
-                        type="button"
-                        title={o.name}
-                        className={`swatch ${appearance.outfitColorIndex === idx ? 'active' : ''}`}
-                        style={{ background: o.base, borderColor: o.outline }}
-                        onClick={() => setAppearance({ outfitColorIndex: idx })}
-                      />
-                    );
-                  })}
-                </div>
-                <div className="dye-hint">
-                  More gear, cloaks &amp; dyes can be bought or dyed in towns.
-                </div>
-              </div>
-            </div>
-
-            <div className="origin-block">
-              <div className="field-label">Why You Came to Alderbrook</div>
-              <div className="origin-list">
-                {ORIGINS.map((o) => (
+            <div className="control-group">
+              <div className="field-label">Hair Style</div>
+              <div className="pill-grid">
+                {HAIR_STYLES.map((h) => (
                   <button
-                    key={o.id}
+                    key={h.id}
                     type="button"
-                    className={`origin-card ${origin === o.id ? 'active' : ''}`}
-                    onClick={() => setPlayerIdentity(playerName, o.id)}
+                    className={`pill-btn ${appearance.hairStyle === h.id ? 'active' : ''}`}
+                    onClick={() => setAppearance({ hairStyle: h.id })}
                   >
-                    <div className="origin-name">{o.name}</div>
-                    <div className="origin-hook">{o.hook}</div>
+                    {h.label}
                   </button>
                 ))}
               </div>
+            </div>
+
+            <div className="perk-card">
+              <p className="perk-desc">
+                No locked classes—shape your fighting style and look organically through the
+                weapons, outfits, gear dyes, and elemental runes you discover, buy, and forge across
+                Aurelia.
+              </p>
             </div>
 
             <div className="creator-footer">

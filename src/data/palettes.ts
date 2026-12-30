@@ -22,7 +22,7 @@ export const EYE_COLORS: Array<{ name: string; color: string; iris: string }> = 
   { name: 'Hazel', color: '#5c4228', iris: '#a68256' },
 ];
 
-/** Curated 5-color outfit palette (more gear dyes unlockable at town Tailors/Merchants!) */
+/** Curated 5-color outfit palette (unlocked & recolored at town Tailors/Merchants) */
 export const OUTFIT_RAMPS: ColorRamp[] = [
   { name: 'Ranger Olive', outline: '#1d2b1d', shadow: '#345233', base: '#4e7848', highlight: '#76a368' },
   { name: 'Steel Tunic', outline: '#1f2836', shadow: '#3c526e', base: '#5a789c', highlight: '#89a9cc' },
@@ -30,9 +30,6 @@ export const OUTFIT_RAMPS: ColorRamp[] = [
   { name: 'Slate Shadow', outline: '#1a1b24', shadow: '#323545', base: '#4c5166', highlight: '#727994' },
   { name: 'Arcane Indigo', outline: '#1a1933', shadow: '#35346e', base: '#52519c', highlight: '#7f7ec9' },
 ];
-
-/** Starter dyes offered during creation; other dyes & fabrics are earned/purchased in-world */
-export const CREATOR_OUTFIT_INDICES = [0, 1, 3, 4] as const;
 
 export const CLOAK_RAMPS: ColorRamp[] = [
   { name: 'Crimson Mantle', outline: '#331319', shadow: '#6e232e', base: '#a33744', highlight: '#cf5b67' },

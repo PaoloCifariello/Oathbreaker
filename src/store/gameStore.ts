@@ -1,6 +1,4 @@
 import { create } from 'zustand';
-import { HERO_CLASS_BY_ID } from '@/data/classes';
-import { ORIGIN_BY_ID } from '@/data/origins';
 import { DIALOGUE_REGISTRY, QUEST_REGISTRY } from '@/data/registries';
 import { gameEvents } from '@/game/events';
 import type {
@@ -9,8 +7,6 @@ import type {
   ClueEntry,
   DialogueCondition,
   DialogueEffect,
-  HeroClassId,
-  OriginId,
   ScreenPhase,
   TimeOfDay,
 } from '@/types/game';
@@ -41,8 +37,6 @@ export interface ToastMessage {
 export interface GameState {
   screen: ScreenPhase;
   playerName: string;
-  heroClass: HeroClassId;
-  origin: OriginId;
   appearance: CharacterAppearance;
   gold: number;
   currentMapId: string;
@@ -61,9 +55,8 @@ export interface GameState {
   toasts: ToastMessage[];
 
   // Actions
-  setHeroClass: (heroClass: HeroClassId) => void;
   setAppearance: (patch: Partial<CharacterAppearance>) => void;
-  setPlayerIdentity: (name: string, origin: OriginId) => void;
+  setPlayerName: (name: string) => void;
   beginAdventure: () => void;
   cycleTimeOfDay: () => void;
   setNearbyPrompt: (prompt: NearbyPrompt | null) => void;
@@ -84,38 +77,29 @@ export interface GameState {
   hasLocalSave: () => boolean;
 }
 
-function buildClassAppearance(
-  heroClass: HeroClassId,
-  base?: Partial<CharacterAppearance>,
-): CharacterAppearance {
-  const def = HERO_CLASS_BY_ID[heroClass];
-  return {
-    ancestry: 'human',
-    skinIndex: base?.skinIndex ?? 0,
-    hairStyle: base?.hairStyle ?? 'tousled',
-    hairColorIndex: base?.hairColorIndex ?? 1,
-    eyeColorIndex: base?.eyeColorIndex ?? 0,
-    outfitColorIndex: def.defaultOutfitColorIndex,
-    cloakColorIndex: def.defaultCloakColorIndex,
-    accessory: def.defaultAccessory,
-    weapon: def.defaultWeapon,
-    hasPauldrons: def.hasPauldrons ?? false,
-    weaponTier: 0,
-    weaponRune: 'none',
-  };
-}
-
-export const DEFAULT_APPEARANCE: CharacterAppearance = buildClassAppearance('knight');
+/** Grounded classless traveler starting look — gear, cloaks, hats & dyes are earned in-world */
+export const DEFAULT_APPEARANCE: CharacterAppearance = {
+  ancestry: 'human',
+  skinIndex: 0,
+  hairStyle: 'tousled',
+  hairColorIndex: 1,
+  eyeColorIndex: 0,
+  outfitColorIndex: 0,
+  cloakColorIndex: -1,
+  accessory: 'none',
+  weapon: 'sword',
+  hasPauldrons: false,
+  weaponTier: 0,
+  weaponRune: 'none',
+};
 
 let toastSeq = 1;
 
 export const useGameStore = create<GameState>((set, get) => ({
   screen: 'creator',
   playerName: 'Rowen',
-  heroClass: 'knight',
-  origin: 'relic_debt',
   appearance: { ...DEFAULT_APPEARANCE },
-  gold: 45,
+  gold: 40,
   currentMapId: 'alderbrook',
   timeOfDay: 'golden_hour',
 
@@ -137,13 +121,6 @@ export const useGameStore = create<GameState>((set, get) => ({
   nearbyPrompt: null,
   toasts: [],
 
-  setHeroClass: (heroClass) =>
-    set((state) => {
-      const next = buildClassAppearance(heroClass, state.appearance);
-      gameEvents.emit('player:appearanceChanged', next);
-      return { heroClass, appearance: next };
-    }),
-
   setAppearance: (patch) =>
     set((state) => {
       const next = { ...state.appearance, ...patch };
@@ -151,22 +128,15 @@ export const useGameStore = create<GameState>((set, get) => ({
       return { appearance: next };
     }),
 
-  setPlayerIdentity: (playerName, origin) => {
-    set({ playerName, origin });
-  },
+  setPlayerName: (playerName) => set({ playerName }),
 
   beginAdventure: () => {
     const state = get();
-    const originDef = ORIGIN_BY_ID[state.origin];
     const cleanName = state.playerName.trim() || 'Traveler';
     set({
       screen: 'playing',
       playerName: cleanName,
-      gold: originDef.startingGold,
-      flags: {
-        ...state.flags,
-        [originDef.startingFlag]: true,
-      },
+      gold: 40,
       quests: {
         mq_ironbound_silence: {
           questId: 'mq_ironbound_silence',
@@ -177,7 +147,7 @@ export const useGameStore = create<GameState>((set, get) => ({
       },
       examineNotice: {
         title: 'Arrival at Alderbrook',
-        text: `Golden light washes over the cobbles of Alderbrook. ${originDef.hook} Somewhere ahead, the bells have gone unusually quiet—Sir Haldor, one of the Five Oathkeepers, was found dead behind his own barred tower door at dawn.`,
+        text: 'Golden afternoon light warms the cobbles of Alderbrook. Ever since a tremor cracked the ancient Vault north of the hills, treasure-hunters and whispers have flooded the town—yet the square feels strangely hushed. At dawn, Sir Haldor, one of the legendary Five Oathkeepers, was found dead behind his own barred tower door.',
       },
     });
   },
@@ -285,12 +255,8 @@ export const useGameStore = create<GameState>((set, get) => ({
         return Boolean(s.flags[cond.flag]);
       case 'notFlag':
         return !s.flags[cond.flag];
-      case 'classIs':
-        return s.heroClass === cond.heroClass;
       case 'ancestryIs':
         return s.appearance.ancestry === cond.ancestry;
-      case 'originIs':
-        return s.origin === cond.origin;
       case 'questActive': {
         const q = s.quests[cond.questId];
         return Boolean(q && !q.completed);
@@ -401,8 +367,6 @@ export const useGameStore = create<GameState>((set, get) => ({
     const s = get();
     const payload = {
       playerName: s.playerName,
-      heroClass: s.heroClass,
-      origin: s.origin,
       appearance: s.appearance,
       gold: s.gold,
       currentMapId: s.currentMapId,
@@ -422,13 +386,10 @@ export const useGameStore = create<GameState>((set, get) => ({
     if (!raw) return false;
     try {
       const parsed = JSON.parse(raw);
-      const loadedClass: HeroClassId = parsed.heroClass ?? 'knight';
       set({
         screen: 'playing',
         playerName: parsed.playerName ?? 'Traveler',
-        heroClass: loadedClass,
-        origin: parsed.origin ?? 'relic_debt',
-        appearance: { ...buildClassAppearance(loadedClass), ...(parsed.appearance ?? {}) },
+        appearance: { ...DEFAULT_APPEARANCE, ...(parsed.appearance ?? {}) },
         gold: parsed.gold ?? 40,
         currentMapId: parsed.currentMapId ?? 'alderbrook',
         timeOfDay: parsed.timeOfDay ?? 'golden_hour',

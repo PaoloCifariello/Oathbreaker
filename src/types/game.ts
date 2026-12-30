@@ -1,8 +1,5 @@
 export type Direction = 'down' | 'left' | 'right' | 'up';
 
-/** Playable hero classes (clean 4-archetype lineup) */
-export type HeroClassId = 'knight' | 'wizard' | 'assassin' | 'ranger';
-
 /** Visual anatomies supported by the pixel compositor (used for heroes and diverse world NPCs) */
 export type AncestryId =
   | 'human'
@@ -42,8 +39,6 @@ export type WeaponVisualId =
 
 export type RuneElement = 'none' | 'fire' | 'frost' | 'shadow';
 
-export type OriginId = 'relic_debt' | 'missing_kin' | 'disgraced_squire';
-
 export interface ColorRamp {
   name: string;
   outline: string;
@@ -67,20 +62,6 @@ export interface CharacterAppearance {
   weaponRune?: RuneElement;
 }
 
-export interface HeroClassDefinition {
-  id: HeroClassId;
-  name: string;
-  subtitle: string;
-  tagline: string;
-  perkName: string;
-  perkDescription: string;
-  defaultOutfitColorIndex: number;
-  defaultCloakColorIndex: number;
-  defaultAccessory: AccessoryId;
-  defaultWeapon: WeaponVisualId;
-  hasPauldrons?: boolean;
-}
-
 export interface AncestryDefinition {
   id: AncestryId;
   name: string;
@@ -94,14 +75,6 @@ export interface AncestryDefinition {
   hasTusks?: boolean;
   hasHorns?: 'dragon' | 'tiefling';
   hasTail?: 'dragon' | 'tiefling';
-}
-
-export interface OriginDefinition {
-  id: OriginId;
-  name: string;
-  hook: string;
-  startingGold: number;
-  startingFlag: string;
 }
 
 export interface ItemDefinition {
@@ -139,9 +112,7 @@ export interface NpcDefinition {
 export type DialogueCondition =
   | { type: 'hasFlag'; flag: string }
   | { type: 'notFlag'; flag: string }
-  | { type: 'classIs'; heroClass: HeroClassId }
   | { type: 'ancestryIs'; ancestry: AncestryId }
-  | { type: 'originIs'; origin: OriginId }
   | { type: 'questActive'; questId: string }
   | { type: 'questStage'; questId: string; stageId: string }
   | { type: 'affinityAtLeast'; npcId: string; min: number };
