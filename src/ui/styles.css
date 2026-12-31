@@ -2998,6 +2998,322 @@ button.action-pill:hover {
   color: #cbbba3;
 }
 
+/* =============================================================================
+   World Map Pixel Parchment Modal & Skippable Roadside Vignette Card
+   ============================================================================= */
+.journal-map-btn {
+  border-color: rgba(217, 167, 74, 0.65);
+  color: #f5de9a;
+  padding: 3px 8px;
+}
+
+.world-map-modal {
+  width: min(760px, 94vw);
+  background: linear-gradient(180deg, #2b211c 0%, #1d1614 100%);
+  border: 2px solid var(--brass);
+  border-radius: 4px;
+  box-shadow: 0 18px 46px rgba(0, 0, 0, 0.72), inset 0 0 0 2px #120d0c;
+  color: var(--ink-light);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.world-map-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 16px 10px;
+  border-bottom: 1px solid rgba(217, 167, 74, 0.3);
+}
+
+.world-map-header h2 {
+  margin: 0;
+  font-size: 1.25rem;
+  color: #f7e3a8;
+}
+
+.world-map-subtitle {
+  margin: 2px 0 0;
+  font-size: 0.82rem;
+  color: #c9b89c;
+}
+
+.world-map-parchment {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 100 / 62;
+  background: #e4d1ad;
+  border-bottom: 2px solid #261a1e;
+  box-shadow: inset 0 0 0 3px #c5ad82, inset 0 0 0 5px #8a724f;
+  overflow: hidden;
+}
+
+.world-map-svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  image-rendering: pixelated;
+}
+
+.world-map-compass {
+  position: absolute;
+  top: 10px;
+  left: 12px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  font-family: 'Silkscreen', monospace;
+  font-size: 0.62rem;
+  line-height: 1;
+  color: #573d2c;
+  opacity: 0.82;
+  pointer-events: none;
+}
+
+.compass-cross {
+  font-size: 0.85rem;
+  margin-top: 1px;
+}
+
+.world-map-pin {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  background: transparent;
+  border: 0;
+  padding: 2px;
+  cursor: pointer;
+  z-index: 4;
+}
+
+.world-map-pin-dot {
+  width: 12px;
+  height: 12px;
+  background: #9e3a2e;
+  border: 2px solid #261a1e;
+  box-shadow: 0 2px 0 rgba(38, 26, 30, 0.45);
+  transition: transform 0.1s;
+}
+
+.world-map-pin.is-here .world-map-pin-dot {
+  background: #e8b546;
+  box-shadow: 0 0 0 2px #261a1e, 0 0 0 4px #ffe494;
+}
+
+.world-map-pin.is-locked .world-map-pin-dot {
+  background: #877a68;
+  border-style: dashed;
+}
+
+.world-map-pin.selected .world-map-pin-dot,
+.world-map-pin:hover .world-map-pin-dot {
+  transform: scale(1.2);
+}
+
+.world-map-pin-label {
+  font-family: 'Silkscreen', monospace;
+  font-size: 0.56rem;
+  color: #261a1e;
+  background: rgba(246, 235, 210, 0.94);
+  border: 1px solid #573d2c;
+  padding: 2px 6px;
+  white-space: nowrap;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  box-shadow: 0 2px 0 rgba(38, 26, 30, 0.28);
+}
+
+.world-map-pin.selected .world-map-pin-label {
+  background: #261a1e;
+  color: #ffe8a3;
+  border-color: var(--brass-bright);
+}
+
+.world-map-pin.is-locked .world-map-pin-label {
+  background: rgba(226, 214, 190, 0.88);
+  color: #5c5042;
+  border-style: dashed;
+}
+
+.pin-here-tag {
+  font-style: normal;
+  font-size: 0.48rem;
+  padding: 0 3px;
+  background: #d99b38;
+  color: #1c1311;
+}
+
+.world-map-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  padding: 12px 16px;
+  background: #1d1614;
+}
+
+.world-map-detail {
+  min-width: 0;
+  flex: 1;
+}
+
+.world-map-detail-top {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.world-map-detail-top strong {
+  font-size: 1rem;
+  color: #f7e3a8;
+}
+
+.world-map-region-pill {
+  font-family: 'Silkscreen', monospace;
+  font-size: 0.52rem;
+  padding: 2px 6px;
+  border: 1px solid rgba(217, 167, 74, 0.35);
+  background: rgba(16, 11, 10, 0.65);
+  color: #c9b89c;
+}
+
+.world-map-desc {
+  margin: 4px 0 0;
+  font-size: 0.86rem;
+  color: #d6c5ab;
+}
+
+.world-map-actions {
+  flex-shrink: 0;
+}
+
+.world-map-status-pill {
+  display: inline-block;
+  font-family: 'Silkscreen', monospace;
+  font-size: 0.58rem;
+  padding: 6px 10px;
+  border: 1px solid rgba(217, 167, 74, 0.35);
+  background: rgba(20, 15, 13, 0.8);
+  color: #c9b89c;
+}
+
+.world-map-status-pill.here {
+  border-color: var(--brass-bright);
+  color: #ffe394;
+}
+
+.world-map-status-pill.locked {
+  border-style: dashed;
+  color: #a89982;
+}
+
+.road-vignette-backdrop {
+  position: absolute;
+  inset: 0;
+  background: rgba(18, 13, 12, 0.72);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  z-index: 10;
+}
+
+.road-vignette-card {
+  width: min(460px, 100%);
+  background: linear-gradient(180deg, #2d221c 0%, #1c1513 100%);
+  border: 2px solid var(--brass);
+  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.78), inset 0 0 0 2px #120d0c;
+  padding: 14px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.road-vignette-kicker {
+  font-family: 'Silkscreen', monospace;
+  font-size: 0.54rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--brass-bright);
+}
+
+.road-vignette-card h3 {
+  margin: 0;
+  font-size: 1.05rem;
+  color: #f7e3a8;
+}
+
+.road-vignette-body {
+  margin: 0;
+  font-size: 0.88rem;
+  line-height: 1.4;
+  color: #e6d7be;
+}
+
+.road-vignette-choices {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-top: 4px;
+}
+
+.road-choice-btn {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  width: 100%;
+  text-align: left;
+  padding: 8px 10px;
+  background: rgba(45, 34, 28, 0.92);
+  border: 1px solid rgba(217, 167, 74, 0.55);
+  color: #f5e6cc;
+  font-size: 0.84rem;
+  cursor: pointer;
+}
+
+.road-choice-btn:hover:not(:disabled) {
+  border-color: var(--brass-bright);
+  background: rgba(74, 53, 38, 0.95);
+}
+
+.road-choice-btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.road-choice-skip {
+  border-color: rgba(180, 165, 145, 0.35);
+  color: #c7b8a1;
+}
+
+.road-choice-cost {
+  font-family: 'Silkscreen', monospace;
+  font-size: 0.56rem;
+  color: #ffd875;
+  white-space: nowrap;
+}
+
+.road-choice-cost.unaffordable {
+  color: #e88080;
+}
+
+.road-vignette-esc-hint {
+  margin: 2px 0 0;
+  font-family: 'Silkscreen', monospace;
+  font-size: 0.5rem;
+  color: #a89982;
+}
+
+
 .meta-stat-stealth-pos {
   color: #d4bdff;
 }

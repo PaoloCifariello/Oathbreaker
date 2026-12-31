@@ -55,6 +55,7 @@ export function JournalModal() {
   const assetsReady = useAssetsReady();
   const activeModal = useGameStore((s) => s.activeModal);
   const openModal = useGameStore((s) => s.openModal);
+  const openWorldMap = useGameStore((s) => s.openWorldMap);
   const quests = useGameStore((s) => s.quests);
   const trackedQuestId = useGameStore((s) => s.trackedQuestId);
   const toggleTrackQuest = useGameStore((s) => s.toggleTrackQuest);
@@ -199,6 +200,13 @@ export function JournalModal() {
             </div>
           </div>
           <div className="modal-close-group">
+            <button
+              type="button"
+              className="btn-tiny journal-map-btn"
+              onClick={() => openWorldMap('view')}
+            >
+              {t('journal.worldMapBtn')}
+            </button>
             <span className="close-key-hint">[J / ESC]</span>
             <button type="button" className="btn-tiny" onClick={() => openModal(null)}>
               ✕

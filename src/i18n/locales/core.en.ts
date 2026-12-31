@@ -237,6 +237,7 @@ export const CORE_EN: LocaleDictionary = {
   'journal.tab.quests': 'Quests',
   'journal.tab.clues': 'Clues',
   'journal.tab.people': 'People',
+  'journal.worldMapBtn': 'World Map',
   'journal.quest.one': '{count} Quest',
   'journal.quest.other': '{count} Quests',
   'journal.clue.one': '{count} Clue',
@@ -398,4 +399,19 @@ export const CORE_EN: LocaleDictionary = {
   'burst.posture': 'Posture Break',
   'burst.charged': 'Charged Shot',
   'burst.rune': 'Rune Focus',
+
+  // World Map Parchment Shell
+  'worldMap.title': 'Map of Aurelia',
+  'worldMap.travelSubtitle': 'Select a discovered landmark to ride there.',
+  'worldMap.viewOnlyHint': 'Read-only view. Visit any crossroads signpost to travel.',
+  'worldMap.backToJournal': 'Journal',
+  'worldMap.here': 'Here',
+  'worldMap.travelBtn': 'Travel Here',
+  'worldMap.currentStop': 'You Are Here',
+  'worldMap.roadAhead': 'Road Ahead',
+  'worldMap.signpostRequired': 'Use a Signpost',
+  'worldMap.vignetteKicker': 'Along the Road',
+  'worldMap.needGold': '{cost}g (Need gold)',
+  'worldMap.vignetteSkipHint': 'Press [Esc] or Keep Riding to skip cleanly.',
+  'worldMap.continueJourney': 'Continue to {dest}',
 };

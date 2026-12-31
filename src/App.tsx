@@ -9,6 +9,7 @@ import { HudOverlay } from '@/ui/HudOverlay';
 import { InventoryModal } from '@/ui/InventoryModal';
 import { JournalModal } from '@/ui/JournalModal';
 import { TailorModal } from '@/ui/TailorModal';
+import { WorldMapModal } from '@/ui/WorldMapModal';
 
 export function App() {
   const screen = useGameStore((s) => s.screen);
@@ -51,6 +52,7 @@ export function App() {
         return;
       }
       if (e.key === 'Escape') {
+        if (e.defaultPrevented) return;
         e.preventDefault();
         openModal(null);
       }
@@ -69,6 +71,7 @@ export function App() {
           <HudOverlay />
           <DialogueOverlay />
           <JournalModal />
+          <WorldMapModal />
           <InventoryModal />
           <TailorModal />
           <ForgeModal />

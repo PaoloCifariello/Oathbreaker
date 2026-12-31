@@ -237,6 +237,7 @@ export const CORE_IT: LocaleDictionary = {
   'journal.tab.quests': 'Missioni',
   'journal.tab.clues': 'Indizi',
   'journal.tab.people': 'Persone',
+  'journal.worldMapBtn': 'Mappa',
   'journal.quest.one': '{count} Missione',
   'journal.quest.other': '{count} Missioni',
   'journal.clue.one': '{count} Indizio',
@@ -398,4 +399,19 @@ export const CORE_IT: LocaleDictionary = {
   'burst.posture': 'Spezza Guardia',
   'burst.charged': 'Tiro Caricato',
   'burst.rune': 'Focus Runico',
+
+  // World Map Parchment Shell
+  'worldMap.title': 'Mappa di Aurelia',
+  'worldMap.travelSubtitle': 'Scegli un luogo scoperto per metterti in viaggio.',
+  'worldMap.viewOnlyHint': 'Solo lettura. Usa un cartello stradale per viaggiare.',
+  'worldMap.backToJournal': 'Diario',
+  'worldMap.here': 'Qui',
+  'worldMap.travelBtn': 'Viaggia Qui',
+  'worldMap.currentStop': 'Sei Qui',
+  'worldMap.roadAhead': 'Strada Avanti',
+  'worldMap.signpostRequired': 'Usa un Cartello',
+  'worldMap.vignetteKicker': 'Lungo la Strada',
+  'worldMap.needGold': '{cost}g (Oro insuff.)',
+  'worldMap.vignetteSkipHint': 'Premi [Esc] o Prosegui per saltare senza attese.',
+  'worldMap.continueJourney': 'Prosegui verso {dest}',
 };
