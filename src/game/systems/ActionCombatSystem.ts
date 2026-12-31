@@ -491,7 +491,7 @@ export class ActionCombatSystem {
     const sy = Math.round(this.player.y - 10 + atk.dy * (atk.animStyle === 'greatsword' ? 14 : 12));
     const smear = this.scene.add
       .image(sx, sy, smearTex)
-      .setDepth(this.player.y + 4)
+      .setDepth(atk.dir === 'up' ? this.player.y - 2 : this.player.y + 4)
       .setAlpha(0.96);
 
     this.scene.tweens.add({
@@ -526,7 +526,7 @@ export class ActionCombatSystem {
         const vy = Math.sin(a) * (isStaff ? 205 : 235);
         const proj = this.scene.add
           .image(Math.round(this.player.x + Math.cos(a) * 10), Math.round(this.player.y - 10 + Math.sin(a) * 10), tex)
-          .setDepth(1565)
+          .setDepth(atk.dir === 'up' ? this.player.y - 2 : this.player.y + 6)
           .setRotation(a);
         this.projectiles.push({
           sprite: proj,
@@ -1200,13 +1200,14 @@ export class ActionCombatSystem {
   }
 
   update(delta: number, locked: boolean, isWalking = false): void {
-    // Always sync decoupled weapon rig smoothly to hero's hand pivot
+    // Sync player depth to live Y before positioning weapon rig so upward movement/lunges never lag by 1 frame
+    this.player.setDepth(this.player.y);
     const stats = useGameStore.getState().getCombatStats();
     this.weaponRig?.sync(
       delta,
       this.player.x,
       this.player.y,
-      this.player.depth,
+      this.player.y,
       this.getFacing(),
       stats.weaponId,
       stats.animStyle,

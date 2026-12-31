@@ -405,10 +405,11 @@ export class PlayerWeaponRig {
       mainAngle,
       bowDrawn,
     );
+    // Always render weapons behind the character when facing up across all swing phases
     const zOffset =
-      this.phase === 'active'
-        ? Math.max(2, dirAnchor?.zOrder ?? 2)
-        : (dirAnchor?.zOrder ?? (activeDir === 'up' ? -1 : 2));
+      activeDir === 'up'
+        ? Math.min(-1, dirAnchor?.zOrder ?? -1)
+        : (dirAnchor?.zOrder ?? 2);
 
     this.mainSprite
       .setTexture(mainTex)
