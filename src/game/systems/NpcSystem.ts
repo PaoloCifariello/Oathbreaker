@@ -4,6 +4,7 @@ import { ensureCharacterSheet } from '@/game/art/characterCompositor';
 import { TILE_SIZE } from '@/game/art/tilesetBuilder';
 import { translate } from '@/i18n';
 import { useGameStore } from '@/store/gameStore';
+import { evaluateWhen } from '@/systems/narrative';
 import type { Direction, MapNpcSpawn, NpcDefinition } from '@/types/game';
 import type { AmbianceSystem } from './AmbianceSystem';
 
@@ -41,7 +42,9 @@ export class NpcSystem {
     staticGroup: Phaser.Physics.Arcade.StaticGroup,
     isSafeZone = true,
   ): void {
+    const liveFacts = useGameStore.getState().getLiveFacts();
     for (const sp of spawns) {
+      if (sp.when && !evaluateWhen(sp.when, liveFacts)) continue;
       const def = NPC_REGISTRY[sp.npcId];
       if (!def) continue;
 

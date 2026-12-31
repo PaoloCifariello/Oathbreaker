@@ -17,7 +17,7 @@ export const WORLD_MAP_NODES: Array<Omit<WorldMapNodeDef, 'packId'>> = [
     ],
     mapX: 28,
     mapY: 55,
-    connectedTo: ['node_old_mill_woods', 'node_saltwood_coast', 'node_saltwood_quay'],
+    connectedTo: ['node_old_mill_woods', 'node_saltwood_coast'],
     discoveredByDefault: true,
   },
   {
@@ -37,11 +37,12 @@ export const WORLD_MAP_NODES: Array<Omit<WorldMapNodeDef, 'packId'>> = [
     nameKey: 'mapNode.saltwood_coast.name',
     subtitleKey: 'mapNode.saltwood_coast.subtitle',
     regionKey: 'mapNode.region.saltwood',
-    mapX: 73,
-    mapY: 39,
-    connectedTo: ['node_alderbrook', 'node_saltwood_quay'],
-    lockedStub: true,
-    lockedHintKey: 'mapNode.saltwood_coast.locked',
+    targetMapId: 'saltwood_cliff_road',
+    targetSpawnId: 'west_crossroads',
+    linkedMapIds: ['saltwood_cliff_road'],
+    mapX: 57,
+    mapY: 46,
+    connectedTo: ['node_alderbrook', 'node_saltwood_harbor'],
   },
   {
     id: 'node_saltwood_quay',
@@ -53,7 +54,7 @@ export const WORLD_MAP_NODES: Array<Omit<WorldMapNodeDef, 'packId'>> = [
     linkedMapIds: ['saltwood_quay_alley', 'shadow_cellar'],
     mapX: 69,
     mapY: 67,
-    connectedTo: ['node_alderbrook', 'node_saltwood_coast'],
+    connectedTo: ['node_saltwood_harbor'],
   },
 ];
 

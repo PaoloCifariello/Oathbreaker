@@ -104,4 +104,5 @@ export const ALLOWED_FACT_PREFIXES = [
   'ability.',
   'shadow_cellar.',
   'world_map.',
+  'saltwood.',
 ] as const;

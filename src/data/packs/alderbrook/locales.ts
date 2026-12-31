@@ -277,6 +277,9 @@ export const ALDERBROOK_LOCALES = {
       'prop.south_signpost.title': 'Crossroads Signpost',
       'prop.south_signpost.text':
         'NORTH: Alderbrook Hills • WEST: Ironfoot Smithy • EAST: Maple Lane Bridge.',
+      'prop.east_coastal_sign.title': 'Eastern Coastal Milestone',
+      'prop.east_coastal_sign.text':
+        'EAST: Saltwood Cliff Road -> Saltwood Harbor. Keep to the sandstone ridge.',
       'prop.flower_cart.title': 'Corin\'s Flower & Dye Cart',
       'prop.flower_cart.text':
         'Golden marigolds, indigo dye pots, and bolts of fresh wool scent the breeze.',
@@ -653,6 +656,9 @@ export const ALDERBROOK_LOCALES = {
       'prop.south_signpost.title': 'Cartello del Crocevia',
       'prop.south_signpost.text':
         'NORD: Colli di Alderbrook • OVEST: Fucina Ironfoot • EST: Ponte di Via degli Aceri.',
+      'prop.east_coastal_sign.title': 'Cippo della Strada Costiera',
+      'prop.east_coastal_sign.text':
+        'EST: Strada sulle Falesie di Saltwood -> Porto di Saltwood. Segui la cresta di arenaria.',
       'prop.flower_cart.title': 'Carro dei Fiori e Tinte di Corin',
       'prop.flower_cart.text':
         'Calendule dorate, vasi di tinta indaco e rotoli di lana fresca profumano l\'aria.',

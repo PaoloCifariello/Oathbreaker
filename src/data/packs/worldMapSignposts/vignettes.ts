@@ -9,7 +9,7 @@ export const ROAD_VIGNETTES: Array<Omit<RoadVignetteDef, 'packId'>> = [
     id: 'vig_dye_peddler',
     titleKey: 'vig.dye_peddler.title',
     bodyKey: 'vig.dye_peddler.body',
-    routeNodeIds: ['node_saltwood_coast', 'node_saltwood_quay'],
+    routeNodeIds: ['node_saltwood_coast', 'node_saltwood_harbor', 'node_saltwood_quay'],
     choices: [
       {
         id: 'buy_bundle',
@@ -57,7 +57,7 @@ export const ROAD_VIGNETTES: Array<Omit<RoadVignetteDef, 'packId'>> = [
     id: 'vig_rumor_campfire',
     titleKey: 'vig.rumor_campfire.title',
     bodyKey: 'vig.rumor_campfire.body',
-    routeNodeIds: ['node_saltwood_coast', 'node_saltwood_quay'],
+    routeNodeIds: ['node_saltwood_coast', 'node_saltwood_harbor', 'node_saltwood_quay'],
     choices: [
       {
         id: 'listen_couriers',

@@ -35,6 +35,7 @@ export function CharacterCreator() {
   const beginAdventure = useGameStore((s) => s.beginAdventure);
   const startDevPostVault1 = useGameStore((s) => s.startDevPostVault1);
   const startDevShadowCellar = useGameStore((s) => s.startDevShadowCellar);
+  const startDevSaltwoodCoast = useGameStore((s) => s.startDevSaltwoodCoast);
   const loadFromLocal = useGameStore((s) => s.loadFromLocal);
   const hasSave = useGameStore((s) => s.hasLocalSave());
   const isDev = Boolean((import.meta as unknown as { env?: { DEV?: boolean } }).env?.DEV);
@@ -394,6 +395,14 @@ export function CharacterCreator() {
                     onClick={() => startDevShadowCellar()}
                   >
                     🌙 {t('creator.devShadowCellar')}
+                  </button>
+                  <button
+                    type="button"
+                    className="btn-dev-jump"
+                    title="Jump straight to Saltwood Cliff Road (Region II) in a separate dev save slot"
+                    onClick={() => startDevSaltwoodCoast()}
+                  >
+                    ☀ {t('creator.devSaltwoodCoast')}
                   </button>
                 </>
               )}

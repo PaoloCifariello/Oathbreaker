@@ -197,6 +197,7 @@ export interface GameState {
   beginAdventure: () => void;
   startDevPostVault1: () => void;
   startDevShadowCellar: () => void;
+  startDevSaltwoodCoast: () => void;
   toggleDebugShopAll: () => boolean;
   unlockAllGear: () => number;
   travelToMap: (mapId: string, spawnId: string) => void;
@@ -964,6 +965,138 @@ export const useGameStore = create<GameState>((set, get) => {
       get().pushToast(tr('toast.devShadowCellar'), 'clue');
     },
 
+    startDevSaltwoodCoast: () => {
+      const state = get();
+      const cleanName = state.playerName.trim() || 'Traveler';
+      const starterTunicTint = state.appearance.outfitColorIndex ?? 4;
+
+      const blade: InventoryItemInstance = {
+        instanceId: 'inst_dev_sw_blade',
+        itemId: 'wpn_traveler_blade',
+        qty: 1,
+        upgradeLevel: 1,
+        rune: 'fire',
+      };
+      const tunic: InventoryItemInstance = {
+        instanceId: 'inst_dev_sw_tunic',
+        itemId: 'arm_wayfarer_coat',
+        qty: 1,
+        upgradeLevel: 0,
+        rune: 'none',
+      };
+      const cider: InventoryItemInstance = {
+        instanceId: 'inst_dev_sw_cider',
+        itemId: 'cons_cider',
+        qty: 2,
+        upgradeLevel: 0,
+        rune: 'none',
+      };
+
+      const devInventory = [blade, tunic, cider];
+      const devEquipped: Record<GearSlot, string | null> = {
+        weapon: blade.instanceId,
+        armor: tunic.instanceId,
+        headgear: null,
+        cloak: null,
+      };
+      const synced = computeSyncedAppearance(
+        {
+          ...DEFAULT_APPEARANCE,
+          bodyFrame: state.bodyFrame,
+          skinIndex: state.appearance.skinIndex,
+          hairStyle: state.appearance.hairStyle,
+          hairColorIndex: state.appearance.hairColorIndex,
+          eyeColorIndex: state.appearance.eyeColorIndex,
+          outfitColorIndex: starterTunicTint,
+        },
+        devInventory,
+        devEquipped,
+        starterTunicTint,
+        -1,
+      );
+
+      gameEvents.emit('player:appearanceChanged', synced);
+      set({
+        screen: 'playing',
+        devSaveMode: true,
+        playerName: cleanName,
+        gold: 135,
+        hp: 65,
+        maxHp: 65,
+        currentMapId: 'saltwood_cliff_road',
+        spawnPointId: 'west_crossroads',
+        timeOfDay: 'afternoon',
+        inventory: devInventory,
+        equipped: devEquipped,
+        appearance: synced,
+        styleTag: deriveStyleTag(devInventory, devEquipped),
+        tunicDyeIndex: starterTunicTint,
+        cloakDyeIndex: -1,
+        unlockedRunes: ['fire', 'frost', 'shadow'],
+        activeRune: 'frost',
+        unlockedTechniques: [],
+        equippedTechniques: [null, null, null],
+        techniqueTiers: {},
+        isCrouching: false,
+        stealthVisibility: 'standing',
+        techniqueCooldowns: {},
+        facts: {
+          'vault1.twistWitnessed': true,
+          'flag.vault1_twist_witnessed': true,
+          'npc.npc_maren.met': true,
+        },
+        dialogueTurn: 0,
+        ruleLastPlayedTurn: {},
+        lastDialogueMatch: null,
+        flags: {
+          vault1_twist_witnessed: true,
+          met_maren: true,
+        },
+        clues: [
+          {
+            id: 'clue_erased_sixth',
+            title: tr('clue.clue_erased_sixth.title'),
+            text: tr('clue.clue_erased_sixth.text'),
+            discoveredAt: 'Vault I',
+          },
+        ],
+        defeatedSpawns: {},
+        packs: {
+          ...buildDefaultPackStates(),
+          'pack-region1-vault1': {
+            ...buildDefaultPackStates()['pack-region1-vault1'],
+            twistWitnessed: true,
+            watchtowerShortcutOpen: true,
+          },
+          [WORLD_MAP_PACK_ID]: {
+            ...createDefaultWorldMapSaveState(),
+            discoveredNodes: ['node_alderbrook', 'node_old_mill_woods', 'node_saltwood_coast'],
+            lastVisitedNode: 'node_saltwood_coast',
+          },
+        },
+        quests: {
+          mq_saltwood_tide: {
+            questId: 'mq_saltwood_tide',
+            currentStageId: 'reach_harbor',
+            completed: false,
+            completedStageIds: [],
+          },
+        },
+        trackedQuestId: 'mq_saltwood_tide',
+        activeDialogue: null,
+        activeModal: null,
+        activeShopId: null,
+        inventoryTab: 'all',
+        bossHud: null,
+        examineNotice: null,
+      });
+      gameEvents.emit('world:travel', {
+        mapId: 'saltwood_cliff_road',
+        spawnId: 'west_crossroads',
+      });
+      get().pushToast(tr('toast.devSaltwoodCoast'), 'clue');
+    },
+
     toggleDebugShopAll: () => {
       const next = !get().debugShopAll;
       set({ debugShopAll: next });
@@ -1087,6 +1220,14 @@ export const useGameStore = create<GameState>((set, get) => {
           nextPacks = {
             ...nextPacks,
             [WORLD_MAP_PACK_ID]: { ...curPack, [subKey]: value },
+          };
+        }
+        if (fact.startsWith('saltwood.')) {
+          const subKey = fact.slice('saltwood.'.length);
+          const curPack = s.packs['pack-region2-saltwood-coast'] ?? {};
+          nextPacks = {
+            ...nextPacks,
+            'pack-region2-saltwood-coast': { ...curPack, [subKey]: value },
           };
         }
 
@@ -1883,7 +2024,11 @@ export const useGameStore = create<GameState>((set, get) => {
             ? 'vault1'
             : packId === 'pack-shadow-cellar-shinobi'
               ? 'shadow_cellar'
-              : packId;
+              : packId === 'pack-region2-saltwood-coast'
+                ? 'saltwood'
+                : packId === WORLD_MAP_PACK_ID
+                  ? 'world_map'
+                  : packId;
         for (const [k, v] of Object.entries(patch)) {
           if (
             typeof v === 'string' ||
@@ -2059,6 +2204,11 @@ export const useGameStore = create<GameState>((set, get) => {
             get().pushToast(payload.text, 'clue');
           } else if (event === 'shadow:practiceSpar') {
             gameEvents.emit('shadow:practiceSpar', {});
+          } else if (event === 'inn:hearthRest') {
+            const cur = get();
+            cur.healPlayer(cur.maxHp);
+            audioSystem.playLootChime();
+            cur.pushToast(tr('toast.hearthRest'), 'affinity');
           }
         },
       });
@@ -2250,6 +2400,7 @@ installNarrativeDebugHelper({
   unlockAllGear: () => useGameStore.getState().unlockAllGear(),
   jumpPostVault1: () => useGameStore.getState().startDevPostVault1(),
   jumpShadowCellar: () => useGameStore.getState().startDevShadowCellar(),
+  jumpSaltwoodCoast: () => useGameStore.getState().startDevSaltwoodCoast(),
   unlockTechnique: (techniqueId, autoEquip) =>
     useGameStore.getState().unlockTechnique(techniqueId, autoEquip ?? true),
   lockTechnique: (techniqueId) => useGameStore.getState().lockTechnique(techniqueId),

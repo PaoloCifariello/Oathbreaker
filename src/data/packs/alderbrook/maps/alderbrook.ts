@@ -43,10 +43,10 @@ function buildAlderbrookGround(): GroundTileType[][] {
   fill(5, 18, 8, 3, 'dirt'); // Bram's Smithy workyard & approach
   fill(10, 15, 3, 4, 'dirt'); // Smithy connecting path to square
 
-  // Crafted wooden bridge spanning the brook toward Maple Lane
+  // Crafted wooden bridge spanning the brook toward Maple Lane & East Coastal Road
   fill(25, 13, 3, 3, 'bridge');
-  // Winding dirt country lane on Maple Lane up to the modest cottage doorstep
-  fill(28, 13, 5, 2, 'dirt');
+  // Winding dirt country lane on Maple Lane extending straight east to Saltwood Cliff Road
+  fill(28, 13, 20, 3, 'dirt');
   fill(31, 10, 2, 4, 'dirt');
 
   // Lush meadow pockets (flowers & rustling tall grass + eastern woodland meadow)
@@ -79,6 +79,7 @@ export const ALDERBROOK_MAP: MapDefinition = {
   spawnPoints: {
     south_gate: { tileX: 17, tileY: 23, facing: 'up' },
     north_arch: { tileX: 17, tileY: 4, facing: 'down' },
+    east_road: { tileX: 44, tileY: 14, facing: 'left' },
     from_inn: { tileX: 8, tileY: 10, facing: 'down' },
     from_tower: { tileX: 21, tileY: 10, facing: 'down' },
     from_smithy: { tileX: 7, tileY: 19, facing: 'down' },
@@ -308,6 +309,16 @@ export const ALDERBROOK_MAP: MapDefinition = {
     { id: 'lantern_south_w', kind: 'lantern', tileX: 15, tileY: 19, solid: true, lightRadius: 64 },
     { id: 'lantern_bridge', kind: 'lantern', tileX: 24, tileY: 12, solid: true, lightRadius: 68 },
     { id: 'lantern_cottage', kind: 'lantern', tileX: 34, tileY: 11, solid: true, lightRadius: 64 },
+    { id: 'lantern_east_road', kind: 'lantern', tileX: 43, tileY: 12, solid: true, lightRadius: 64 },
+    {
+      id: 'east_coastal_sign',
+      kind: 'signpost',
+      tileX: 41,
+      tileY: 12,
+      solid: true,
+      examineTitle: 'Eastern Coastal Milestone',
+      examineText: 'EAST: Saltwood Cliff Road -> Saltwood Harbor. Keep to the sandstone ridge.',
+    },
 
     // Natural Uneven Perimeter Clumps Mixing All 4 Organic Tree Silhouettes!
     // Northwest grove (Oak + Pine + Birch clump)
@@ -337,7 +348,7 @@ export const ALDERBROOK_MAP: MapDefinition = {
     { id: 'oak_far_e1', kind: 'oak_tree', tileX: 40, tileY: 4, solid: true },
     { id: 'pine_far_e1', kind: 'pine_tree', tileX: 44, tileY: 7, solid: true },
     { id: 'birch_far_e1', kind: 'birch_tree', tileX: 39, tileY: 11, solid: true },
-    { id: 'oak_far_e2', kind: 'oak_tree', tileX: 43, tileY: 14, solid: true },
+    { id: 'oak_far_e2', kind: 'oak_tree', tileX: 43, tileY: 9, solid: true },
     { id: 'cypress_far_e1', kind: 'cypress_tree', tileX: 40, tileY: 19, solid: true },
     { id: 'pine_far_e2', kind: 'pine_tree', tileX: 45, tileY: 21, solid: true },
     { id: 'oak_far_e3', kind: 'oak_tree', tileX: 41, tileY: 26, solid: true },
@@ -358,7 +369,13 @@ export const ALDERBROOK_MAP: MapDefinition = {
   npcs: [
     { npcId: 'npc_sera', tileX: 14, tileY: 15, facing: 'right' },
     { npcId: 'npc_rowan', tileX: 22, tileY: 10, facing: 'down' },
-    { npcId: 'npc_maren', tileX: 30, tileY: 16, facing: 'left' },
+    {
+      npcId: 'npc_maren',
+      tileX: 30,
+      tileY: 16,
+      facing: 'left',
+      when: [{ fact: 'vault1.twistWitnessed', op: 'neq', value: true }],
+    },
     { npcId: 'npc_bram', tileX: 8, tileY: 19, facing: 'right' },
     { npcId: 'npc_mirella', tileX: 9, tileY: 10, facing: 'down' },
     { npcId: 'npc_pip', tileX: 11, tileY: 10, facing: 'right' },
@@ -383,6 +400,16 @@ export const ALDERBROOK_MAP: MapDefinition = {
       label: 'Alderbrook Hills (Old Mill Trail)',
       targetMapId: 'alderbrook_hills',
       targetSpawnId: 'from_alderbrook',
+    },
+    {
+      id: 'portal_east_coastal_road',
+      tileX: 46,
+      tileY: 13,
+      tileW: 2,
+      tileH: 3,
+      label: 'Saltwood Cliff Road (East Coast)',
+      targetMapId: 'saltwood_cliff_road',
+      targetSpawnId: 'west_crossroads',
     },
   ],
 };
