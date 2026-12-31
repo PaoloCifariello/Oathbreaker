@@ -44,13 +44,18 @@ export function ForgeModal() {
         <header className="sheet-header">
           <div>
             <h2 className="title-serif">Bram’s Hearth &amp; Anvil</h2>
-            <span className="sheet-sub">
-              Purse: {gold}g • Raw Runeshards: {shardCount}
-            </span>
+            <div className="sheet-stat-strip">
+              <span className="gold-inline">{gold}g</span>
+              <span className="strip-dot">·</span>
+              <span>Raw Runeshards: {shardCount}</span>
+            </div>
           </div>
-          <button type="button" className="btn-tiny" onClick={() => openModal(null)}>
-            ✕
-          </button>
+          <div className="modal-close-group">
+            <span className="close-key-hint">[ESC]</span>
+            <button type="button" className="btn-tiny" onClick={() => openModal(null)}>
+              ✕
+            </button>
+          </div>
         </header>
 
         <nav className="sheet-tabs">

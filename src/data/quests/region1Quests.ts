@@ -7,7 +7,7 @@ export const REGION1_QUESTS: QuestDefinition[] = [
     category: 'main',
     region: 'Alderbrook',
     summary:
-      'Sir Haldor—one of the Five Oathkeepers—was found dead behind his barred tower door, his Vault-Key stolen and an erased silver coin on his tongue.',
+      'Sir Haldor—one of the Five Oathkeepers—was found dead behind his barred tower door, his Vault-Key stolen and an unmarked silver coin on his tongue.',
     stages: [
       {
         id: 'gather_threads',

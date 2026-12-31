@@ -16,6 +16,7 @@ export function HudOverlay() {
   const currentMapId = useGameStore((s) => s.currentMapId);
   const timeOfDay = useGameStore((s) => s.timeOfDay);
   const quests = useGameStore((s) => s.quests);
+  const trackedQuestId = useGameStore((s) => s.trackedQuestId);
   const nearbyPrompt = useGameStore((s) => s.nearbyPrompt);
   const examineNotice = useGameStore((s) => s.examineNotice);
   const activeDialogue = useGameStore((s) => s.activeDialogue);
@@ -29,11 +30,12 @@ export function HudOverlay() {
   const [trackerTucked, setTrackerTucked] = useState(false);
 
   const mapName = MAP_REGISTRY[currentMapId]?.name ?? 'Alderbrook';
-  const mainQuestState = quests['mq_ironbound_silence'];
-  const mainQuestDef = QUEST_REGISTRY['mq_ironbound_silence'];
-  const activeStage = mainQuestDef?.stages.find(
-    (st) => st.id === mainQuestState?.currentStageId,
-  );
+  const trackedState = trackedQuestId ? quests[trackedQuestId] : undefined;
+  const trackedDef = trackedQuestId ? QUEST_REGISTRY[trackedQuestId] : undefined;
+  const activeStage =
+    trackedState && !trackedState.completed
+      ? trackedDef?.stages.find((st) => st.id === trackedState.currentStageId)
+      : undefined;
   const hpPct = Math.max(0, Math.min(100, (hp / maxHp) * 100));
 
   return (

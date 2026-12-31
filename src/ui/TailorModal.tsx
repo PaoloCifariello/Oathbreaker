@@ -30,11 +30,18 @@ export function TailorModal() {
         <header className="sheet-header">
           <div>
             <h2 className="title-serif">Corin’s Outfitter &amp; Dye Vat</h2>
-            <span className="sheet-sub">Purse: {gold}g • New gear updates your sprite live</span>
+            <div className="sheet-stat-strip">
+              <span className="gold-inline">{gold}g</span>
+              <span className="strip-dot">·</span>
+              <span>New gear &amp; dyes update your sprite live</span>
+            </div>
           </div>
-          <button type="button" className="btn-tiny" onClick={() => openModal(null)}>
-            ✕
-          </button>
+          <div className="modal-close-group">
+            <span className="close-key-hint">[ESC]</span>
+            <button type="button" className="btn-tiny" onClick={() => openModal(null)}>
+              ✕
+            </button>
+          </div>
         </header>
 
         <nav className="sheet-tabs">

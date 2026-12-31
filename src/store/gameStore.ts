@@ -87,6 +87,7 @@ export interface GameState {
 
   flags: Record<string, boolean>;
   quests: Record<string, ActiveQuestState>;
+  trackedQuestId: string | null;
   clues: ClueEntry[];
   affinities: Record<string, number>;
   defeatedSpawns: Record<string, boolean>;
@@ -113,6 +114,7 @@ export interface GameState {
   closeDialogue: () => void;
   openModal: (modal: ActiveModal) => void;
   toggleModal: (modal: Exclude<ActiveModal, null>) => void;
+  toggleTrackQuest: (questId: string) => void;
 
   // Gear, Tailor & Forge Actions
   addItem: (itemId: string, qty?: number) => string;
@@ -263,6 +265,7 @@ export const useGameStore = create<GameState>((set, get) => ({
 
   flags: {},
   quests: {},
+  trackedQuestId: 'mq_ironbound_silence',
   clues: [],
   affinities: {
     npc_sera: 0,
@@ -322,6 +325,7 @@ export const useGameStore = create<GameState>((set, get) => ({
           completedStageIds: [],
         },
       },
+      trackedQuestId: 'mq_ironbound_silence',
       examineNotice: {
         title: 'Arrival at Alderbrook',
         text: 'A tremor cracked the Vault, relic-hunters flooded Alderbrook—and at dawn, Sir Haldor was found dead behind his barred tower door.',
@@ -413,6 +417,11 @@ export const useGameStore = create<GameState>((set, get) => ({
     set((s) => ({
       activeModal: s.activeModal === modal ? null : modal,
       examineNotice: null,
+    })),
+
+  toggleTrackQuest: (questId) =>
+    set((s) => ({
+      trackedQuestId: s.trackedQuestId === questId ? null : questId,
     })),
 
   addItem: (itemId, qty = 1) => {
@@ -866,6 +875,7 @@ export const useGameStore = create<GameState>((set, get) => ({
       cloakDyeIndex: s.cloakDyeIndex,
       flags: s.flags,
       quests: s.quests,
+      trackedQuestId: s.trackedQuestId,
       clues: s.clues,
       affinities: s.affinities,
       defeatedSpawns: s.defeatedSpawns,
@@ -909,6 +919,8 @@ export const useGameStore = create<GameState>((set, get) => ({
         cloakDyeIndex: cloakDye,
         flags: parsed.flags ?? {},
         quests: parsed.quests ?? {},
+        trackedQuestId:
+          parsed.trackedQuestId !== undefined ? parsed.trackedQuestId : 'mq_ironbound_silence',
         clues: parsed.clues ?? [],
         affinities: parsed.affinities ?? {},
         defeatedSpawns: parsed.defeatedSpawns ?? {},
