@@ -87,8 +87,13 @@ export function HudOverlay() {
           <button type="button" className="hud-btn" onClick={() => toggleModal('journal')}>
             [J] Quests
           </button>
-          <button type="button" className="hud-btn" onClick={() => cycleTimeOfDay()}>
-            [T] {timeOfDay === 'dusk' ? 'Dusk' : timeOfDay === 'golden_hour' ? 'Gold' : 'Day'}
+          <button
+            type="button"
+            className="hud-btn"
+            title={`Cycle time of day (${TIME_LABELS[timeOfDay]})`}
+            onClick={() => cycleTimeOfDay()}
+          >
+            [T] {timeOfDay === 'dusk' ? '☾' : '☀'} Time
           </button>
           <button type="button" className="hud-btn" onClick={() => saveToLocal()}>
             Save
@@ -126,10 +131,10 @@ export function HudOverlay() {
         </div>
       )}
 
-      {/* Bottom-Left Controls Whisper */}
+      {/* Bottom-Left Compact High-Contrast Controls Strip */}
       {!activeDialogue && !combat && (
         <div className="controls-whisper">
-          WASD: Move • E: Interact • I: Gear • J: Quests • T: Time
+          WASD MOVE · E INTERACT · I GEAR · J QUESTS · T TIME
         </div>
       )}
     </div>

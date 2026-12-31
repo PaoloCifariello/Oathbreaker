@@ -576,14 +576,17 @@ body,
   position: absolute;
   bottom: 8px;
   left: 12px;
-  padding: 3px 8px;
-  background: rgba(26, 18, 17, 0.78);
-  border: 1px solid rgba(217, 167, 74, 0.35);
+  padding: 4px 9px;
+  background: rgba(24, 17, 16, 0.9);
+  border: 1px solid rgba(217, 167, 74, 0.5);
   border-radius: 2px;
+  box-shadow:
+    0 0 0 1px #140d0c,
+    2px 2px 0 rgba(12, 8, 10, 0.55);
   font-family: 'Silkscreen', monospace;
   font-size: 0.54rem;
-  color: rgba(245, 234, 212, 0.88);
-  text-shadow: 0 1px 1px rgba(0, 0, 0, 0.9);
+  letter-spacing: 0.03em;
+  color: #f3e6ce;
 }
 
 .examine-bar {

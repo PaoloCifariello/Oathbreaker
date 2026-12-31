@@ -324,7 +324,7 @@ export const useGameStore = create<GameState>((set, get) => ({
       },
       examineNotice: {
         title: 'Arrival at Alderbrook',
-        text: 'Golden afternoon light warms the cobbles of Alderbrook. Ever since a tremor cracked the ancient Vault north of the hills, relic-hunters and whispers have flooded the town—yet the square feels strangely hushed. At dawn, Sir Haldor, one of the Five Oathkeepers, was found dead behind his own barred tower door.',
+        text: 'A tremor cracked the Vault, relic-hunters flooded Alderbrook—and at dawn, Sir Haldor was found dead behind his barred tower door.',
       },
     });
   },
