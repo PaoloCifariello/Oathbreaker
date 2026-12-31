@@ -1,5 +1,12 @@
 export type Direction = 'down' | 'left' | 'right' | 'up';
 
+export type BodyFrame = 'male' | 'female';
+export type PronounSet = 'he' | 'she';
+export type StyleTag = 'wanderer' | 'shinobi' | 'warrior' | 'spellsword';
+export type OutfitStyle = 'tunic' | 'shinobi_wrap' | 'brigandine' | 'hunter_coat';
+export type CloakStyle = 'cape' | 'long_scarf' | 'fur_mantle' | 'shoulder_cape';
+export type EyeStyle = 'calm' | 'sharp' | 'hunter';
+
 /** Visual anatomies supported by the pixel compositor (used for heroes and diverse world NPCs) */
 export type AncestryId =
   | 'human'
@@ -17,6 +24,9 @@ export type HairStyleId =
   | 'spiky'
   | 'bob'
   | 'ponytail'
+  | 'topknot'
+  | 'wild'
+  | 'buzzed'
   | 'bald';
 
 export type AccessoryId =
@@ -26,12 +36,18 @@ export type AccessoryId =
   | 'circlet'
   | 'hood'
   | 'shinobi_mask'
+  | 'half_helm'
+  | 'headband'
+  | 'hunter_cowl'
   | 'eyepatch';
 
 export type WeaponVisualId =
   | 'none'
   | 'sword'
   | 'dagger'
+  | 'dual_daggers'
+  | 'greatsword'
+  | 'silver_sword'
   | 'staff'
   | 'bow'
   | 'hammer'
@@ -49,12 +65,17 @@ export interface ColorRamp {
 
 export interface CharacterAppearance {
   ancestry: AncestryId;
+  bodyFrame?: BodyFrame;
   skinIndex: number;
   hairStyle: HairStyleId;
   hairColorIndex: number;
   eyeColorIndex: number;
+  eyeStyle?: EyeStyle;
+  faceScar?: boolean;
   outfitColorIndex: number;
+  outfitStyle?: OutfitStyle;
   cloakColorIndex: number; // -1 means no cloak
+  cloakStyle?: CloakStyle;
   accessory: AccessoryId;
   weapon: WeaponVisualId;
   hasPauldrons?: boolean;
@@ -88,8 +109,11 @@ export interface ItemDefinition {
   visualWeapon?: WeaponVisualId;
   visualAccessory?: AccessoryId;
   visualOutfitColorIndex?: number;
+  visualOutfitStyle?: OutfitStyle;
   visualCloakColorIndex?: number;
+  visualCloakStyle?: CloakStyle;
   visualPauldrons?: boolean;
+  styleTag?: StyleTag;
   skillName?: string;
   skillDescription?: string;
   attackBonus?: number;
@@ -123,6 +147,8 @@ export interface NpcDefinition {
   ambientLines: string[];
   isCompanion?: boolean;
   isRomanceable?: boolean;
+  region?: string;
+  lastKnownLocation?: string;
   bio?: string;
 }
 
@@ -130,6 +156,8 @@ export type DialogueCondition =
   | { type: 'hasFlag'; flag: string }
   | { type: 'notFlag'; flag: string }
   | { type: 'ancestryIs'; ancestry: AncestryId }
+  | { type: 'bodyFrameIs'; frame: BodyFrame }
+  | { type: 'styleTagIs'; style: StyleTag }
   | { type: 'questActive'; questId: string }
   | { type: 'questStage'; questId: string; stageId: string }
   | { type: 'affinityAtLeast'; npcId: string; min: number };

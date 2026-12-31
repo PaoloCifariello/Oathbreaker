@@ -1,21 +1,17 @@
 import { useState } from 'react';
 import { ITEM_REGISTRY, MAP_REGISTRY, QUEST_REGISTRY } from '@/data/registries';
+import { useI18n } from '@/i18n/useI18n';
 import { useGameStore } from '@/store/gameStore';
 import type { RuneElement } from '@/types/game';
 
-const TIME_LABELS = {
-  afternoon: 'Afternoon',
-  golden_hour: 'Golden Hour',
-  dusk: 'Lantern Dusk',
-} as const;
-
-const RUNE_META: Record<Exclude<RuneElement, 'none'>, { label: string; glyph: string }> = {
-  fire: { label: 'Fire', glyph: '🔥' },
-  frost: { label: 'Frost', glyph: '❄' },
-  shadow: { label: 'Shadow', glyph: '✦' },
+const RUNE_GLYPHS: Record<Exclude<RuneElement, 'none'>, string> = {
+  fire: '🔥',
+  frost: '❄',
+  shadow: '✦',
 };
 
 export function HudOverlay() {
+  const { t, locale, setLocale } = useI18n();
   const playerName = useGameStore((s) => s.playerName);
   const gold = useGameStore((s) => s.gold);
   const hp = useGameStore((s) => s.hp);
@@ -42,16 +38,18 @@ export function HudOverlay() {
   const saveToLocal = useGameStore((s) => s.saveToLocal);
 
   const [trackerTucked, setTrackerTucked] = useState(false);
+  const [settingsOpen, setSettingsOpen] = useState(false);
 
   const mapDef = MAP_REGISTRY[currentMapId];
   const mapName = mapDef?.name ?? 'Alderbrook';
   const isSafeZone = Boolean(mapDef?.isSafeZone);
   const ambientLabel = mapDef?.isInterior
-    ? 'Interior Hearth'
+    ? t('time.interior')
     : mapDef?.lightingPreset === 'dusk'
-      ? 'Torchlit Vault'
-      : TIME_LABELS[timeOfDay];
+      ? t('time.vault')
+      : t(`time.${timeOfDay}`);
   const keepCanvasFocus = (e: React.MouseEvent<HTMLButtonElement>) => e.preventDefault();
+
   const trackedState = trackedQuestId ? quests[trackedQuestId] : undefined;
   const trackedDef = trackedQuestId ? QUEST_REGISTRY[trackedQuestId] : undefined;
   const activeStage =
@@ -87,7 +85,8 @@ export function HudOverlay() {
             <button
               type="button"
               className="obj-tuck-btn"
-              title={trackerTucked ? 'Show objective' : 'Hide objective while roaming'}
+              title={trackerTucked ? t('hud.showObj') : t('hud.hideObj')}
+              onMouseDown={keepCanvasFocus}
               onClick={() => setTrackerTucked((v) => !v)}
             >
               {trackerTucked ? '▸' : '▾'}
@@ -96,6 +95,7 @@ export function HudOverlay() {
               <button
                 type="button"
                 className="obj-text-btn"
+                onMouseDown={keepCanvasFocus}
                 onClick={() => toggleModal('journal')}
               >
                 <span className="obj-diamond">◆</span>
@@ -125,43 +125,99 @@ export function HudOverlay() {
         </div>
       )}
 
-      {/* Top-Right Viewport-Safe Action Bar */}
+      {/* Top-Right Viewport-Safe Action Bar + Compact Settings/Save Popover */}
       <div className="hud-top-right">
-        <button type="button" className="hud-btn" onMouseDown={keepCanvasFocus} onClick={() => toggleModal('inventory')}>
-          [I] Gear
-        </button>
-        <button type="button" className="hud-btn" onMouseDown={keepCanvasFocus} onClick={() => toggleModal('journal')}>
-          [J] Quests
+        <button
+          type="button"
+          className="hud-btn"
+          onMouseDown={keepCanvasFocus}
+          onClick={() => toggleModal('inventory')}
+        >
+          {t('hud.gear')}
         </button>
         <button
           type="button"
           className="hud-btn"
-          title={`Cycle time of day (${TIME_LABELS[timeOfDay]})`}
           onMouseDown={keepCanvasFocus}
-          onClick={() => cycleTimeOfDay()}
+          onClick={() => toggleModal('journal')}
         >
-          [T] {timeOfDay === 'dusk' ? '☾' : '☀'} Time
+          {t('hud.quests')}
         </button>
         <button
           type="button"
-          className="hud-btn hud-mute-btn"
-          title={audioMuted ? 'Unmute sound effects' : 'Mute sound effects'}
+          className="hud-btn"
+          title={ambientLabel}
           onMouseDown={keepCanvasFocus}
-          onClick={() => toggleAudioMute()}
+          onClick={() => cycleTimeOfDay()}
         >
-          {audioMuted ? '🔇' : '🔊'}
+          [T] {timeOfDay === 'dusk' ? '☾' : '☀'} {t('hud.time')}
         </button>
-        <button type="button" className="hud-btn" onMouseDown={keepCanvasFocus} onClick={() => saveToLocal()}>
-          Save
-        </button>
+        <div className="hud-popover-anchor">
+          <button
+            type="button"
+            className={`hud-btn ${settingsOpen ? 'active' : ''}`}
+            title={t('common.settings')}
+            onMouseDown={keepCanvasFocus}
+            onClick={() => setSettingsOpen((v) => !v)}
+          >
+            ⚙ {t('hud.save')}
+          </button>
+          {settingsOpen && (
+            <div className="hud-settings-popover">
+              <button
+                type="button"
+                className="popover-save-btn"
+                onMouseDown={keepCanvasFocus}
+                onClick={() => {
+                  saveToLocal();
+                  setSettingsOpen(false);
+                }}
+              >
+                ✦ {t('common.save')}
+              </button>
+              <div className="popover-row">
+                <span className="popover-label">{t('common.language')}</span>
+                <div className="lang-toggle-group">
+                  <button
+                    type="button"
+                    className={`lang-btn ${locale === 'en' ? 'active' : ''}`}
+                    onMouseDown={keepCanvasFocus}
+                    onClick={() => setLocale('en')}
+                  >
+                    EN
+                  </button>
+                  <button
+                    type="button"
+                    className={`lang-btn ${locale === 'it' ? 'active' : ''}`}
+                    onMouseDown={keepCanvasFocus}
+                    onClick={() => setLocale('it')}
+                  >
+                    IT
+                  </button>
+                </div>
+              </div>
+              <div className="popover-row">
+                <span className="popover-label">{t('common.audio')}</span>
+                <button
+                  type="button"
+                  className="lang-btn"
+                  onMouseDown={keepCanvasFocus}
+                  onClick={() => toggleAudioMute()}
+                >
+                  {audioMuted ? `🔇 ${t('common.muted')}` : `🔊 ${t('common.on')}`}
+                </button>
+              </div>
+            </div>
+          )}
+        </div>
       </div>
 
       {/* Subtle Corner Toasts */}
       {toasts.length > 0 && (
         <div className="toast-stack">
-          {toasts.map((t) => (
-            <div key={t.id} className={`toast-item toast-${t.tone}`}>
-              {t.text}
+          {toasts.map((toast) => (
+            <div key={toast.id} className={`toast-item toast-${toast.tone}`}>
+              {toast.text}
             </div>
           ))}
         </div>
@@ -172,7 +228,7 @@ export function HudOverlay() {
         <div className="examine-bar" onClick={() => closeExamine()}>
           <div className="examine-title">{examineNotice.title}</div>
           <p className="examine-text">{examineNotice.text}</p>
-          <div className="examine-hint">[E] / [Space] or walk to close</div>
+          <div className="examine-hint">{t('hud.examineHint')}</div>
         </div>
       )}
 
@@ -180,7 +236,9 @@ export function HudOverlay() {
       {nearbyPrompt && !activeDialogue && !examineNotice && (
         <div className="interact-prompt">
           <span className="keycap">E</span>
-          <span className="prompt-action">{nearbyPrompt.actionHint}</span>
+          <span className="prompt-action">
+            {t(`hud.prompt.${nearbyPrompt.actionHint}`, undefined, nearbyPrompt.actionHint)}
+          </span>
           <span className="prompt-sep">·</span>
           <span className="prompt-target">{nearbyPrompt.label}</span>
         </div>
@@ -192,10 +250,10 @@ export function HudOverlay() {
           {!isSafeZone && (
             <>
               <span className="action-pill">
-                <span className="keycap-sm">F</span> Strike
+                <span className="keycap-sm">F</span> {t('hud.strike')}
               </span>
               <span className="action-pill">
-                <span className="keycap-sm">Space</span> Roll
+                <span className="keycap-sm">Space</span> {t('hud.roll')}
               </span>
             </>
           )}
@@ -209,7 +267,7 @@ export function HudOverlay() {
             >
               <span className="keycap-sm">Q</span>
               <span>
-                {RUNE_META[activeRune].glyph} {RUNE_META[activeRune].label}
+                {RUNE_GLYPHS[activeRune]} {t(`hud.rune.${activeRune}`)}
               </span>
               {unlockedRunes.length > 1 && <span className="rune-cycle-hint">[R]</span>}
             </button>
@@ -222,18 +280,14 @@ export function HudOverlay() {
               onMouseDown={keepCanvasFocus}
               onClick={() => quickHeal()}
             >
-              <span className="keycap-sm">H</span> Cider ×{healCount}
+              <span className="keycap-sm">H</span> {t('hud.cider')} ×{healCount}
             </button>
           )}
         </div>
       )}
 
-      {/* Bottom-Left Compact High-Contrast Controls Strip (never crowds right action strip!) */}
-      {!activeDialogue && (
-        <div className="controls-whisper">
-          WASD MOVE · E INTERACT · I GEAR · J QUESTS
-        </div>
-      )}
+      {/* Bottom-Left Compact High-Contrast Controls Strip */}
+      {!activeDialogue && <div className="controls-whisper">{t('hud.controls')}</div>}
     </div>
   );
 }

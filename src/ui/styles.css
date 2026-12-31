@@ -1635,6 +1635,83 @@ body,
   padding: 5px 8px;
 }
 
+.hud-popover-anchor {
+  position: relative;
+}
+
+.hud-btn.active {
+  border-color: var(--brass-bright);
+  color: var(--brass-bright);
+}
+
+.hud-settings-popover {
+  position: absolute;
+  top: calc(100% + 6px);
+  right: 0;
+  width: 196px;
+  padding: 10px;
+  background: rgba(29, 20, 18, 0.97);
+  border: 2px solid var(--brass);
+  border-radius: 4px;
+  box-shadow: 0 0 0 2px #140e0d, 0 12px 28px rgba(0, 0, 0, 0.72);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  z-index: 40;
+}
+
+.popover-save-btn {
+  width: 100%;
+  padding: 7px 10px;
+  background: linear-gradient(180deg, #523622 0%, #332018 100%);
+  border: 1px solid var(--brass-bright);
+  border-radius: 3px;
+  color: var(--brass-bright);
+  font-family: 'Silkscreen', monospace;
+  font-size: 0.62rem;
+  cursor: pointer;
+}
+
+.popover-save-btn:hover {
+  filter: brightness(1.12);
+}
+
+.popover-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.popover-label {
+  font-family: 'Crimson Pro', Georgia, serif;
+  font-size: 0.88rem;
+  font-weight: 600;
+  color: #d6c8b2;
+}
+
+.lang-toggle-group {
+  display: inline-flex;
+  gap: 3px;
+}
+
+.lang-btn {
+  padding: 3px 7px;
+  background: #1c1412;
+  border: 1px solid rgba(217, 167, 74, 0.4);
+  border-radius: 3px;
+  color: #cbbba3;
+  font-family: 'Silkscreen', monospace;
+  font-size: 0.56rem;
+  cursor: pointer;
+}
+
+.lang-btn.active {
+  background: rgba(217, 167, 74, 0.24);
+  border-color: var(--brass-bright);
+  color: var(--brass-bright);
+}
+
 .boss-hud-plaque {
   position: absolute;
   top: 14px;

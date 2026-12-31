@@ -1,16 +1,10 @@
 import { useMemo, useState } from 'react';
 import { ITEM_REGISTRY as ITEM_BY_ID } from '@/data/registries';
 import { renderCharacterPreviewDataUrl } from '@/game/art/characterCompositor';
+import { useI18n } from '@/i18n/useI18n';
 import { useGameStore } from '@/store/gameStore';
 import type { GearSlot, InventoryItemInstance, ItemDefinition } from '@/types/game';
 import { ItemPixelIcon, RuneSocketPip, SlotPixelIcon } from './PixelIcons';
-
-const SLOT_LABELS: Record<GearSlot, string> = {
-  weapon: 'Weapon',
-  armor: 'Outfit / Armor',
-  headgear: 'Headgear',
-  cloak: 'Cloak',
-};
 
 type BagTab = 'all' | 'gear' | 'items';
 
@@ -29,6 +23,7 @@ function getItemDef(def: ItemDefinition, inst: InventoryItemInstance): number {
 }
 
 export function InventoryModal() {
+  const { t } = useI18n();
   const activeModal = useGameStore((s) => s.activeModal);
   const openModal = useGameStore((s) => s.openModal);
   const playerName = useGameStore((s) => s.playerName);
@@ -93,7 +88,7 @@ export function InventoryModal() {
       <div className="rpg-sheet-modal" onClick={(e) => e.stopPropagation()}>
         <header className="sheet-header">
           <div>
-            <h2 className="title-serif">Gear &amp; Satchel</h2>
+            <h2 className="title-serif">{t('gear.title')}</h2>
             <div className="sheet-stat-strip">
               <span>HP {hp}/{maxHp}</span>
               <span className="strip-dot">·</span>
@@ -118,21 +113,21 @@ export function InventoryModal() {
             className={`sheet-tab ${tab === 'all' ? 'active' : ''}`}
             onClick={() => setTab('all')}
           >
-            All ({inventory.length})
+            {t('gear.tab.all')} ({inventory.length})
           </button>
           <button
             type="button"
             className={`sheet-tab ${tab === 'gear' ? 'active' : ''}`}
             onClick={() => setTab('gear')}
           >
-            Gear ({gearCount})
+            {t('gear.tab.gear')} ({gearCount})
           </button>
           <button
             type="button"
             className={`sheet-tab ${tab === 'items' ? 'active' : ''}`}
             onClick={() => setTab('items')}
           >
-            Items ({itemCount})
+            {t('gear.tab.items')} ({itemCount})
           </button>
         </nav>
 
@@ -159,7 +154,7 @@ export function InventoryModal() {
                       <SlotPixelIcon slot={slot} size={16} />
                     </div>
                     <div className="slot-text-col">
-                      <div className="slot-label">{SLOT_LABELS[slot]}</div>
+                      <div className="slot-label">{t(`gear.slot.${slot}`)}</div>
                       <div className="slot-value">
                         {def ? (
                           <>
@@ -170,7 +165,7 @@ export function InventoryModal() {
                             {supportsRune && inst && <RuneSocketPip rune={inst.rune} />}
                           </>
                         ) : (
-                          <span className="muted-slot">Empty</span>
+                          <span className="muted-slot">{t('gear.emptySlot')}</span>
                         )}
                       </div>
                     </div>
@@ -180,7 +175,7 @@ export function InventoryModal() {
                         className="btn-micro"
                         onClick={() => unequipSlot(slot)}
                       >
-                        Remove
+                        {t('gear.remove')}
                       </button>
                     )}
                   </div>
@@ -260,14 +255,14 @@ export function InventoryModal() {
                     <div className="item-actions" onClick={(e) => e.stopPropagation()}>
                       {gear &&
                         (isEquipped ? (
-                          <span className="equipped-badge">Equipped</span>
+                          <span className="equipped-badge">{t('gear.equipped')}</span>
                         ) : (
                           <button
                             type="button"
                             className="btn-secondary"
                             onClick={() => equipItem(inst.instanceId)}
                           >
-                            Equip
+                            {t('gear.equip')}
                           </button>
                         ))}
                       {def.slot === 'consumable' && (
@@ -276,7 +271,7 @@ export function InventoryModal() {
                           className="btn-secondary"
                           onClick={() => useConsumable(inst.instanceId)}
                         >
-                          Use
+                          {t('gear.use')}
                         </button>
                       )}
                     </div>
