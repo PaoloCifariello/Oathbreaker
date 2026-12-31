@@ -1,0 +1,73 @@
+import type { LocaleCode } from '@/i18n';
+import type { BodyFrame } from '@/types/game';
+import { evaluateWhen } from './engine';
+import { getAllRegisteredRules, getRulesForSpeaker } from './registry';
+import type { FactBlackboard, FactValue, LastDialogueMatch } from './types';
+
+export * from './blackboard';
+export * from './engine';
+export * from './registry';
+export * from './types';
+
+export interface NarrativeDebugBridge {
+  getFacts: () => FactBlackboard;
+  getLastMatch: () => LastDialogueMatch | null;
+  setFact: (fact: string, value: FactValue) => void;
+  setBodyFrame: (frame: BodyFrame) => void;
+  setLocale: (locale: LocaleCode) => void;
+  openDialogue: (speakerId: string) => void;
+}
+
+export interface OathDebugApi {
+  getFacts: () => FactBlackboard;
+  getLastMatch: () => LastDialogueMatch | null;
+  setFact: (fact: string, value: FactValue) => FactBlackboard;
+  setBodyFrame: (frame: BodyFrame) => void;
+  setLocale: (locale: LocaleCode) => void;
+  openDialogue: (speakerId: string) => void;
+  inspectSpeaker: (speakerId: string) => Array<{
+    id: string;
+    priority: number;
+    packId?: string;
+    once?: boolean;
+    seen: boolean;
+    matches: boolean;
+  }>;
+  listAllRules: () => number;
+}
+
+/**
+ * Installs `window.__OATH_DEBUG__` for painless playtesting of Fact Blackboard state,
+ * rule winning IDs, Male/Female agreement, and EN/IT switching.
+ */
+export function installNarrativeDebugHelper(bridge: NarrativeDebugBridge): void {
+  if (typeof window === 'undefined') return;
+  const api: OathDebugApi = {
+    getFacts: () => bridge.getFacts(),
+    getLastMatch: () => bridge.getLastMatch(),
+    setFact: (fact, value) => {
+      bridge.setFact(fact, value);
+      return bridge.getFacts();
+    },
+    setBodyFrame: (frame) => bridge.setBodyFrame(frame),
+    setLocale: (locale) => bridge.setLocale(locale),
+    openDialogue: (speakerId) => bridge.openDialogue(speakerId),
+    inspectSpeaker: (speakerId) => {
+      const facts = bridge.getFacts();
+      return getRulesForSpeaker(speakerId)
+        .filter((r) => !r.isFollowupNode)
+        .sort((a, b) => b.priority - a.priority || a.id.localeCompare(b.id))
+        .map((r) => ({
+          id: r.id,
+          priority: r.priority,
+          packId: r.packId,
+          once: r.once,
+          seen: facts[`seen.${r.id}`] === true,
+          matches: evaluateWhen(r.when, facts),
+        }));
+    },
+    listAllRules: () => getAllRegisteredRules().length,
+  };
+
+  (window as unknown as Record<string, unknown>).__OATH_DEBUG__ = api;
+}

@@ -72,12 +72,7 @@ export const HALDOR_TOWER_INTERIOR: MapDefinition = {
         'Fresh red wax bears the crisp imprint of an unmarked coin—its royal crest chiselled clean off.',
       onExamineFlag: 'clue_tower_coin_wax',
       onExamineEffects: [
-        {
-          type: 'addClue',
-          clueId: 'clue_tower_wax',
-          title: 'Unmarked Coin Seal',
-          text: 'Wax on Haldor’s desk holds the imprint of a chiselled-off forty-year-old silver coin.',
-        },
+        { type: 'unlockClue', clueId: 'clue_tower_wax', region: 'Alderbrook' },
         { type: 'advanceQuest', questId: 'mq_ironbound_silence', stageId: 'follow_north_trail' },
       ],
     },
@@ -103,12 +98,7 @@ export const HALDOR_TOWER_INTERIOR: MapDefinition = {
         'Damp river-clay boot prints trail from the narrow north slit—matching the clay north of Alderbrook.',
       onExamineFlag: 'clue_tower_prints',
       onExamineEffects: [
-        {
-          type: 'addClue',
-          clueId: 'clue_tower_mud',
-          title: 'Cistern-Clay Footprints',
-          text: 'Wet river-clay footprints inside Haldor’s locked tower point north toward Alderbrook Hills.',
-        },
+        { type: 'unlockClue', clueId: 'clue_tower_mud', region: 'Alderbrook' },
         { type: 'advanceQuest', questId: 'mq_ironbound_silence', stageId: 'follow_north_trail' },
       ],
     },
@@ -255,14 +245,7 @@ export const INN_INTERIOR: MapDefinition = {
       examineText:
         'Last night’s entry: "Cloaked guest — Room 2. Paid copper. Left before dawn, asked about the cedar ridge."',
       onExamineFlag: 'mirella_ledger_seen',
-      onExamineEffects: [
-        {
-          type: 'addClue',
-          clueId: 'clue_inn_ledger',
-          title: 'The Dawn Checkout',
-          text: 'Mirella’s ledger logs a cloaked guest asking about the cedar ridge who vanished before dawn.',
-        },
-      ],
+      onExamineEffects: [{ type: 'unlockClue', clueId: 'clue_inn_ledger', region: 'Alderbrook' }],
     },
     {
       id: 'inn_cask',
@@ -272,7 +255,7 @@ export const INN_INTERIOR: MapDefinition = {
       solid: true,
       examineTitle: 'Spiced Apple Cider Cask',
       examineText: 'You pour a warm mug of clove-spiced cider—steady warmth returns to your limbs.',
-      onExamineEffects: [{ type: 'setFlag', flag: 'sipped_inn_cider', value: true }],
+      onExamineEffects: [{ type: 'set', fact: 'flag.sipped_inn_cider', value: true }],
     },
     { id: 'inn_table_1', kind: 'inn_table', tileX: 4, tileY: 6, solid: true, examineTitle: 'Tavern Table', examineText: 'A half-finished game of bone dice sits beside two pewter tankards.' },
     { id: 'inn_table_2', kind: 'inn_table', tileX: 11, tileY: 7, solid: true, examineTitle: 'Corner Table', examineText: 'Someone scratched five tiny stars into the tabletop—one crossed out.' },

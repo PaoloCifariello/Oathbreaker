@@ -1,5 +1,4 @@
 import type {
-  DialogueScript,
   EnemyDefinition,
   ItemDefinition,
   MapDefinition,
@@ -7,7 +6,8 @@ import type {
   PackDefinition,
   QuestDefinition,
 } from '@/types/game';
-import { ALDERBROOK_DIALOGUES } from './dialogues/alderbrookDialogues';
+import { registerAlderbrookLocales } from './dialogues/alderbrookLocales';
+import { registerAlderbrookDialogueRules } from './dialogues/alderbrookRules';
 import { ENEMY_BY_ID } from './enemies';
 import { ITEM_BY_ID } from './items';
 import { ALDERBROOK_MAP } from './maps/alderbrook';
@@ -16,6 +16,10 @@ import { ALDERBROOK_INTERIORS } from './maps/alderbrookInteriors';
 import { ALDERBROOK_NPCS } from './npcs/alderbrookNpcs';
 import { REGION1_VAULT1_PACK } from './packs/region1Vault1';
 import { REGION1_QUESTS } from './quests/region1Quests';
+
+// Register core Alderbrook EN + IT strings & declarative dialogue rules
+registerAlderbrookLocales();
+registerAlderbrookDialogueRules();
 
 /**
  * Registered pluggable expansion packs ("Personal DLCs").
@@ -44,8 +48,8 @@ function mergePackRecord<T extends { id: string }>(
 
 /**
  * Central content registries.
- * To expand the game with a new region, dungeon, interior, NPC, enemy, dialogue, quest, or DLC pack,
- * register the new pack in REGISTERED_PACKS above (see docs/ADDING_CONTENT.md).
+ * To expand the game with a new region, dungeon, interior, NPC, enemy, dialogue rules, quest,
+ * or DLC pack, register the new pack in REGISTERED_PACKS above (see docs/ADDING_CONTENT.md).
  */
 export const MAP_REGISTRY: Record<string, MapDefinition> = mergePackRecord(
   {
@@ -59,11 +63,6 @@ export const MAP_REGISTRY: Record<string, MapDefinition> = mergePackRecord(
 export const NPC_REGISTRY: Record<string, NpcDefinition> = mergePackRecord(
   Object.fromEntries(ALDERBROOK_NPCS.map((n) => [n.id, n])),
   (p) => p.npcs,
-);
-
-export const DIALOGUE_REGISTRY: Record<string, DialogueScript> = mergePackRecord(
-  Object.fromEntries(ALDERBROOK_DIALOGUES.map((d) => [d.id, d])),
-  (p) => p.dialogues,
 );
 
 export const QUEST_REGISTRY: Record<string, QuestDefinition> = mergePackRecord(

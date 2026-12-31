@@ -772,12 +772,36 @@ body,
 
 .choice-tag {
   font-family: 'Silkscreen', monospace;
-  font-size: 0.58rem;
-  padding: 2px 7px;
+  font-size: 0.62rem;
+  line-height: 1.25;
+  letter-spacing: 0.04em;
+  padding: 3px 9px;
   border-radius: 999px;
   text-transform: uppercase;
+  white-space: nowrap;
+  flex-shrink: 0;
 }
 
+.tag-shop {
+  background: rgba(114, 184, 118, 0.24);
+  color: #b4f0b7;
+  border: 1px solid rgba(114, 184, 118, 0.62);
+}
+.tag-forge {
+  background: rgba(235, 132, 62, 0.25);
+  color: #ffc58f;
+  border: 1px solid rgba(235, 132, 62, 0.62);
+}
+.tag-lead {
+  background: rgba(217, 167, 74, 0.24);
+  color: var(--brass-bright);
+  border: 1px solid rgba(217, 167, 74, 0.6);
+}
+.tag-action {
+  background: rgba(217, 167, 74, 0.22);
+  color: #ffe3a3;
+  border: 1px solid rgba(217, 167, 74, 0.55);
+}
 .tag-flirt {
   background: rgba(224, 92, 118, 0.25);
   color: #ffa6b8;
@@ -787,11 +811,6 @@ body,
   background: rgba(94, 185, 219, 0.22);
   color: #a8e4fa;
   border: 1px solid rgba(94, 185, 219, 0.55);
-}
-.tag-quest {
-  background: rgba(217, 167, 74, 0.24);
-  color: var(--brass-bright);
-  border: 1px solid rgba(217, 167, 74, 0.6);
 }
 .tag-oath,
 .tag-origin {
@@ -803,6 +822,11 @@ body,
   background: rgba(180, 150, 130, 0.2);
   color: #e0ccb8;
   border: 1px solid rgba(180, 150, 130, 0.45);
+}
+.tag-leave {
+  background: rgba(145, 128, 114, 0.16);
+  color: #cab9a5;
+  border: 1px solid rgba(145, 128, 114, 0.38);
 }
 
 /* ---------------- Journal Modal ---------------- */

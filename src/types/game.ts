@@ -1,3 +1,10 @@
+import type {
+  DialogueRule,
+  FactPredicate,
+  NarrativeEffect,
+  SemanticChoiceTag,
+} from '@/systems/narrative/types';
+
 export type Direction = 'down' | 'left' | 'right' | 'up';
 
 export type BodyFrame = 'male' | 'female';
@@ -173,58 +180,7 @@ export interface NpcDefinition {
   bio?: string;
 }
 
-export type DialogueCondition =
-  | { type: 'hasFlag'; flag: string }
-  | { type: 'notFlag'; flag: string }
-  | { type: 'ancestryIs'; ancestry: AncestryId }
-  | { type: 'bodyFrameIs'; frame: BodyFrame }
-  | { type: 'styleTagIs'; style: StyleTag }
-  | { type: 'questActive'; questId: string }
-  | { type: 'questStage'; questId: string; stageId: string }
-  | { type: 'affinityAtLeast'; npcId: string; min: number };
-
-export type DialogueEffect =
-  | { type: 'setFlag'; flag: string; value: boolean }
-  | { type: 'startQuest'; questId: string; stageId: string }
-  | { type: 'advanceQuest'; questId: string; stageId: string }
-  | { type: 'completeQuest'; questId: string }
-  | { type: 'changeAffinity'; npcId: string; delta: number }
-  | { type: 'addGold'; amount: number }
-  | { type: 'addClue'; clueId: string; title: string; text: string }
-  | { type: 'openModal'; modal: ActiveModal }
-  | { type: 'giveItem'; itemId: string; qty?: number }
-  | { type: 'unlockRune'; element: Exclude<RuneElement, 'none'> }
-  | { type: 'petCat' };
-
-export type ChoiceTag = 'quest' | 'insight' | 'flirt' | 'blunt' | 'oath' | 'origin';
-
-export interface DialogueChoice {
-  text: string;
-  nextNodeId: string | null;
-  tag?: ChoiceTag;
-  condition?: DialogueCondition;
-  effects?: DialogueEffect[];
-}
-
-export interface DialogueNode {
-  id: string;
-  speakerName: string;
-  speakerTitle?: string;
-  speakerNpcId?: string;
-  text: string;
-  choices: DialogueChoice[];
-}
-
-export interface DialogueScript {
-  id: string;
-  entryNodeId: string;
-  /** Optional conditional overrides checked in order before entryNodeId */
-  conditionalEntries?: Array<{
-    condition: DialogueCondition;
-    nodeId: string;
-  }>;
-  nodes: Record<string, DialogueNode>;
-}
+export type ChoiceTag = SemanticChoiceTag;
 
 export type QuestCategory = 'main' | 'side' | 'companion' | 'contract';
 
@@ -355,7 +311,7 @@ export interface PropDef {
   dialogueId?: string;
   openModal?: ActiveModal;
   onExamineFlag?: string;
-  onExamineEffects?: DialogueEffect[];
+  onExamineEffects?: NarrativeEffect[];
   clueOnExamine?: { id: string; title: string; text: string };
   portalOnInteract?: {
     targetMapId: string;
@@ -373,7 +329,7 @@ export interface MapNpcSpawn {
   tileY: number;
   facing: Direction;
   patrolPoints?: Array<{ tileX: number; tileY: number }>;
-  condition?: DialogueCondition;
+  when?: FactPredicate[];
 }
 
 export interface WildlifeSpawn {
@@ -438,7 +394,7 @@ export interface PackDefinition {
   defaultSaveState: () => Record<string, unknown>;
   maps?: MapDefinition[];
   npcs?: NpcDefinition[];
-  dialogues?: DialogueScript[];
+  dialogueRules?: DialogueRule[];
   quests?: QuestDefinition[];
   enemies?: EnemyDefinition[];
   items?: ItemDefinition[];

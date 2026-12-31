@@ -5,9 +5,22 @@ import {
   CREATOR_SKIN_INDICES,
   CREATOR_TUNIC_INDICES,
 } from '@/data/palettes';
-import { DIALOGUE_REGISTRY, ITEM_REGISTRY, PACK_REGISTRY, QUEST_REGISTRY } from '@/data/registries';
+import { ITEM_REGISTRY, PACK_REGISTRY, QUEST_REGISTRY } from '@/data/registries';
 import { gameEvents } from '@/game/events';
-import { getSavedLocale, persistLocale, type LocaleCode } from '@/i18n';
+import { getSavedLocale, persistLocale, translate, type LocaleCode } from '@/i18n';
+import {
+  buildLiveBlackboard,
+  evaluateWhen,
+  executeNarrativeEffects,
+  getRuleById,
+  installNarrativeDebugHelper,
+  migrateLegacyStateToFacts,
+  selectDialogueRule,
+  type FactBlackboard,
+  type FactValue,
+  type LastDialogueMatch,
+  type NarrativeEffect,
+} from '@/systems/narrative';
 import type {
   AbilityVfxTier,
   ActiveModal,
@@ -16,8 +29,6 @@ import type {
   BodyFrame,
   CharacterAppearance,
   ClueEntry,
-  DialogueCondition,
-  DialogueEffect,
   GearSlot,
   InventoryItemInstance,
   PronounSet,
@@ -30,11 +41,11 @@ import type {
 
 const SAVE_KEY = 'oath_and_vault_save_v3';
 const LEGACY_SAVE_KEY_V2 = 'oath_and_vault_save_v2';
-const SCHEMA_VERSION = 4;
+const SCHEMA_VERSION = 5;
 
 export interface ActiveDialogueState {
-  scriptId: string;
-  nodeId: string;
+  speakerId: string;
+  ruleId: string;
 }
 
 export interface ExamineNotice {
@@ -100,6 +111,12 @@ export interface GameState {
   activeRune: RuneElement;
   abilityVfxTier: AbilityVfxTier;
 
+  /** Persisted Scoped Fact Blackboard (seen.*, flag.*, npc.*, pack namespaces) */
+  facts: FactBlackboard;
+  dialogueTurn: number;
+  ruleLastPlayedTurn: Record<string, number>;
+  lastDialogueMatch: LastDialogueMatch | null;
+
   flags: Record<string, boolean>;
   quests: Record<string, ActiveQuestState>;
   trackedQuestId: string | null;
@@ -134,7 +151,12 @@ export interface GameState {
   setBossHud: (boss: BossHudState | null) => void;
   showExamine: (title: string, text: string, flagToSet?: string) => void;
   closeExamine: () => void;
-  openDialogue: (scriptId: string) => void;
+
+  // Fact Blackboard & Rule-Scored Dialogue Actions
+  getLiveFacts: () => FactBlackboard;
+  setFact: (fact: string, value: FactValue) => void;
+  incFact: (fact: string, by?: number) => void;
+  openDialogue: (speakerId: string) => void;
   selectDialogueChoice: (choiceIndex: number) => void;
   closeDialogue: () => void;
   openModal: (modal: ActiveModal) => void;
@@ -173,8 +195,7 @@ export interface GameState {
   setFlag: (flag: string, value: boolean) => void;
   recordCatPet: () => void;
   pushToast: (text: string, tone?: 'gold' | 'clue' | 'affinity') => void;
-  evaluateCondition: (cond?: DialogueCondition) => boolean;
-  applyEffects: (effects?: DialogueEffect[]) => void;
+  applyEffects: (effects?: NarrativeEffect[]) => void;
   isWorldInputLocked: () => boolean;
   saveToLocal: () => void;
   loadFromLocal: () => boolean;
@@ -358,893 +379,1029 @@ function computeSyncedAppearance(
 
 const starter = makeStarterInventory();
 
-export const useGameStore = create<GameState>((set, get) => ({
-  schemaVersion: SCHEMA_VERSION,
-  screen: 'creator',
-  locale: getSavedLocale(),
-  playerName: 'Rowen',
-  bodyFrame: 'male',
-  pronouns: 'he',
-  styleTag: 'wanderer',
-  appearance: { ...DEFAULT_APPEARANCE },
-  gold: 65,
-  hp: 60,
-  maxHp: 60,
-  currentMapId: 'alderbrook',
-  spawnPointId: 'south_gate',
-  timeOfDay: 'golden_hour',
-
-  inventory: starter.inventory,
-  equipped: starter.equipped,
-  tunicDyeIndex: -1,
-  cloakDyeIndex: -1,
-  unlockedRunes: [],
-  activeRune: 'none',
-  abilityVfxTier: 1,
-
-  flags: {},
-  quests: {},
-  trackedQuestId: 'mq_ironbound_silence',
-  clues: [],
-  affinities: {
-    npc_sera: 0,
-    npc_rowan: 0,
-    npc_maren: 0,
-    npc_mirella: 0,
-    npc_bram: 0,
-    npc_corin: 0,
-  },
-  pinnedNpcs: [],
-  defeatedSpawns: {},
-  packs: buildDefaultPackStates(),
-  catPets: 0,
-
-  activeDialogue: null,
-  examineNotice: null,
-  activeModal: null,
-  nearbyPrompt: null,
-  bossHud: null,
-  toasts: [],
-  audioMuted: false,
-
-  setLocale: (locale) => {
-    persistLocale(locale);
-    set({ locale });
-  },
-
-  setBodyFrame: (bodyFrame) =>
-    set((state) => {
-      const next = { ...state.appearance, bodyFrame };
-      gameEvents.emit('player:appearanceChanged', next);
-      return {
-        bodyFrame,
-        pronouns: bodyFrame === 'female' ? 'she' : 'he',
-        appearance: next,
-      };
-    }),
-
-  setStarterTunicColor: (colorIndex) =>
-    set((state) => {
-      const next = { ...state.appearance, outfitColorIndex: colorIndex };
-      gameEvents.emit('player:appearanceChanged', next);
-      return {
-        tunicDyeIndex: colorIndex,
-        appearance: next,
-      };
-    }),
-
-  togglePinNpc: (npcId) =>
-    set((s) => ({
-      pinnedNpcs: s.pinnedNpcs.includes(npcId)
-        ? s.pinnedNpcs.filter((id) => id !== npcId)
-        : [...s.pinnedNpcs, npcId],
-    })),
-
-  setAppearance: (patch) =>
-    set((state) => {
-      const next = { ...state.appearance, ...patch };
-      gameEvents.emit('player:appearanceChanged', next);
-      return { appearance: next };
-    }),
-
-  setPlayerName: (playerName) => set({ playerName }),
-
-  beginAdventure: () => {
-    const state = get();
-    const cleanName = state.playerName.trim() || 'Traveler';
-    const fresh = makeStarterInventory();
-    const starterTunicTint = state.appearance.outfitColorIndex ?? 0;
-    const synced = computeSyncedAppearance(
-      {
-        ...DEFAULT_APPEARANCE,
-        bodyFrame: state.bodyFrame,
-        skinIndex: state.appearance.skinIndex,
-        hairStyle: state.appearance.hairStyle,
-        hairColorIndex: state.appearance.hairColorIndex,
-        eyeColorIndex: state.appearance.eyeColorIndex,
-        outfitColorIndex: starterTunicTint,
-      },
-      fresh.inventory,
-      fresh.equipped,
-      starterTunicTint,
-      -1,
-    );
-    const nextStyle = deriveStyleTag(fresh.inventory, fresh.equipped);
-    gameEvents.emit('player:appearanceChanged', synced);
-    set({
-      screen: 'playing',
-      playerName: cleanName,
-      gold: 65,
-      hp: 60,
-      maxHp: 60,
-      inventory: fresh.inventory,
-      equipped: fresh.equipped,
-      appearance: synced,
-      styleTag: nextStyle,
-      tunicDyeIndex: starterTunicTint,
-      cloakDyeIndex: -1,
-      unlockedRunes: [],
-      activeRune: 'none',
-      packs: buildDefaultPackStates(),
-      quests: {
-        mq_ironbound_silence: {
-          questId: 'mq_ironbound_silence',
-          currentStageId: 'gather_threads',
-          completed: false,
-          completedStageIds: [],
-        },
-      },
-      trackedQuestId: 'mq_ironbound_silence',
-      examineNotice: {
-        title: 'Arrival at Alderbrook',
-        text: 'A tremor cracked the Vault, relic-hunters flooded Alderbrook—and at dawn, Sir Haldor was found dead behind his barred tower door.',
-      },
-    });
-  },
-
-  travelToMap: (mapId, spawnId) => {
-    set({
-      currentMapId: mapId,
-      spawnPointId: spawnId,
-      nearbyPrompt: null,
-      examineNotice: null,
-      bossHud: null,
-    });
-    gameEvents.emit('world:travel', { mapId, spawnId });
-  },
-
-  cycleTimeOfDay: () => {
-    const order: TimeOfDay[] = ['afternoon', 'golden_hour', 'dusk'];
-    const current = get().timeOfDay;
-    const next = order[(order.indexOf(current) + 1) % order.length] ?? 'golden_hour';
-    set({ timeOfDay: next });
-    gameEvents.emit('world:timeChanged', next);
-  },
-
-  toggleAudioMute: () => set((s) => ({ audioMuted: !s.audioMuted })),
-
-  setNearbyPrompt: (nearbyPrompt) => set({ nearbyPrompt }),
-  setBossHud: (bossHud) => set({ bossHud }),
-
-  showExamine: (title, text, flagToSet) => {
-    if (flagToSet) {
-      set((s) => ({
-        flags: { ...s.flags, [flagToSet]: true },
-        examineNotice: { title, text },
-      }));
-      if (flagToSet === 'inspected_arch_keystone' && get().quests['sq_whispering_rune']) {
-        get().applyEffects([
-          { type: 'advanceQuest', questId: 'sq_whispering_rune', stageId: 'share_findings' },
-        ]);
-      }
-    } else {
-      set({ examineNotice: { title, text } });
-    }
-  },
-
-  closeExamine: () => set({ examineNotice: null }),
-
-  openDialogue: (scriptId) => {
-    const script = DIALOGUE_REGISTRY[scriptId];
-    if (!script) return;
-
-    let entryNode = script.entryNodeId;
-    if (script.conditionalEntries) {
-      for (const override of script.conditionalEntries) {
-        if (get().evaluateCondition(override.condition)) {
-          entryNode = override.nodeId;
-          break;
-        }
-      }
-    }
-    set({ activeDialogue: { scriptId, nodeId: entryNode }, examineNotice: null });
-  },
-
-  selectDialogueChoice: (choiceIndex) => {
-    const { activeDialogue } = get();
-    if (!activeDialogue) return;
-    const script = DIALOGUE_REGISTRY[activeDialogue.scriptId];
-    const node = script?.nodes[activeDialogue.nodeId];
-    if (!node) return;
-
-    const visibleChoices = node.choices.filter((c) => get().evaluateCondition(c.condition));
-    const chosen = visibleChoices[choiceIndex];
-    if (!chosen) return;
-
-    if (chosen.effects) {
-      get().applyEffects(chosen.effects);
-    }
-
-    if (chosen.nextNodeId && script.nodes[chosen.nextNodeId]) {
-      set({ activeDialogue: { scriptId: script.id, nodeId: chosen.nextNodeId } });
-    } else {
-      set({ activeDialogue: null });
-    }
-  },
-
-  closeDialogue: () => set({ activeDialogue: null }),
-
-  openModal: (activeModal) => set({ activeModal, examineNotice: null }),
-
-  toggleModal: (modal) =>
-    set((s) => ({
-      activeModal: s.activeModal === modal ? null : modal,
-      examineNotice: null,
-    })),
-
-  toggleTrackQuest: (questId) =>
-    set((s) => ({
-      trackedQuestId: s.trackedQuestId === questId ? null : questId,
-    })),
-
-  unlockRune: (element) => {
+export const useGameStore = create<GameState>((set, get) => {
+  const tr = (key: string, params?: Record<string, string | number>, fallback?: string): string => {
     const s = get();
-    if (!s.unlockedRunes.includes(element)) {
-      const next = [...s.unlockedRunes, element];
-      set({
-        unlockedRunes: next,
-        activeRune: element,
-      });
-      const label =
-        element === 'fire' ? 'Fire Rune' : element === 'frost' ? 'Frost Rune' : 'Shadow Rune';
-      get().pushToast(`Attuned ${label} — press [Q] to cast!`, 'clue');
-    } else {
-      set({ activeRune: element });
-    }
-  },
+    return translate(key, s.locale, s.bodyFrame, params, fallback);
+  };
 
-  cycleActiveRune: () => {
-    const s = get();
-    if (s.unlockedRunes.length === 0) return;
-    const idx = s.unlockedRunes.indexOf(s.activeRune as Exclude<RuneElement, 'none'>);
-    const next = s.unlockedRunes[(idx + 1) % s.unlockedRunes.length]!;
-    set({ activeRune: next });
-  },
+  return {
+    schemaVersion: SCHEMA_VERSION,
+    screen: 'creator',
+    locale: getSavedLocale(),
+    playerName: 'Rowen',
+    bodyFrame: 'male',
+    pronouns: 'he',
+    styleTag: 'wanderer',
+    appearance: { ...DEFAULT_APPEARANCE },
+    gold: 65,
+    hp: 60,
+    maxHp: 60,
+    currentMapId: 'alderbrook',
+    spawnPointId: 'south_gate',
+    timeOfDay: 'golden_hour',
 
-  setActiveRune: (activeRune) => set({ activeRune }),
+    inventory: starter.inventory,
+    equipped: starter.equipped,
+    tunicDyeIndex: -1,
+    cloakDyeIndex: -1,
+    unlockedRunes: [],
+    activeRune: 'none',
+    abilityVfxTier: 1,
 
-  setAbilityVfxTier: (abilityVfxTier) => set({ abilityVfxTier }),
+    facts: {},
+    dialogueTurn: 0,
+    ruleLastPlayedTurn: {},
+    lastDialogueMatch: null,
 
-  cycleAbilityVfxTier: () =>
-    set((s) => {
-      const next: AbilityVfxTier = s.abilityVfxTier === 1 ? 2 : s.abilityVfxTier === 2 ? 3 : 1;
-      get().pushToast(`Ability VFX Tier ${next}`, 'clue');
-      return { abilityVfxTier: next };
-    }),
+    flags: {},
+    quests: {},
+    trackedQuestId: 'mq_ironbound_silence',
+    clues: [],
+    affinities: {
+      npc_sera: 0,
+      npc_rowan: 0,
+      npc_maren: 0,
+      npc_mirella: 0,
+      npc_bram: 0,
+      npc_corin: 0,
+    },
+    pinnedNpcs: [],
+    defeatedSpawns: {},
+    packs: buildDefaultPackStates(),
+    catPets: 0,
 
-  addItem: (itemId, qty = 1) => {
-    const def = ITEM_REGISTRY[itemId];
-    if (!def) return '';
+    activeDialogue: null,
+    examineNotice: null,
+    activeModal: null,
+    nearbyPrompt: null,
+    bossHud: null,
+    toasts: [],
+    audioMuted: false,
 
-    // Picking up an elemental rune stone also attunes it for direct [Q] casting!
-    if (def.slot === 'rune' && def.runeElement && def.runeElement !== 'none') {
-      get().unlockRune(def.runeElement);
-    }
-
-    const stackable =
-      def.slot === 'consumable' || def.slot === 'material' || def.slot === 'rune' || def.slot === 'quest';
-
-    if (stackable) {
-      const existing = get().inventory.find((i) => i.itemId === itemId);
-      if (existing) {
-        set((s) => ({
-          inventory: s.inventory.map((i) =>
-            i.instanceId === existing.instanceId ? { ...i, qty: i.qty + qty } : i,
-          ),
-        }));
-        return existing.instanceId;
-      }
-    }
-
-    const instanceId = `inst_${itemId}_${itemSeq++}`;
-    set((s) => ({
-      inventory: [
-        ...s.inventory,
-        { instanceId, itemId, qty: stackable ? qty : 1, upgradeLevel: 0, rune: 'none' },
-      ],
-    }));
-    return instanceId;
-  },
-
-  removeItemQty: (itemId, qty) => {
-    const existing = get().inventory.find((i) => i.itemId === itemId);
-    if (!existing || existing.qty < qty) return false;
-    set((s) => ({
-      inventory: s.inventory
-        .map((i) => (i.instanceId === existing.instanceId ? { ...i, qty: i.qty - qty } : i))
-        .filter((i) => i.qty > 0),
-    }));
-    return true;
-  },
-
-  countItem: (itemId) =>
-    get().inventory.reduce((sum, i) => (i.itemId === itemId ? sum + i.qty : sum), 0),
-
-  equipItem: (instanceId) => {
-    const s = get();
-    const inst = s.inventory.find((i) => i.instanceId === instanceId);
-    const def = inst ? ITEM_REGISTRY[inst.itemId] : undefined;
-    if (!inst || !def) return;
-    if (
-      def.slot !== 'weapon' &&
-      def.slot !== 'armor' &&
-      def.slot !== 'headgear' &&
-      def.slot !== 'cloak'
-    ) {
-      return;
-    }
-
-    const nextEquipped = { ...s.equipped, [def.slot]: instanceId };
-    const nextTunicDye = def.slot === 'armor' ? -1 : s.tunicDyeIndex;
-    const nextCloakDye = def.slot === 'cloak' ? -1 : s.cloakDyeIndex;
-    const nextApp = computeSyncedAppearance(
-      s.appearance,
-      s.inventory,
-      nextEquipped,
-      nextTunicDye,
-      nextCloakDye,
-    );
-    const nextStyle = deriveStyleTag(s.inventory, nextEquipped);
-
-    gameEvents.emit('player:appearanceChanged', nextApp);
-    set({
-      equipped: nextEquipped,
-      tunicDyeIndex: nextTunicDye,
-      cloakDyeIndex: nextCloakDye,
-      appearance: nextApp,
-      styleTag: nextStyle,
-    });
-  },
-
-  unequipSlot: (slot) => {
-    if (slot === 'weapon' || slot === 'armor') return;
-    const s = get();
-    const nextEquipped = { ...s.equipped, [slot]: null };
-    const nextApp = computeSyncedAppearance(
-      s.appearance,
-      s.inventory,
-      nextEquipped,
-      s.tunicDyeIndex,
-      s.cloakDyeIndex,
-    );
-    const nextStyle = deriveStyleTag(s.inventory, nextEquipped);
-    gameEvents.emit('player:appearanceChanged', nextApp);
-    set({ equipped: nextEquipped, appearance: nextApp, styleTag: nextStyle });
-  },
-
-  useConsumable: (instanceId) => {
-    const s = get();
-    const inst = s.inventory.find((i) => i.instanceId === instanceId);
-    const def = inst ? ITEM_REGISTRY[inst.itemId] : undefined;
-    if (!inst || !def || def.slot !== 'consumable' || !def.healAmount) return false;
-    if (s.hp >= s.maxHp) {
-      get().pushToast('Already at full health', 'gold');
-      return false;
-    }
-    const nextHp = Math.min(s.maxHp, s.hp + def.healAmount);
-    set({
-      hp: nextHp,
-      inventory: s.inventory
-        .map((i) => (i.instanceId === instanceId ? { ...i, qty: i.qty - 1 } : i))
-        .filter((i) => i.qty > 0),
-    });
-    get().pushToast(`Restored +${nextHp - s.hp} HP`, 'affinity');
-    return true;
-  },
-
-  quickHeal: () => {
-    const healInst = get().inventory.find((i) => ITEM_REGISTRY[i.itemId]?.slot === 'consumable');
-    if (!healInst) {
-      get().pushToast('No cider or bread in satchel', 'gold');
-      return false;
-    }
-    return get().useConsumable(healInst.instanceId);
-  },
-
-  buyItem: (itemId) => {
-    const def = ITEM_REGISTRY[itemId];
-    const s = get();
-    if (!def || s.gold < def.value) {
-      get().pushToast('Not enough gold', 'gold');
-      return false;
-    }
-    set({ gold: s.gold - def.value });
-    const instId = get().addItem(itemId, 1);
-    get().pushToast(`Purchased ${def.name}`, 'gold');
-    if (
-      (def.slot === 'headgear' || def.slot === 'cloak') &&
-      !get().equipped[def.slot] &&
-      instId
-    ) {
-      get().equipItem(instId);
-    }
-    return true;
-  },
-
-  dyeGear: (target, colorIndex, cost) => {
-    const s = get();
-    if (target === 'cloak' && !s.equipped.cloak) {
-      get().pushToast('Equip a cloak first to dye it', 'gold');
-      return false;
-    }
-    if (s.gold < cost) {
-      get().pushToast('Not enough gold for dye', 'gold');
-      return false;
-    }
-    const nextTunic = target === 'tunic' ? colorIndex : s.tunicDyeIndex;
-    const nextCloak = target === 'cloak' ? colorIndex : s.cloakDyeIndex;
-    const nextApp = computeSyncedAppearance(
-      s.appearance,
-      s.inventory,
-      s.equipped,
-      nextTunic,
-      nextCloak,
-    );
-    gameEvents.emit('player:appearanceChanged', nextApp);
-    set({
-      gold: s.gold - cost,
-      tunicDyeIndex: nextTunic,
-      cloakDyeIndex: nextCloak,
-      appearance: nextApp,
-    });
-    get().pushToast(target === 'tunic' ? 'Tunic freshly dyed!' : 'Cloak freshly dyed!', 'gold');
-    return true;
-  },
-
-  upgradeEquipment: (instanceId) => {
-    const s = get();
-    const inst = s.inventory.find((i) => i.instanceId === instanceId);
-    const def = inst ? ITEM_REGISTRY[inst.itemId] : undefined;
-    if (!inst || !def || (def.slot !== 'weapon' && def.slot !== 'armor')) return false;
-    if (inst.upgradeLevel >= 5) return false;
-
-    const nextLevel = inst.upgradeLevel + 1;
-    const baseGold = 20 + nextLevel * 15;
-    const goldCost = s.flags['bram_discount'] ? Math.round(baseGold * 0.8) : baseGold;
-    const shardCost = nextLevel <= 2 ? 1 : 2;
-    if (s.gold < goldCost || get().countItem('mat_runeshard') < shardCost) {
-      get().pushToast('Need more Gold or Raw Runeshards', 'gold');
-      return false;
-    }
-
-    get().removeItemQty('mat_runeshard', shardCost);
-    const updatedInv = get().inventory.map((i) =>
-      i.instanceId === instanceId ? { ...i, upgradeLevel: nextLevel } : i,
-    );
-    const nextApp = computeSyncedAppearance(
-      get().appearance,
-      updatedInv,
-      get().equipped,
-      get().tunicDyeIndex,
-      get().cloakDyeIndex,
-    );
-    gameEvents.emit('player:appearanceChanged', nextApp);
-    set({
-      gold: get().gold - goldCost,
-      inventory: updatedInv,
-      appearance: nextApp,
-    });
-    get().pushToast(`Reforged ${def.name} +${nextLevel}!`, 'gold');
-    return true;
-  },
-
-  socketRune: (weaponInstanceId, runeItemId) => {
-    const s = get();
-    const wpn = s.inventory.find((i) => i.instanceId === weaponInstanceId);
-    const runeDef = ITEM_REGISTRY[runeItemId];
-    if (!wpn || !runeDef || runeDef.slot !== 'rune' || !runeDef.runeElement) return false;
-    if (get().countItem(runeItemId) < 1) return false;
-
-    const bindCost = 15;
-    if (s.gold < bindCost) {
-      get().pushToast('Need 15g for rune binding', 'gold');
-      return false;
-    }
-
-    get().removeItemQty(runeItemId, 1);
-    const updatedInv = get().inventory.map((i) =>
-      i.instanceId === weaponInstanceId ? { ...i, rune: runeDef.runeElement! } : i,
-    );
-    const nextApp = computeSyncedAppearance(
-      get().appearance,
-      updatedInv,
-      get().equipped,
-      get().tunicDyeIndex,
-      get().cloakDyeIndex,
-    );
-    gameEvents.emit('player:appearanceChanged', nextApp);
-    if (runeDef.runeElement !== 'none') {
-      get().unlockRune(runeDef.runeElement);
-    }
-    set({
-      gold: get().gold - bindCost,
-      inventory: updatedInv,
-      appearance: nextApp,
-    });
-    get().pushToast(`Bound ${runeDef.name} into steel!`, 'clue');
-    return true;
-  },
-
-  getCombatStats: () => {
-    const s = get();
-    let attack = 5;
-    let defense = 1;
-    let weaponId = 'wpn_traveler_blade';
-    let weaponName = 'Bare Hands';
-    let weaponVisual: CharacterAppearance['weapon'] = 'sword';
-    let animStyle: WeaponAnimStyle = 'longsword';
-    let bladeProfile: BladeProfile = {
-      length: 15,
-      width: 3,
-      tip: 'straight',
-      guard: 'minimal',
-      primaryHex: '#8c97ab',
-      edgeHex: '#c9d4e6',
-      highlightHex: '#f5f9ff',
-      guardHex: '#d9a441',
-    };
-    let weaponUpgrade = 0;
-    let weaponRune: RuneElement = 'none';
-    let skillName = 'Heavy Strike';
-    let skillDescription = 'A focused blow aimed at an enemy opening.';
-
-    for (const slot of ['weapon', 'armor', 'headgear', 'cloak'] as GearSlot[]) {
-      const id = s.equipped[slot];
-      const inst = id ? s.inventory.find((i) => i.instanceId === id) : undefined;
-      const def = inst ? ITEM_REGISTRY[inst.itemId] : undefined;
-      if (!inst || !def) continue;
-
-      if (def.attackBonus) attack += def.attackBonus;
-      if (def.defenseBonus) defense += def.defenseBonus;
-      if (slot === 'weapon') {
-        attack += inst.upgradeLevel * 3;
-        weaponId = def.id;
-        weaponName = inst.upgradeLevel > 0 ? `${def.name} +${inst.upgradeLevel}` : def.name;
-        weaponVisual = def.visualWeapon ?? 'sword';
-        animStyle =
-          def.animStyle ??
-          (weaponVisual === 'bow'
-            ? 'bow'
-            : weaponVisual === 'staff'
-              ? 'staff'
-              : weaponVisual === 'greatsword'
-                ? 'greatsword'
-                : weaponVisual === 'dagger' || weaponVisual === 'dual_daggers'
-                  ? 'daggers_dual'
-                  : 'longsword');
-        if (def.bladeProfile) {
-          bladeProfile = def.bladeProfile;
-        }
-        weaponUpgrade = inst.upgradeLevel;
-        weaponRune = inst.rune;
-        if (def.skillName) skillName = def.skillName;
-        if (def.skillDescription) skillDescription = def.skillDescription;
-      } else if (slot === 'armor') {
-        defense += inst.upgradeLevel * 2;
-      }
-    }
-
-    return {
-      attack,
-      defense,
-      weaponId,
-      weaponName,
-      weaponVisual,
-      animStyle,
-      bladeProfile,
-      weaponUpgrade,
-      weaponRune,
-      skillName,
-      skillDescription,
-    };
-  },
-
-  damagePlayer: (amount) =>
-    set((s) => ({ hp: Math.max(0, s.hp - Math.max(1, Math.round(amount))) })),
-
-  healPlayer: (amount) =>
-    set((s) => ({ hp: Math.min(s.maxHp, s.hp + Math.round(amount)) })),
-
-  markSpawnDefeated: (spawnKey) =>
-    set((s) => ({ defeatedSpawns: { ...s.defeatedSpawns, [spawnKey]: true } })),
-
-  getPackState: <T extends Record<string, unknown>>(packId: string, defaults: T): T => {
-    const existing = get().packs[packId];
-    return { ...defaults, ...(existing ?? {}) } as T;
-  },
-
-  patchPackState: (packId, patch) =>
-    set((s) => ({
-      packs: {
-        ...s.packs,
-        [packId]: {
-          ...(s.packs[packId] ?? {}),
-          ...patch,
-        },
-      },
-    })),
-
-  setFlag: (flag, value) => set((s) => ({ flags: { ...s.flags, [flag]: value } })),
-
-  recordCatPet: () => {
-    const count = get().catPets + 1;
-    set({ catPets: count });
-    const lines = [
-      'Cinder lets out a gravelly purr and bumps his ginger forehead against your knuckles.',
-      'Cinder rolls half onto his side in the warm sunlight, tail flicking lazily.',
-      'Cinder approves of you completely. Even Mirella smirks from the doorway.',
-    ];
-    get().showExamine('Cinder the Inn Cat', lines[(count - 1) % lines.length]!);
-  },
-
-  pushToast: (text, tone = 'gold') => {
-    const id = toastSeq++;
-    set((s) => ({ toasts: [...s.toasts.slice(-3), { id, text, tone }] }));
-    window.setTimeout(() => {
-      set((s) => ({ toasts: s.toasts.filter((t) => t.id !== id) }));
-    }, 3400);
-  },
-
-  evaluateCondition: (cond) => {
-    if (!cond) return true;
-    const s = get();
-    switch (cond.type) {
-      case 'hasFlag':
-        return Boolean(s.flags[cond.flag]);
-      case 'notFlag':
-        return !s.flags[cond.flag];
-      case 'ancestryIs':
-        return s.appearance.ancestry === cond.ancestry;
-      case 'bodyFrameIs':
-        return s.bodyFrame === cond.frame;
-      case 'styleTagIs':
-        return s.styleTag === cond.style;
-      case 'questActive': {
-        const q = s.quests[cond.questId];
-        return Boolean(q && !q.completed);
-      }
-      case 'questStage': {
-        const q = s.quests[cond.questId];
-        return Boolean(q && !q.completed && q.currentStageId === cond.stageId);
-      }
-      case 'affinityAtLeast':
-        return (s.affinities[cond.npcId] ?? 0) >= cond.min;
-      default:
-        return true;
-    }
-  },
-
-  applyEffects: (effects) => {
-    if (!effects?.length) return;
-    for (const ef of effects) {
-      if (ef.type === 'setFlag') {
-        set((s) => ({ flags: { ...s.flags, [ef.flag]: ef.value } }));
-      } else if (ef.type === 'startQuest') {
-        const def = QUEST_REGISTRY[ef.questId];
-        if (!def || get().quests[ef.questId]) continue;
-        set((s) => ({
-          quests: {
-            ...s.quests,
-            [ef.questId]: {
-              questId: ef.questId,
-              currentStageId: ef.stageId,
-              completed: false,
-              completedStageIds: [],
-            },
-          },
-        }));
-        get().pushToast(`New Quest: ${def.title}`, 'gold');
-      } else if (ef.type === 'advanceQuest') {
-        const existing = get().quests[ef.questId];
-        const def = QUEST_REGISTRY[ef.questId];
-        if (!existing || existing.completed || existing.currentStageId === ef.stageId) continue;
-        set((s) => ({
-          quests: {
-            ...s.quests,
-            [ef.questId]: {
-              ...existing,
-              completedStageIds: Array.from(
-                new Set([...existing.completedStageIds, existing.currentStageId]),
-              ),
-              currentStageId: ef.stageId,
-            },
-          },
-        }));
-        if (def) get().pushToast(`Quest Updated: ${def.title}`, 'gold');
-      } else if (ef.type === 'completeQuest') {
-        const existing = get().quests[ef.questId];
-        const def = QUEST_REGISTRY[ef.questId];
-        if (!existing || existing.completed) continue;
-        set((s) => ({
-          quests: {
-            ...s.quests,
-            [ef.questId]: {
-              ...existing,
-              completed: true,
-              completedStageIds: Array.from(
-                new Set([...existing.completedStageIds, existing.currentStageId]),
-              ),
-            },
-          },
-        }));
-        if (def) get().pushToast(`Quest Completed: ${def.title}`, 'gold');
-      } else if (ef.type === 'changeAffinity') {
-        set((s) => ({
-          affinities: {
-            ...s.affinities,
-            [ef.npcId]: (s.affinities[ef.npcId] ?? 0) + ef.delta,
-          },
-        }));
-        get().pushToast(ef.delta > 0 ? 'Bond deepened ♥' : 'Trust strained', 'affinity');
-      } else if (ef.type === 'addGold') {
-        set((s) => ({ gold: s.gold + ef.amount }));
-        get().pushToast(`+${ef.amount} Gold`, 'gold');
-      } else if (ef.type === 'giveItem') {
-        get().addItem(ef.itemId, ef.qty ?? 1);
-        const item = ITEM_REGISTRY[ef.itemId];
-        if (item) get().pushToast(`Received ${item.name}`, 'gold');
-      } else if (ef.type === 'unlockRune') {
-        get().unlockRune(ef.element);
-      } else if (ef.type === 'openModal') {
-        set({ activeModal: ef.modal });
-      } else if (ef.type === 'addClue') {
-        if (get().clues.some((c) => c.id === ef.clueId)) continue;
-        set((s) => ({
-          clues: [
-            ...s.clues,
-            {
-              id: ef.clueId,
-              title: ef.title,
-              text: ef.text,
-              discoveredAt: 'Alderbrook',
-            },
-          ],
-        }));
-        get().pushToast(`Clue Recorded: ${ef.title}`, 'clue');
-      } else if (ef.type === 'petCat') {
-        get().recordCatPet();
-      }
-    }
-  },
-
-  isWorldInputLocked: () => {
-    const s = get();
-    return s.screen !== 'playing' || Boolean(s.activeDialogue) || Boolean(s.activeModal);
-  },
-
-  saveToLocal: () => {
-    const s = get();
-    const payload = {
-      schemaVersion: SCHEMA_VERSION,
-      locale: s.locale,
-      playerName: s.playerName,
-      bodyFrame: s.bodyFrame,
-      pronouns: s.pronouns,
-      styleTag: s.styleTag,
-      appearance: s.appearance,
-      gold: s.gold,
-      hp: s.hp,
-      maxHp: s.maxHp,
-      currentMapId: s.currentMapId,
-      spawnPointId: s.spawnPointId,
-      timeOfDay: s.timeOfDay,
-      inventory: s.inventory,
-      equipped: s.equipped,
-      tunicDyeIndex: s.tunicDyeIndex,
-      cloakDyeIndex: s.cloakDyeIndex,
-      unlockedRunes: s.unlockedRunes,
-      activeRune: s.activeRune,
-      abilityVfxTier: s.abilityVfxTier,
-      flags: s.flags,
-      quests: s.quests,
-      trackedQuestId: s.trackedQuestId,
-      clues: s.clues,
-      affinities: s.affinities,
-      pinnedNpcs: s.pinnedNpcs,
-      defeatedSpawns: s.defeatedSpawns,
-      packs: s.packs,
-      catPets: s.catPets,
-    };
-    window.localStorage.setItem(SAVE_KEY, JSON.stringify(payload));
-    get().pushToast('Progress Saved', 'gold');
-  },
-
-  loadFromLocal: () => {
-    const raw =
-      window.localStorage.getItem(SAVE_KEY) ?? window.localStorage.getItem(LEGACY_SAVE_KEY_V2);
-    if (!raw) return false;
-    try {
-      const parsed = JSON.parse(raw);
-      const inv: InventoryItemInstance[] = parsed.inventory ?? makeStarterInventory().inventory;
-      const eq: Record<GearSlot, string | null> =
-        parsed.equipped ?? makeStarterInventory().equipped;
-      const tunicDye = typeof parsed.tunicDyeIndex === 'number' ? parsed.tunicDyeIndex : -1;
-      const cloakDye = typeof parsed.cloakDyeIndex === 'number' ? parsed.cloakDyeIndex : -1;
-      const bodyFrame: BodyFrame = parsed.bodyFrame === 'female' ? 'female' : 'male';
-      const pronouns: PronounSet = parsed.pronouns === 'she' || bodyFrame === 'female' ? 'she' : 'he';
-      const locale: LocaleCode = parsed.locale === 'it' ? 'it' : getSavedLocale();
-      // Gracefully ignore legacy eyeStyle / faceScar / starterPreset fields and hydrate missing/removed appearance values cleanly
-      const rawApp = (parsed.appearance ?? {}) as Record<string, unknown>;
-      const cleanBase: CharacterAppearance = {
-        ...DEFAULT_APPEARANCE,
-        ancestry: (rawApp.ancestry as CharacterAppearance['ancestry']) ?? 'human',
-        bodyFrame,
-        skinIndex: hydratePaletteIndex(rawApp.skinIndex, CREATOR_SKIN_INDICES, 0),
-        hairStyle: hydrateLegacyHairStyle(rawApp.hairStyle),
-        hairColorIndex: hydratePaletteIndex(rawApp.hairColorIndex, CREATOR_HAIR_INDICES, 2),
-        eyeColorIndex: hydratePaletteIndex(rawApp.eyeColorIndex, CREATOR_EYE_INDICES, 0),
-        outfitColorIndex: hydratePaletteIndex(rawApp.outfitColorIndex, CREATOR_TUNIC_INDICES, 3),
-      };
-      const synced = computeSyncedAppearance(cleanBase, inv, eq, tunicDye, cloakDye);
-      const styleTag = deriveStyleTag(inv, eq);
+    setLocale: (locale) => {
       persistLocale(locale);
+      set({ locale });
+    },
+
+    setBodyFrame: (bodyFrame) =>
+      set((state) => {
+        const next = { ...state.appearance, bodyFrame };
+        gameEvents.emit('player:appearanceChanged', next);
+        return {
+          bodyFrame,
+          pronouns: bodyFrame === 'female' ? 'she' : 'he',
+          appearance: next,
+        };
+      }),
+
+    setStarterTunicColor: (colorIndex) =>
+      set((state) => {
+        const next = { ...state.appearance, outfitColorIndex: colorIndex };
+        gameEvents.emit('player:appearanceChanged', next);
+        return {
+          tunicDyeIndex: colorIndex,
+          appearance: next,
+        };
+      }),
+
+    togglePinNpc: (npcId) =>
+      set((s) => ({
+        pinnedNpcs: s.pinnedNpcs.includes(npcId)
+          ? s.pinnedNpcs.filter((id) => id !== npcId)
+          : [...s.pinnedNpcs, npcId],
+      })),
+
+    setAppearance: (patch) =>
+      set((state) => {
+        const next = { ...state.appearance, ...patch };
+        gameEvents.emit('player:appearanceChanged', next);
+        return { appearance: next };
+      }),
+
+    setPlayerName: (playerName) => set({ playerName }),
+
+    beginAdventure: () => {
+      const state = get();
+      const cleanName = state.playerName.trim() || 'Traveler';
+      const fresh = makeStarterInventory();
+      const starterTunicTint = state.appearance.outfitColorIndex ?? 0;
+      const synced = computeSyncedAppearance(
+        {
+          ...DEFAULT_APPEARANCE,
+          bodyFrame: state.bodyFrame,
+          skinIndex: state.appearance.skinIndex,
+          hairStyle: state.appearance.hairStyle,
+          hairColorIndex: state.appearance.hairColorIndex,
+          eyeColorIndex: state.appearance.eyeColorIndex,
+          outfitColorIndex: starterTunicTint,
+        },
+        fresh.inventory,
+        fresh.equipped,
+        starterTunicTint,
+        -1,
+      );
+      const nextStyle = deriveStyleTag(fresh.inventory, fresh.equipped);
       gameEvents.emit('player:appearanceChanged', synced);
       set({
-        schemaVersion: SCHEMA_VERSION,
         screen: 'playing',
-        locale,
-        playerName: parsed.playerName ?? 'Traveler',
-        bodyFrame,
-        pronouns,
-        styleTag,
+        playerName: cleanName,
+        gold: 65,
+        hp: 60,
+        maxHp: 60,
+        inventory: fresh.inventory,
+        equipped: fresh.equipped,
         appearance: synced,
-        gold: parsed.gold ?? 65,
-        hp: parsed.hp ?? 60,
-        maxHp: parsed.maxHp ?? 60,
-        currentMapId: parsed.currentMapId ?? 'alderbrook',
-        spawnPointId: parsed.spawnPointId ?? 'south_gate',
-        timeOfDay: parsed.timeOfDay ?? 'golden_hour',
-        inventory: inv,
-        equipped: eq,
-        tunicDyeIndex: tunicDye,
-        cloakDyeIndex: cloakDye,
-        unlockedRunes: parsed.unlockedRunes ?? [],
-        activeRune: parsed.activeRune ?? 'none',
-        abilityVfxTier:
-          parsed.abilityVfxTier === 2 || parsed.abilityVfxTier === 3 ? parsed.abilityVfxTier : 1,
-        flags: parsed.flags ?? {},
-        quests: parsed.quests ?? {},
-        trackedQuestId:
-          parsed.trackedQuestId !== undefined ? parsed.trackedQuestId : 'mq_ironbound_silence',
-        clues: parsed.clues ?? [],
-        affinities: parsed.affinities ?? {},
-        pinnedNpcs: parsed.pinnedNpcs ?? [],
-        defeatedSpawns: parsed.defeatedSpawns ?? {},
-        packs: hydratePackStates(parsed.packs),
-        catPets: parsed.catPets ?? 0,
-        activeDialogue: null,
+        styleTag: nextStyle,
+        tunicDyeIndex: starterTunicTint,
+        cloakDyeIndex: -1,
+        unlockedRunes: [],
+        activeRune: 'none',
+        facts: {},
+        dialogueTurn: 0,
+        ruleLastPlayedTurn: {},
+        lastDialogueMatch: null,
+        flags: {},
+        clues: [],
+        packs: buildDefaultPackStates(),
+        quests: {
+          mq_ironbound_silence: {
+            questId: 'mq_ironbound_silence',
+            currentStageId: 'gather_threads',
+            completed: false,
+            completedStageIds: [],
+          },
+        },
+        trackedQuestId: 'mq_ironbound_silence',
+        examineNotice: {
+          title: tr('notice.arrival.title'),
+          text: tr('notice.arrival.text'),
+        },
+      });
+    },
+
+    travelToMap: (mapId, spawnId) => {
+      set({
+        currentMapId: mapId,
+        spawnPointId: spawnId,
+        nearbyPrompt: null,
         examineNotice: null,
-        activeModal: null,
         bossHud: null,
       });
-      return true;
-    } catch {
-      return false;
-    }
-  },
+      gameEvents.emit('world:travel', { mapId, spawnId });
+    },
 
-  hasLocalSave: () =>
-    Boolean(
-      window.localStorage.getItem(SAVE_KEY) || window.localStorage.getItem(LEGACY_SAVE_KEY_V2),
-    ),
-}));
+    cycleTimeOfDay: () => {
+      const order: TimeOfDay[] = ['afternoon', 'golden_hour', 'dusk'];
+      const current = get().timeOfDay;
+      const next = order[(order.indexOf(current) + 1) % order.length] ?? 'golden_hour';
+      set({ timeOfDay: next });
+      gameEvents.emit('world:timeChanged', next);
+    },
+
+    toggleAudioMute: () => set((s) => ({ audioMuted: !s.audioMuted })),
+
+    setNearbyPrompt: (nearbyPrompt) => set({ nearbyPrompt }),
+    setBossHud: (bossHud) => set({ bossHud }),
+
+    showExamine: (title, text, flagToSet) => {
+      if (flagToSet) {
+        get().setFlag(flagToSet, true);
+        set({ examineNotice: { title, text } });
+        if (flagToSet === 'inspected_arch_keystone' && get().quests['sq_whispering_rune']) {
+          get().applyEffects([
+            { type: 'advanceQuest', questId: 'sq_whispering_rune', stageId: 'share_findings' },
+          ]);
+        }
+      } else {
+        set({ examineNotice: { title, text } });
+      }
+    },
+
+    closeExamine: () => set({ examineNotice: null }),
+
+    getLiveFacts: () => buildLiveBlackboard(get()),
+
+    setFact: (fact, value) => {
+      set((s) => {
+        const nextFacts: FactBlackboard = { ...s.facts, [fact]: value };
+        const nextFlags = { ...s.flags };
+        let nextPacks = s.packs;
+        let nextAffinities = s.affinities;
+
+        if (fact.startsWith('flag.') && typeof value === 'boolean') {
+          const shortFlag = fact.slice(5);
+          nextFlags[shortFlag] = value;
+        }
+        if (fact.startsWith('npc.') && fact.endsWith('.met') && typeof value === 'boolean') {
+          const npcId = fact.slice(4, -4);
+          const short = npcId.replace(/^npc_/, '');
+          nextFlags[`met_${short}`] = value;
+        }
+        if (fact.startsWith('npc.') && fact.endsWith('.trust') && typeof value === 'number') {
+          const npcId = fact.slice(4, -6);
+          nextAffinities = { ...s.affinities, [npcId]: value };
+        }
+        if (fact.startsWith('vault1.')) {
+          const subKey = fact.slice(7);
+          const curPack = s.packs['pack-region1-vault1'] ?? {};
+          nextPacks = {
+            ...s.packs,
+            'pack-region1-vault1': { ...curPack, [subKey]: value },
+          };
+          if (subKey === 'twistWitnessed' && typeof value === 'boolean') {
+            nextFlags['vault1_twist_witnessed'] = value;
+          }
+        }
+
+        return {
+          facts: nextFacts,
+          flags: nextFlags,
+          packs: nextPacks,
+          affinities: nextAffinities,
+        };
+      });
+    },
+
+    incFact: (fact, by = 1) => {
+      const live = get().getLiveFacts();
+      const current = typeof live[fact] === 'number' ? (live[fact] as number) : 0;
+      get().setFact(fact, current + by);
+    },
+
+    openDialogue: (speakerId) => {
+      const s = get();
+      const nextTurn = s.dialogueTurn + 1;
+      const liveFacts = s.getLiveFacts();
+      const { rule } = selectDialogueRule(speakerId, liveFacts, nextTurn, s.ruleLastPlayedTurn);
+      if (!rule) return;
+
+      const match: LastDialogueMatch = {
+        speaker: speakerId,
+        ruleId: rule.id,
+        textKey: rule.textKey,
+        priority: rule.priority,
+        packId: rule.packId ?? 'core',
+        matchedAtTurn: nextTurn,
+      };
+
+      set((prev) => ({
+        dialogueTurn: nextTurn,
+        ruleLastPlayedTurn: { ...prev.ruleLastPlayedTurn, [rule.id]: nextTurn },
+        facts: { ...prev.facts, [`seen.${rule.id}`]: true },
+        lastDialogueMatch: match,
+        activeDialogue: { speakerId, ruleId: rule.id },
+        examineNotice: null,
+      }));
+
+      if (rule.onEnterEffects?.length) {
+        get().applyEffects(rule.onEnterEffects);
+      }
+    },
+
+    selectDialogueChoice: (choiceIndex) => {
+      const s = get();
+      if (!s.activeDialogue) return;
+      const rule = getRuleById(s.activeDialogue.ruleId);
+      if (!rule) return;
+
+      const liveFacts = s.getLiveFacts();
+      const visibleChoices = rule.choices.filter((c) => evaluateWhen(c.when, liveFacts));
+      const chosen = visibleChoices[choiceIndex];
+      if (!chosen) return;
+
+      if (chosen.effects?.length) {
+        get().applyEffects(chosen.effects);
+      }
+
+      if (chosen.nextNodeId) {
+        const nextRule = getRuleById(chosen.nextNodeId);
+        if (nextRule) {
+          set((prev) => ({
+            facts: { ...prev.facts, [`seen.${nextRule.id}`]: true },
+            activeDialogue: { speakerId: prev.activeDialogue!.speakerId, ruleId: nextRule.id },
+          }));
+          if (nextRule.onEnterEffects?.length) {
+            get().applyEffects(nextRule.onEnterEffects);
+          }
+          return;
+        }
+      }
+
+      set({ activeDialogue: null });
+    },
+
+    closeDialogue: () => set({ activeDialogue: null }),
+
+    openModal: (activeModal) => set({ activeModal, examineNotice: null }),
+
+    toggleModal: (modal) =>
+      set((s) => ({
+        activeModal: s.activeModal === modal ? null : modal,
+        examineNotice: null,
+      })),
+
+    toggleTrackQuest: (questId) =>
+      set((s) => ({
+        trackedQuestId: s.trackedQuestId === questId ? null : questId,
+      })),
+
+    unlockRune: (element) => {
+      const s = get();
+      if (!s.unlockedRunes.includes(element)) {
+        const next = [...s.unlockedRunes, element];
+        set({
+          unlockedRunes: next,
+          activeRune: element,
+        });
+        const runeName = tr(`hud.rune.${element}`);
+        get().pushToast(tr('toast.runeAttuned', { rune: runeName }), 'clue');
+      } else {
+        set({ activeRune: element });
+      }
+    },
+
+    cycleActiveRune: () => {
+      const s = get();
+      if (s.unlockedRunes.length === 0) return;
+      const idx = s.unlockedRunes.indexOf(s.activeRune as Exclude<RuneElement, 'none'>);
+      const next = s.unlockedRunes[(idx + 1) % s.unlockedRunes.length]!;
+      set({ activeRune: next });
+    },
+
+    setActiveRune: (activeRune) => set({ activeRune }),
+
+    setAbilityVfxTier: (abilityVfxTier) => set({ abilityVfxTier }),
+
+    cycleAbilityVfxTier: () =>
+      set((s) => {
+        const next: AbilityVfxTier = s.abilityVfxTier === 1 ? 2 : s.abilityVfxTier === 2 ? 3 : 1;
+        get().pushToast(tr('toast.vfxTier', { tier: next }), 'clue');
+        return { abilityVfxTier: next };
+      }),
+
+    addItem: (itemId, qty = 1) => {
+      const def = ITEM_REGISTRY[itemId];
+      if (!def) return '';
+
+      if (def.slot === 'rune' && def.runeElement && def.runeElement !== 'none') {
+        get().unlockRune(def.runeElement);
+      }
+
+      const stackable =
+        def.slot === 'consumable' ||
+        def.slot === 'material' ||
+        def.slot === 'rune' ||
+        def.slot === 'quest';
+
+      if (stackable) {
+        const existing = get().inventory.find((i) => i.itemId === itemId);
+        if (existing) {
+          set((s) => ({
+            inventory: s.inventory.map((i) =>
+              i.instanceId === existing.instanceId ? { ...i, qty: i.qty + qty } : i,
+            ),
+          }));
+          return existing.instanceId;
+        }
+      }
+
+      const instanceId = `inst_${itemId}_${itemSeq++}`;
+      set((s) => ({
+        inventory: [
+          ...s.inventory,
+          { instanceId, itemId, qty: stackable ? qty : 1, upgradeLevel: 0, rune: 'none' },
+        ],
+      }));
+      return instanceId;
+    },
+
+    removeItemQty: (itemId, qty) => {
+      const existing = get().inventory.find((i) => i.itemId === itemId);
+      if (!existing || existing.qty < qty) return false;
+      set((s) => ({
+        inventory: s.inventory
+          .map((i) => (i.instanceId === existing.instanceId ? { ...i, qty: i.qty - qty } : i))
+          .filter((i) => i.qty > 0),
+      }));
+      return true;
+    },
+
+    countItem: (itemId) =>
+      get().inventory.reduce((sum, i) => (i.itemId === itemId ? sum + i.qty : sum), 0),
+
+    equipItem: (instanceId) => {
+      const s = get();
+      const inst = s.inventory.find((i) => i.instanceId === instanceId);
+      const def = inst ? ITEM_REGISTRY[inst.itemId] : undefined;
+      if (!inst || !def) return;
+      if (
+        def.slot !== 'weapon' &&
+        def.slot !== 'armor' &&
+        def.slot !== 'headgear' &&
+        def.slot !== 'cloak'
+      ) {
+        return;
+      }
+
+      const nextEquipped = { ...s.equipped, [def.slot]: instanceId };
+      const nextTunicDye = def.slot === 'armor' ? -1 : s.tunicDyeIndex;
+      const nextCloakDye = def.slot === 'cloak' ? -1 : s.cloakDyeIndex;
+      const nextApp = computeSyncedAppearance(
+        s.appearance,
+        s.inventory,
+        nextEquipped,
+        nextTunicDye,
+        nextCloakDye,
+      );
+      const nextStyle = deriveStyleTag(s.inventory, nextEquipped);
+
+      gameEvents.emit('player:appearanceChanged', nextApp);
+      set({
+        equipped: nextEquipped,
+        tunicDyeIndex: nextTunicDye,
+        cloakDyeIndex: nextCloakDye,
+        appearance: nextApp,
+        styleTag: nextStyle,
+      });
+    },
+
+    unequipSlot: (slot) => {
+      if (slot === 'weapon' || slot === 'armor') return;
+      const s = get();
+      const nextEquipped = { ...s.equipped, [slot]: null };
+      const nextApp = computeSyncedAppearance(
+        s.appearance,
+        s.inventory,
+        nextEquipped,
+        s.tunicDyeIndex,
+        s.cloakDyeIndex,
+      );
+      const nextStyle = deriveStyleTag(s.inventory, nextEquipped);
+      gameEvents.emit('player:appearanceChanged', nextApp);
+      set({ equipped: nextEquipped, appearance: nextApp, styleTag: nextStyle });
+    },
+
+    useConsumable: (instanceId) => {
+      const s = get();
+      const inst = s.inventory.find((i) => i.instanceId === instanceId);
+      const def = inst ? ITEM_REGISTRY[inst.itemId] : undefined;
+      if (!inst || !def || def.slot !== 'consumable' || !def.healAmount) return false;
+      if (s.hp >= s.maxHp) {
+        get().pushToast(tr('toast.fullHealth'), 'gold');
+        return false;
+      }
+      const nextHp = Math.min(s.maxHp, s.hp + def.healAmount);
+      set({
+        hp: nextHp,
+        inventory: s.inventory
+          .map((i) => (i.instanceId === instanceId ? { ...i, qty: i.qty - 1 } : i))
+          .filter((i) => i.qty > 0),
+      });
+      get().pushToast(tr('toast.healed', { amount: nextHp - s.hp }), 'affinity');
+      return true;
+    },
+
+    quickHeal: () => {
+      const healInst = get().inventory.find((i) => ITEM_REGISTRY[i.itemId]?.slot === 'consumable');
+      if (!healInst) {
+        get().pushToast(tr('toast.noCider'), 'gold');
+        return false;
+      }
+      return get().useConsumable(healInst.instanceId);
+    },
+
+    buyItem: (itemId) => {
+      const def = ITEM_REGISTRY[itemId];
+      const s = get();
+      if (!def || s.gold < def.value) {
+        get().pushToast(tr('toast.notEnoughGold'), 'gold');
+        return false;
+      }
+      set({ gold: s.gold - def.value });
+      const instId = get().addItem(itemId, 1);
+      get().pushToast(tr('toast.purchased', { name: def.name }), 'gold');
+      if (
+        (def.slot === 'headgear' || def.slot === 'cloak') &&
+        !get().equipped[def.slot] &&
+        instId
+      ) {
+        get().equipItem(instId);
+      }
+      return true;
+    },
+
+    dyeGear: (target, colorIndex, cost) => {
+      const s = get();
+      if (target === 'cloak' && !s.equipped.cloak) {
+        get().pushToast(tr('toast.equipCloakFirst'), 'gold');
+        return false;
+      }
+      if (s.gold < cost) {
+        get().pushToast(tr('toast.notEnoughGoldDye'), 'gold');
+        return false;
+      }
+      const nextTunic = target === 'tunic' ? colorIndex : s.tunicDyeIndex;
+      const nextCloak = target === 'cloak' ? colorIndex : s.cloakDyeIndex;
+      const nextApp = computeSyncedAppearance(
+        s.appearance,
+        s.inventory,
+        s.equipped,
+        nextTunic,
+        nextCloak,
+      );
+      gameEvents.emit('player:appearanceChanged', nextApp);
+      set({
+        gold: s.gold - cost,
+        tunicDyeIndex: nextTunic,
+        cloakDyeIndex: nextCloak,
+        appearance: nextApp,
+      });
+      get().pushToast(tr(target === 'tunic' ? 'toast.dyedTunic' : 'toast.dyedCloak'), 'gold');
+      return true;
+    },
+
+    upgradeEquipment: (instanceId) => {
+      const s = get();
+      const inst = s.inventory.find((i) => i.instanceId === instanceId);
+      const def = inst ? ITEM_REGISTRY[inst.itemId] : undefined;
+      if (!inst || !def || (def.slot !== 'weapon' && def.slot !== 'armor')) return false;
+      if (inst.upgradeLevel >= 5) return false;
+
+      const nextLevel = inst.upgradeLevel + 1;
+      const baseGold = 20 + nextLevel * 15;
+      const goldCost = s.flags['bram_discount'] ? Math.round(baseGold * 0.8) : baseGold;
+      const shardCost = nextLevel <= 2 ? 1 : 2;
+      if (s.gold < goldCost || get().countItem('mat_runeshard') < shardCost) {
+        get().pushToast(tr('toast.needForgeMats'), 'gold');
+        return false;
+      }
+
+      get().removeItemQty('mat_runeshard', shardCost);
+      const updatedInv = get().inventory.map((i) =>
+        i.instanceId === instanceId ? { ...i, upgradeLevel: nextLevel } : i,
+      );
+      const nextApp = computeSyncedAppearance(
+        get().appearance,
+        updatedInv,
+        get().equipped,
+        get().tunicDyeIndex,
+        get().cloakDyeIndex,
+      );
+      gameEvents.emit('player:appearanceChanged', nextApp);
+      set({
+        gold: get().gold - goldCost,
+        inventory: updatedInv,
+        appearance: nextApp,
+      });
+      get().pushToast(tr('toast.reforged', { name: def.name, level: nextLevel }), 'gold');
+      return true;
+    },
+
+    socketRune: (weaponInstanceId, runeItemId) => {
+      const s = get();
+      const wpn = s.inventory.find((i) => i.instanceId === weaponInstanceId);
+      const runeDef = ITEM_REGISTRY[runeItemId];
+      if (!wpn || !runeDef || runeDef.slot !== 'rune' || !runeDef.runeElement) return false;
+      if (get().countItem(runeItemId) < 1) return false;
+
+      const bindCost = 15;
+      if (s.gold < bindCost) {
+        get().pushToast(tr('toast.needRuneGold'), 'gold');
+        return false;
+      }
+
+      get().removeItemQty(runeItemId, 1);
+      const updatedInv = get().inventory.map((i) =>
+        i.instanceId === weaponInstanceId ? { ...i, rune: runeDef.runeElement! } : i,
+      );
+      const nextApp = computeSyncedAppearance(
+        get().appearance,
+        updatedInv,
+        get().equipped,
+        get().tunicDyeIndex,
+        get().cloakDyeIndex,
+      );
+      gameEvents.emit('player:appearanceChanged', nextApp);
+      if (runeDef.runeElement !== 'none') {
+        get().unlockRune(runeDef.runeElement);
+      }
+      set({
+        gold: get().gold - bindCost,
+        inventory: updatedInv,
+        appearance: nextApp,
+      });
+      get().pushToast(tr('toast.boundRune', { name: runeDef.name }), 'clue');
+      return true;
+    },
+
+    getCombatStats: () => {
+      const s = get();
+      let attack = 5;
+      let defense = 1;
+      let weaponId = 'wpn_traveler_blade';
+      let weaponName = 'Bare Hands';
+      let weaponVisual: CharacterAppearance['weapon'] = 'sword';
+      let animStyle: WeaponAnimStyle = 'longsword';
+      let bladeProfile: BladeProfile = {
+        length: 15,
+        width: 3,
+        tip: 'straight',
+        guard: 'minimal',
+        primaryHex: '#8c97ab',
+        edgeHex: '#c9d4e6',
+        highlightHex: '#f5f9ff',
+        guardHex: '#d9a441',
+      };
+      let weaponUpgrade = 0;
+      let weaponRune: RuneElement = 'none';
+      let skillName = 'Heavy Strike';
+      let skillDescription = 'A focused blow aimed at an enemy opening.';
+
+      for (const slot of ['weapon', 'armor', 'headgear', 'cloak'] as GearSlot[]) {
+        const id = s.equipped[slot];
+        const inst = id ? s.inventory.find((i) => i.instanceId === id) : undefined;
+        const def = inst ? ITEM_REGISTRY[inst.itemId] : undefined;
+        if (!inst || !def) continue;
+
+        if (def.attackBonus) attack += def.attackBonus;
+        if (def.defenseBonus) defense += def.defenseBonus;
+        if (slot === 'weapon') {
+          attack += inst.upgradeLevel * 3;
+          weaponId = def.id;
+          weaponName = inst.upgradeLevel > 0 ? `${def.name} +${inst.upgradeLevel}` : def.name;
+          weaponVisual = def.visualWeapon ?? 'sword';
+          animStyle =
+            def.animStyle ??
+            (weaponVisual === 'bow'
+              ? 'bow'
+              : weaponVisual === 'staff'
+                ? 'staff'
+                : weaponVisual === 'greatsword'
+                  ? 'greatsword'
+                  : weaponVisual === 'dagger' || weaponVisual === 'dual_daggers'
+                    ? 'daggers_dual'
+                    : 'longsword');
+          if (def.bladeProfile) {
+            bladeProfile = def.bladeProfile;
+          }
+          weaponUpgrade = inst.upgradeLevel;
+          weaponRune = inst.rune;
+          if (def.skillName) skillName = def.skillName;
+          if (def.skillDescription) skillDescription = def.skillDescription;
+        } else if (slot === 'armor') {
+          defense += inst.upgradeLevel * 2;
+        }
+      }
+
+      return {
+        attack,
+        defense,
+        weaponId,
+        weaponName,
+        weaponVisual,
+        animStyle,
+        bladeProfile,
+        weaponUpgrade,
+        weaponRune,
+        skillName,
+        skillDescription,
+      };
+    },
+
+    damagePlayer: (amount) =>
+      set((s) => ({ hp: Math.max(0, s.hp - Math.max(1, Math.round(amount))) })),
+
+    healPlayer: (amount) =>
+      set((s) => ({ hp: Math.min(s.maxHp, s.hp + Math.round(amount)) })),
+
+    markSpawnDefeated: (spawnKey) =>
+      set((s) => ({ defeatedSpawns: { ...s.defeatedSpawns, [spawnKey]: true } })),
+
+    getPackState: <T extends Record<string, unknown>>(packId: string, defaults: T): T => {
+      const existing = get().packs[packId];
+      return { ...defaults, ...(existing ?? {}) } as T;
+    },
+
+    patchPackState: (packId, patch) =>
+      set((s) => {
+        const nextPackSlice = {
+          ...(s.packs[packId] ?? {}),
+          ...patch,
+        };
+        const nextFacts = { ...s.facts };
+        const alias = packId === 'pack-region1-vault1' ? 'vault1' : packId;
+        for (const [k, v] of Object.entries(patch)) {
+          if (
+            typeof v === 'string' ||
+            typeof v === 'number' ||
+            typeof v === 'boolean' ||
+            (Array.isArray(v) && v.every((x) => typeof x === 'string'))
+          ) {
+            nextFacts[`${alias}.${k}`] = v as FactValue;
+          }
+        }
+        return {
+          packs: {
+            ...s.packs,
+            [packId]: nextPackSlice,
+          },
+          facts: nextFacts,
+        };
+      }),
+
+    setFlag: (flag, value) => get().setFact(`flag.${flag}`, value),
+
+    recordCatPet: () => {
+      const count = get().catPets + 1;
+      set({ catPets: count });
+      const idx = (count - 1) % 3;
+      get().showExamine(tr('cat.cinder.title'), tr(`cat.cinder.${idx}`));
+    },
+
+    pushToast: (text, tone = 'gold') => {
+      const id = toastSeq++;
+      set((s) => ({ toasts: [...s.toasts.slice(-3), { id, text, tone }] }));
+      window.setTimeout(() => {
+        set((s) => ({ toasts: s.toasts.filter((t) => t.id !== id) }));
+      }, 3400);
+    },
+
+    applyEffects: (effects) => {
+      if (!effects?.length) return;
+      executeNarrativeEffects(effects, {
+        setFact: (fact, value) => get().setFact(fact, value),
+        incFact: (fact, by) => get().incFact(fact, by),
+        addItem: (itemId, qty) => {
+          get().addItem(itemId, qty);
+          const item = ITEM_REGISTRY[itemId];
+          if (item) get().pushToast(tr('toast.itemReceived', { name: item.name }), 'gold');
+        },
+        removeItem: (itemId, qty) => {
+          get().removeItemQty(itemId, qty);
+        },
+        adjustGold: (delta) => {
+          set((s) => ({ gold: Math.max(0, s.gold + delta) }));
+          get().pushToast(
+            delta >= 0
+              ? tr('toast.goldGain', { amount: delta })
+              : tr('toast.goldLoss', { amount: Math.abs(delta) }),
+            'gold',
+          );
+        },
+        unlockClue: (clueId, region = 'Alderbrook') => {
+          if (get().clues.some((c) => c.id === clueId)) return;
+          const title = tr(`clue.${clueId}.title`);
+          const text = tr(`clue.${clueId}.text`);
+          set((s) => ({
+            clues: [
+              ...s.clues,
+              {
+                id: clueId,
+                title,
+                text,
+                discoveredAt: region,
+              },
+            ],
+          }));
+          get().pushToast(tr('toast.clueRecorded', { title }), 'clue');
+        },
+        startQuest: (questId, stageId) => {
+          const def = QUEST_REGISTRY[questId];
+          if (!def || get().quests[questId]) return;
+          set((s) => ({
+            quests: {
+              ...s.quests,
+              [questId]: {
+                questId,
+                currentStageId: stageId,
+                completed: false,
+                completedStageIds: [],
+              },
+            },
+          }));
+          const title = tr(`quest.${questId}.title`, undefined, def.title);
+          get().pushToast(tr('toast.newQuest', { title }), 'gold');
+        },
+        advanceQuest: (questId, stageId) => {
+          const existing = get().quests[questId];
+          const def = QUEST_REGISTRY[questId];
+          if (!existing || existing.completed || existing.currentStageId === stageId) return;
+          set((s) => ({
+            quests: {
+              ...s.quests,
+              [questId]: {
+                ...existing,
+                completedStageIds: Array.from(
+                  new Set([...existing.completedStageIds, existing.currentStageId]),
+                ),
+                currentStageId: stageId,
+              },
+            },
+          }));
+          if (def) {
+            const title = tr(`quest.${questId}.title`, undefined, def.title);
+            get().pushToast(tr('toast.questUpdated', { title }), 'gold');
+          }
+        },
+        completeQuest: (questId) => {
+          const existing = get().quests[questId];
+          const def = QUEST_REGISTRY[questId];
+          if (!existing || existing.completed) return;
+          set((s) => ({
+            quests: {
+              ...s.quests,
+              [questId]: {
+                ...existing,
+                completed: true,
+                completedStageIds: Array.from(
+                  new Set([...existing.completedStageIds, existing.currentStageId]),
+                ),
+              },
+            },
+          }));
+          if (def) {
+            const title = tr(`quest.${questId}.title`, undefined, def.title);
+            get().pushToast(tr('toast.questCompleted', { title }), 'gold');
+          }
+        },
+        adjustBond: (npcId, delta) => {
+          set((s) => {
+            const nextTrust = (s.affinities[npcId] ?? 0) + delta;
+            return {
+              affinities: { ...s.affinities, [npcId]: nextTrust },
+              facts: { ...s.facts, [`npc.${npcId}.trust`]: nextTrust },
+            };
+          });
+          get().pushToast(tr(delta > 0 ? 'toast.bondUp' : 'toast.bondDown'), 'affinity');
+        },
+        openShop: (shopId) => {
+          set({ activeModal: shopId });
+        },
+        openForge: () => {
+          set({ activeModal: 'forge' });
+        },
+        openDoor: (doorFlag) => {
+          get().setFlag(doorFlag, true);
+        },
+        unlockRune: (element) => {
+          get().unlockRune(element);
+        },
+        petCat: () => {
+          get().recordCatPet();
+        },
+        emitEvent: (event, payload) => {
+          if (event === 'fx:toast' && payload && typeof payload.text === 'string') {
+            get().pushToast(payload.text, 'clue');
+          }
+        },
+      });
+    },
+
+    isWorldInputLocked: () => {
+      const s = get();
+      return s.screen !== 'playing' || Boolean(s.activeDialogue) || Boolean(s.activeModal);
+    },
+
+    saveToLocal: () => {
+      const s = get();
+      const payload = {
+        schemaVersion: SCHEMA_VERSION,
+        locale: s.locale,
+        playerName: s.playerName,
+        bodyFrame: s.bodyFrame,
+        pronouns: s.pronouns,
+        styleTag: s.styleTag,
+        appearance: s.appearance,
+        gold: s.gold,
+        hp: s.hp,
+        maxHp: s.maxHp,
+        currentMapId: s.currentMapId,
+        spawnPointId: s.spawnPointId,
+        timeOfDay: s.timeOfDay,
+        inventory: s.inventory,
+        equipped: s.equipped,
+        tunicDyeIndex: s.tunicDyeIndex,
+        cloakDyeIndex: s.cloakDyeIndex,
+        unlockedRunes: s.unlockedRunes,
+        activeRune: s.activeRune,
+        abilityVfxTier: s.abilityVfxTier,
+        facts: s.facts,
+        dialogueTurn: s.dialogueTurn,
+        ruleLastPlayedTurn: s.ruleLastPlayedTurn,
+        flags: s.flags,
+        quests: s.quests,
+        trackedQuestId: s.trackedQuestId,
+        clues: s.clues,
+        affinities: s.affinities,
+        pinnedNpcs: s.pinnedNpcs,
+        defeatedSpawns: s.defeatedSpawns,
+        packs: s.packs,
+        catPets: s.catPets,
+      };
+      window.localStorage.setItem(SAVE_KEY, JSON.stringify(payload));
+      get().pushToast(tr('toast.saved'), 'gold');
+    },
+
+    loadFromLocal: () => {
+      const raw =
+        window.localStorage.getItem(SAVE_KEY) ?? window.localStorage.getItem(LEGACY_SAVE_KEY_V2);
+      if (!raw) return false;
+      try {
+        const parsed = JSON.parse(raw);
+        const inv: InventoryItemInstance[] = parsed.inventory ?? makeStarterInventory().inventory;
+        const eq: Record<GearSlot, string | null> =
+          parsed.equipped ?? makeStarterInventory().equipped;
+        const tunicDye = typeof parsed.tunicDyeIndex === 'number' ? parsed.tunicDyeIndex : -1;
+        const cloakDye = typeof parsed.cloakDyeIndex === 'number' ? parsed.cloakDyeIndex : -1;
+        const bodyFrame: BodyFrame = parsed.bodyFrame === 'female' ? 'female' : 'male';
+        const pronouns: PronounSet =
+          parsed.pronouns === 'she' || bodyFrame === 'female' ? 'she' : 'he';
+        const locale: LocaleCode = parsed.locale === 'it' ? 'it' : getSavedLocale();
+        const rawApp = (parsed.appearance ?? {}) as Record<string, unknown>;
+        const cleanBase: CharacterAppearance = {
+          ...DEFAULT_APPEARANCE,
+          ancestry: (rawApp.ancestry as CharacterAppearance['ancestry']) ?? 'human',
+          bodyFrame,
+          skinIndex: hydratePaletteIndex(rawApp.skinIndex, CREATOR_SKIN_INDICES, 0),
+          hairStyle: hydrateLegacyHairStyle(rawApp.hairStyle),
+          hairColorIndex: hydratePaletteIndex(rawApp.hairColorIndex, CREATOR_HAIR_INDICES, 2),
+          eyeColorIndex: hydratePaletteIndex(rawApp.eyeColorIndex, CREATOR_EYE_INDICES, 0),
+          outfitColorIndex: hydratePaletteIndex(rawApp.outfitColorIndex, CREATOR_TUNIC_INDICES, 3),
+        };
+        const synced = computeSyncedAppearance(cleanBase, inv, eq, tunicDye, cloakDye);
+        const styleTag = deriveStyleTag(inv, eq);
+        const hydratedPacks = hydratePackStates(parsed.packs);
+        const hydratedFacts = migrateLegacyStateToFacts({
+          facts: parsed.facts,
+          flags: parsed.flags,
+          affinities: parsed.affinities,
+          packs: hydratedPacks,
+        });
+
+        persistLocale(locale);
+        gameEvents.emit('player:appearanceChanged', synced);
+        set({
+          schemaVersion: SCHEMA_VERSION,
+          screen: 'playing',
+          locale,
+          playerName: parsed.playerName ?? 'Traveler',
+          bodyFrame,
+          pronouns,
+          styleTag,
+          appearance: synced,
+          gold: parsed.gold ?? 65,
+          hp: parsed.hp ?? 60,
+          maxHp: parsed.maxHp ?? 60,
+          currentMapId: parsed.currentMapId ?? 'alderbrook',
+          spawnPointId: parsed.spawnPointId ?? 'south_gate',
+          timeOfDay: parsed.timeOfDay ?? 'golden_hour',
+          inventory: inv,
+          equipped: eq,
+          tunicDyeIndex: tunicDye,
+          cloakDyeIndex: cloakDye,
+          unlockedRunes: parsed.unlockedRunes ?? [],
+          activeRune: parsed.activeRune ?? 'none',
+          abilityVfxTier:
+            parsed.abilityVfxTier === 2 || parsed.abilityVfxTier === 3 ? parsed.abilityVfxTier : 1,
+          facts: hydratedFacts,
+          dialogueTurn: typeof parsed.dialogueTurn === 'number' ? parsed.dialogueTurn : 0,
+          ruleLastPlayedTurn: parsed.ruleLastPlayedTurn ?? {},
+          lastDialogueMatch: null,
+          flags: parsed.flags ?? {},
+          quests: parsed.quests ?? {},
+          trackedQuestId:
+            parsed.trackedQuestId !== undefined ? parsed.trackedQuestId : 'mq_ironbound_silence',
+          clues: parsed.clues ?? [],
+          affinities: parsed.affinities ?? {},
+          pinnedNpcs: parsed.pinnedNpcs ?? [],
+          defeatedSpawns: parsed.defeatedSpawns ?? {},
+          packs: hydratedPacks,
+          catPets: parsed.catPets ?? 0,
+          activeDialogue: null,
+          examineNotice: null,
+          activeModal: null,
+          bossHud: null,
+        });
+        return true;
+      } catch {
+        return false;
+      }
+    },
+
+    hasLocalSave: () =>
+      Boolean(
+        window.localStorage.getItem(SAVE_KEY) || window.localStorage.getItem(LEGACY_SAVE_KEY_V2),
+      ),
+  };
+});
+
+// Install lightweight dev-only / testing Fact Blackboard inspector (`window.__OATH_DEBUG__`)
+installNarrativeDebugHelper({
+  getFacts: () => useGameStore.getState().getLiveFacts(),
+  getLastMatch: () => useGameStore.getState().lastDialogueMatch,
+  setFact: (fact, value) => useGameStore.getState().setFact(fact, value),
+  setBodyFrame: (frame) => useGameStore.getState().setBodyFrame(frame),
+  setLocale: (locale) => useGameStore.getState().setLocale(locale),
+  openDialogue: (speakerId) => useGameStore.getState().openDialogue(speakerId),
+});

@@ -1123,7 +1123,7 @@ export class ActionCombatSystem {
 
     const st = useGameStore.getState();
     st.markSpawnDefeated(enemy.spawnKey);
-    st.applyEffects([{ type: 'addGold', amount: enemy.def.rewardGold }]);
+    st.applyEffects([{ type: 'adjustGold', delta: enemy.def.rewardGold }]);
 
     if (enemy.def.dropItems.length > 0) {
       const drops = enemy.def.isBoss
@@ -1133,7 +1133,10 @@ export class ActionCombatSystem {
         st.addItem(dropId, 1);
         const item = ITEM_REGISTRY[dropId];
         if (item) {
-          st.pushToast(`Looted ${item.name}`, 'clue');
+          st.pushToast(
+            translate('toast.looted', st.locale, st.bodyFrame, { name: item.name }),
+            'clue',
+          );
         }
       }
     }

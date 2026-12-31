@@ -1,44 +1,48 @@
 import { useEffect, useMemo } from 'react';
-import { DIALOGUE_REGISTRY, NPC_REGISTRY } from '@/data/registries';
+import { NPC_REGISTRY } from '@/data/registries';
 import { renderCharacterPreviewDataUrl } from '@/game/art/characterCompositor';
 import { audioSystem } from '@/game/systems/AudioSystem';
 import { useI18n } from '@/i18n/useI18n';
 import { useGameStore } from '@/store/gameStore';
-import type { ChoiceTag } from '@/types/game';
+import { evaluateWhen, getRuleById, type SemanticChoiceTag } from '@/systems/narrative';
 
-const TAG_CLASSES: Record<ChoiceTag, string> = {
-  quest: 'tag-quest',
+const TAG_CLASSES: Record<SemanticChoiceTag, string> = {
+  shop: 'tag-shop',
+  forge: 'tag-forge',
+  lead: 'tag-lead',
   insight: 'tag-insight',
   flirt: 'tag-flirt',
+  leave: 'tag-leave',
+  action: 'tag-action',
   blunt: 'tag-blunt',
   oath: 'tag-oath',
   origin: 'tag-origin',
 };
 
 export function DialogueOverlay() {
-  const { t, tDialogue } = useI18n();
+  const { t } = useI18n();
   const activeDialogue = useGameStore((s) => s.activeDialogue);
   const playerName = useGameStore((s) => s.playerName);
-  const evaluateCondition = useGameStore((s) => s.evaluateCondition);
+  const getLiveFacts = useGameStore((s) => s.getLiveFacts);
   const selectChoice = useGameStore((s) => s.selectDialogueChoice);
   const closeDialogue = useGameStore((s) => s.closeDialogue);
 
-  const script = activeDialogue ? DIALOGUE_REGISTRY[activeDialogue.scriptId] : undefined;
-  const node = script && activeDialogue ? script.nodes[activeDialogue.nodeId] : undefined;
-  const npc = node?.speakerNpcId ? NPC_REGISTRY[node.speakerNpcId] : undefined;
+  const rule = activeDialogue ? getRuleById(activeDialogue.ruleId) : undefined;
+  const npc = activeDialogue ? NPC_REGISTRY[activeDialogue.speakerId] : undefined;
 
-  const visibleChoices = useMemo(
-    () => (node ? node.choices.filter((c) => evaluateCondition(c.condition)) : []),
-    [node, evaluateCondition],
-  );
+  const visibleChoices = useMemo(() => {
+    if (!rule) return [];
+    const liveFacts = getLiveFacts();
+    return rule.choices.filter((c) => evaluateWhen(c.when, liveFacts));
+  }, [rule, getLiveFacts]);
 
   const portraitUrl = useMemo(() => {
     if (!npc) return null;
-    return renderCharacterPreviewDataUrl(npc.appearance, 'down', 0, 5);
+    return renderCharacterPreviewDataUrl(npc.appearance, 'down', 0, 5, { sheathed: true });
   }, [npc]);
 
   useEffect(() => {
-    if (!node) return;
+    if (!rule) return;
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
         closeDialogue();
@@ -53,11 +57,12 @@ export function DialogueOverlay() {
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [node, visibleChoices.length, selectChoice, closeDialogue]);
+  }, [rule, visibleChoices.length, selectChoice, closeDialogue]);
 
-  if (!node || !script) return null;
+  if (!rule || !npc) return null;
 
-  const formattedText = tDialogue(script.id, node.id, node.text, { playerName });
+  const speakerRole = t(`npc.${npc.id}.title`, undefined, npc.title);
+  const formattedText = t(rule.textKey, { playerName });
 
   return (
     <div className="dialogue-backdrop">
@@ -65,13 +70,13 @@ export function DialogueOverlay() {
         <div className="dialogue-top">
           {portraitUrl && (
             <div className="dialogue-portrait-frame">
-              <img src={portraitUrl} alt={node.speakerName} className="dialogue-portrait" />
+              <img src={portraitUrl} alt={npc.name} className="dialogue-portrait" />
             </div>
           )}
           <div className="dialogue-content">
             <div className="dialogue-header">
-              <span className="dialogue-speaker">{node.speakerName}</span>
-              {node.speakerTitle && <span className="dialogue-role">{node.speakerTitle}</span>}
+              <span className="dialogue-speaker">{npc.name}</span>
+              {speakerRole && <span className="dialogue-role">{speakerRole}</span>}
             </div>
             <p className="dialogue-prose">{formattedText}</p>
           </div>
@@ -82,7 +87,7 @@ export function DialogueOverlay() {
             const tagCls = choice.tag ? TAG_CLASSES[choice.tag] : null;
             return (
               <button
-                key={idx}
+                key={`${rule.id}_${idx}`}
                 type="button"
                 className="dialogue-choice-btn"
                 onClick={() => {
@@ -91,9 +96,7 @@ export function DialogueOverlay() {
                 }}
               >
                 <span className="choice-num">{idx + 1}</span>
-                <span className="choice-text">
-                  {tDialogue(script.id, `${node.id}.c${idx}`, choice.text, { playerName })}
-                </span>
+                <span className="choice-text">{t(choice.labelKey, { playerName })}</span>
                 {choice.tag && tagCls && (
                   <span className={`choice-tag ${tagCls}`}>{t(`dlg.tag.${choice.tag}`)}</span>
                 )}

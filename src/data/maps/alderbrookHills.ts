@@ -126,10 +126,9 @@ export const ALDERBROOK_HILLS_MAP: MapDefinition = {
       onExamineFlag: 'inspected_oath_stone',
       onExamineEffects: [
         {
-          type: 'addClue',
+          type: 'unlockClue',
           clueId: 'clue_hills_fissure',
-          title: 'Outward Tremor Crack',
-          text: 'The hillside Oath Stone cracked from below—the tremor erupted directly from Vault I.',
+          region: 'Alderbrook Hills',
         },
       ],
     },

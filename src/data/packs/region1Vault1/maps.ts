@@ -300,12 +300,7 @@ export const VAULT1_CISTERN_MAP: MapDefinition = {
         'Five knights stand carved in limestone. Beside them, a sixth figure has been violently chiselled out—only empty gouges remain.',
       onExamineFlag: 'inspected_vault1_relief',
       onExamineEffects: [
-        {
-          type: 'addClue',
-          clueId: 'clue_erased_sixth',
-          title: 'The Chiselled Sixth',
-          text: 'Vault I’s entry relief once showed six Oathkeepers—someone deliberately erased the sixth figure.',
-        },
+        { type: 'unlockClue', clueId: 'clue_erased_sixth', region: 'Vault I' },
         {
           type: 'advanceQuest',
           questId: 'mq_ironbound_silence',
@@ -418,15 +413,10 @@ export const VAULT1_CISTERN_MAP: MapDefinition = {
         'Decades of tally marks scratch the stone beside a worn Watchtower crest; cool night air drifts down from above.',
       onExamineFlag: 'vault1_twist_witnessed',
       onExamineEffects: [
-        {
-          type: 'addClue',
-          clueId: 'clue_vault1_twist',
-          title: 'The Watchtower Shaft',
-          text: 'Vault I’s warm sanctum connects via a hidden ladder shaft straight up into Sir Haldor’s Watchtower.',
-        },
+        { type: 'unlockClue', clueId: 'clue_vault1_twist', region: 'Vault I' },
         { type: 'completeQuest', questId: 'mq_ironbound_silence' },
-        { type: 'addGold', amount: 60 },
-        { type: 'giveItem', itemId: 'mat_runeshard', qty: 1 },
+        { type: 'adjustGold', delta: 60 },
+        { type: 'addItem', itemId: 'mat_runeshard', qty: 1 },
       ],
       portalOnInteract: {
         targetMapId: 'alderbrook_tower_int',

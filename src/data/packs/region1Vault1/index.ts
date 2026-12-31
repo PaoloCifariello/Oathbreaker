@@ -1,11 +1,13 @@
 import type { PackDefinition } from '@/types/game';
+import { registerVault1DialogueRules } from './dialogueRules';
 import { VAULT1_ENEMIES } from './enemies';
 import { VAULT1_ITEMS } from './items';
 import { registerVault1Locales } from './locales';
 import { OLD_MILL_WOODS_MAP, VAULT1_CISTERN_MAP, VAULT1_PACK_ID } from './maps';
 
-// Register pack-scoped EN + IT translations cleanly via the modular i18n hook
+// Register pack-scoped EN + IT translations and declarative dialogue rules cleanly
 registerVault1Locales();
+registerVault1DialogueRules();
 
 /**
  * Self-contained Expansion Pack: Region I — Old Mill Woods & Vault I: The Sunken Cistern.
