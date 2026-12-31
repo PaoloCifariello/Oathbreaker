@@ -82,13 +82,17 @@ export function HudOverlay() {
   const isSafeZone = Boolean(mapDef?.isSafeZone);
   const ambientLabel = mapDef?.isInterior
     ? t('time.interior')
-    : mapDef?.lightingPreset === 'coastal_night'
-      ? t('time.coastal_night')
-      : mapDef?.lightingPreset === 'cellar_undercroft'
-        ? t('time.cellar_undercroft')
-        : mapDef?.lightingPreset === 'dusk'
-          ? t('time.vault')
-          : t(`time.${timeOfDay}`);
+    : mapDef?.lightingPreset === 'coastal_day'
+      ? timeOfDay === 'dusk'
+        ? t('time.coastal_dusk')
+        : t('time.coastal_day')
+      : mapDef?.lightingPreset === 'coastal_night'
+        ? t('time.coastal_night')
+        : mapDef?.lightingPreset === 'cellar_undercroft'
+          ? t('time.cellar_undercroft')
+          : mapDef?.lightingPreset === 'dusk'
+            ? t('time.vault')
+            : t(`time.${timeOfDay}`);
   const keepCanvasFocus = (e: React.MouseEvent<HTMLButtonElement>) => e.preventDefault();
 
   const trackedState = trackedQuestId ? quests[trackedQuestId] : undefined;

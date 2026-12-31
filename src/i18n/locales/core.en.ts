@@ -20,6 +20,8 @@ export const CORE_EN: LocaleDictionary = {
   'time.dusk': 'Lantern Dusk',
   'time.interior': 'Interior Hearth',
   'time.vault': 'Torchlit Vault',
+  'time.coastal_day': 'Sunlit Coast',
+  'time.coastal_dusk': 'Harbor Dusk',
   'time.coastal_night': 'Sea-Mist Night',
   'time.cellar_undercroft': 'Candlelit Cellar',
 

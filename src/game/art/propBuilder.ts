@@ -1,6 +1,7 @@
 import Phaser from 'phaser';
 import { INK_DARK, WORLD_PALETTE } from '@/data/palettes';
 import { PixelCanvas } from './pixelCanvas';
+import { registerCoastalProps } from './props/coastalProps';
 
 /**
  * Generates handcrafted pixel props, 4 distinct organic tree silhouettes,
@@ -1302,4 +1303,7 @@ export function buildPropTextures(scene: Phaser.Scene): void {
     p.rect(5, 25, 4, 3, '#2c5f6b');
     p.rect(27, 24, 4, 3, '#2c5f6b');
   });
+
+  // 11. Region II sunlit coastal props & drifting gull sprites
+  registerCoastalProps(register);
 }

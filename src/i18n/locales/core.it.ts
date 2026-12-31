@@ -21,6 +21,8 @@ export const CORE_IT: LocaleDictionary = {
   'time.interior': 'Interno Caldo',
   'time.vault': 'Cripta a Torce',
   'time.coastal_night': 'Notte di Nebbia Marina',
+  'time.coastal_day': 'Costa Assolata',
+  'time.coastal_dusk': 'Tramonto sul Porto',
   'time.cellar_undercroft': 'Cantina a Candele',
 
   // HUD

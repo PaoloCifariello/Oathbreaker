@@ -1,6 +1,7 @@
 import { WORLD_PALETTE } from '@/data/palettes';
 import { hash2D, type PixelCanvas } from '@/game/art/pixelCanvas';
 import type { GroundTileType } from '@/types/game';
+import { paintSunlitCoastalTile } from './coastalTiles';
 
 function paintMeadowTile(p: PixelCanvas, type: 'grass' | 'flowers' | 'tall_grass', v: number): void {
   const W = WORLD_PALETTE;
@@ -289,6 +290,15 @@ export function paintGroundTile(p: PixelCanvas, type: GroundTileType, v: number)
   }
   if (type === 'wood_floor' || type === 'stone_floor' || type === 'rug' || type === 'int_wall') {
     paintInteriorTile(p, type, v);
+    return;
+  }
+  if (
+    type === 'sandstone_road' ||
+    type === 'coastal_sand' ||
+    type === 'cliff_rock' ||
+    type === 'turquoise_sea'
+  ) {
+    paintSunlitCoastalTile(p, type, v);
     return;
   }
   paintCoastalTile(p, type, v);

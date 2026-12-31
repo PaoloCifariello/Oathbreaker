@@ -20,6 +20,17 @@ interface ButterflyEntity {
   flapTimer: number;
 }
 
+interface GullEntity {
+  sprite: Phaser.GameObjects.Image;
+  baseX: number;
+  baseY: number;
+  radiusX: number;
+  radiusY: number;
+  phase: number;
+  speed: number;
+  flapTimer: number;
+}
+
 export interface CatEntity {
   sprite: Phaser.GameObjects.Image;
   name: string;
@@ -42,12 +53,15 @@ export class AmbianceSystem {
   private scene: Phaser.Scene;
   private birds: BirdEntity[] = [];
   private butterflies: ButterflyEntity[] = [];
+  private gulls: GullEntity[] = [];
   readonly cats: CatEntity[] = [];
   private chimneyCoords: Array<{ x: number; y: number; hasEmbers: boolean }> = [];
   private forgeCoords: Array<{ x: number; y: number }> = [];
+  private coastalSprayCoords: Array<{ x: number; y: number }> = [];
   private smokeTimer = 0;
   private sparkTimer = 0;
   private moteTimer = 0;
+  private sprayTimer = 0;
   private stepParticleTimer = 0;
 
   constructor(scene: Phaser.Scene) {
@@ -67,6 +81,10 @@ export class AmbianceSystem {
 
   registerForge(x: number, y: number): void {
     this.forgeCoords.push({ x, y });
+  }
+
+  registerCoastalSpray(x: number, y: number): void {
+    this.coastalSprayCoords.push({ x, y });
   }
 
   spawnWildlife(spawns: WildlifeSpawn[]): void {
@@ -105,6 +123,19 @@ export class AmbianceSystem {
           baseY: py,
           phase: Math.random() * Math.PI * 2,
           flapTimer: 0,
+        });
+      } else if (w.kind === 'gull') {
+        const sprite = this.scene.add.image(px, py, 'wildlife_gull_0');
+        sprite.setDepth(1440);
+        this.gulls.push({
+          sprite,
+          baseX: px,
+          baseY: py,
+          radiusX: 46 + Math.random() * 34,
+          radiusY: 18 + Math.random() * 14,
+          phase: Math.random() * Math.PI * 2,
+          speed: 0.45 + Math.random() * 0.25,
+          flapTimer: Math.random() * 300,
         });
       }
     }
@@ -339,6 +370,48 @@ export class AmbianceSystem {
         cat.sprite.setTexture(
           cat.sprite.texture.key === 'wildlife_cat_0' ? 'wildlife_cat_1' : 'wildlife_cat_0',
         );
+      }
+    }
+
+    // 7. Drifting coastal gulls wheeling lazily over Saltwood Bay
+    for (const g of this.gulls) {
+      const t = time * 0.001 * g.speed + g.phase;
+      const nextX = Math.round(g.baseX + Math.cos(t) * g.radiusX);
+      const nextY = Math.round(g.baseY + Math.sin(t * 1.2) * g.radiusY);
+      g.sprite.setFlipX(nextX < g.sprite.x);
+      g.sprite.setPosition(nextX, nextY);
+      g.flapTimer += delta;
+      if (g.flapTimer > 420) {
+        g.flapTimer = 0;
+        g.sprite.setTexture(
+          g.sprite.texture.key === 'wildlife_gull_0' ? 'wildlife_gull_1' : 'wildlife_gull_0',
+        );
+      }
+    }
+
+    // 8. Stepped 2x2 white coastal sea-spray flecks along surf cliffs
+    if (this.coastalSprayCoords.length > 0) {
+      this.sprayTimer += delta;
+      if (this.sprayTimer > 380) {
+        this.sprayTimer = 0;
+        const idx = Math.floor(Math.random() * this.coastalSprayCoords.length);
+        const pt = this.coastalSprayCoords[idx]!;
+        const spray = this.scene.add
+          .image(Math.round(pt.x + (Math.random() * 10 - 5)), Math.round(pt.y), 'fx_pixel')
+          .setScale(2)
+          .setTint(0xeefaf7)
+          .setAlpha(0.75)
+          .setDepth(14);
+        this.scene.tweens.add({
+          targets: spray,
+          y: spray.y - 7,
+          x: spray.x + (Math.random() * 6 - 3),
+          alpha: 0,
+          duration: 520,
+          ease: 'Stepped',
+          easeParams: [3],
+          onComplete: () => spray.destroy(),
+        });
       }
     }
   }

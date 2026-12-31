@@ -28,10 +28,15 @@ export function buildWorldTileTextures(scene: Phaser.Scene): void {
     'dock_plank',
     'deep_sea_water',
     'catwalk_wood',
+    'sandstone_road',
+    'coastal_sand',
+    'cliff_rock',
+    'turquoise_sea',
   ];
 
   for (const type of types) {
-    const variants = type === 'water' || type === 'deep_sea_water' ? 3 : 4;
+    const variants =
+      type === 'water' || type === 'deep_sea_water' || type === 'turquoise_sea' ? 3 : 4;
     for (let v = 0; v < variants; v++) {
       const key = `tile_${type}_${v}`;
       if (scene.textures.exists(key)) continue;
@@ -48,7 +53,7 @@ function isGrassFamily(t: GroundTileType | undefined): boolean {
 }
 
 function isPathFamily(t: GroundTileType | undefined): boolean {
-  return t === 'cobble' || t === 'dirt' || t === 'stone_plaza';
+  return t === 'cobble' || t === 'dirt' || t === 'stone_plaza' || t === 'sandstone_road';
 }
 
 /**
@@ -72,11 +77,11 @@ export function bakeAutotiledGround(scene: Phaser.Scene, map: MapDefinition): st
     return map.ground[y]?.[x] ?? 'grass';
   };
 
-  // Pass 1: Blit base tiles (water & deep_sea_water are animated live underneath)
+  // Pass 1: Blit base tiles (water, deep_sea_water & turquoise_sea are animated live underneath)
   for (let y = 0; y < map.height; y++) {
     for (let x = 0; x < map.width; x++) {
       const t = tileAt(x, y);
-      if (t === 'water' || t === 'deep_sea_water') continue;
+      if (t === 'water' || t === 'deep_sea_water' || t === 'turquoise_sea') continue;
       const v = Math.floor(hash2D(x, y, 77) * 4);
       const tileImg = scene.textures.get(`tile_${t}_${v}`).getSourceImage() as HTMLCanvasElement;
       p.ctx.drawImage(tileImg, x * TILE_SIZE, y * TILE_SIZE);
@@ -306,6 +311,30 @@ export function bakeAutotiledGround(scene: Phaser.Scene, map: MapDefinition): st
       if (!nLand && !eLand && neLand) innerBevel(px + 15, py, -1, 1);
       if (!sLand && !wLand && swLand) innerBevel(px, py + 15, 1, -1);
       if (!sLand && !eLand && seLand) innerBevel(px + 15, py + 15, -1, -1);
+    }
+  }
+
+  // Pass 4: Stepped turquoise sea surf-foam & cliff-edge shadows
+  for (let y = 0; y < map.height; y++) {
+    for (let x = 0; x < map.width; x++) {
+      if (tileAt(x, y) !== 'turquoise_sea') continue;
+      const px = x * TILE_SIZE;
+      const py = y * TILE_SIZE;
+      const isSea = (t: GroundTileType) => t === 'turquoise_sea' || t === 'deep_sea_water';
+      if (!isSea(tileAt(x, y - 1))) {
+        p.rect(px, py, 16, 2, 'rgba(20, 48, 62, 0.36)');
+        p.hline(px + 2, py + 2, 12, '#d9f5f2');
+        p.hline(px + 4, py + 4, 8, '#7ad1d9');
+      }
+      if (!isSea(tileAt(x, y + 1))) {
+        p.hline(px + 2, py + 14, 12, '#d9f5f2');
+      }
+      if (!isSea(tileAt(x - 1, y))) {
+        p.vline(px + 1, py + 2, 12, '#d9f5f2');
+      }
+      if (!isSea(tileAt(x + 1, y))) {
+        p.vline(px + 14, py + 2, 12, '#d9f5f2');
+      }
     }
   }
 

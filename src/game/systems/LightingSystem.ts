@@ -173,6 +173,23 @@ export class LightingSystem {
       this.tintOverlay.setFillStyle(0x121122, 0.52);
       this.sunWashOverlay.setBlendMode(Phaser.BlendModes.NORMAL);
       this.sunWashOverlay.setFillStyle(0x15122b, 0.12);
+    } else if (this.preset === 'coastal_day') {
+      if (tod === 'afternoon') {
+        // Bright sunlit Mediterranean / Adriatic sandstone & turquoise sea wash
+        this.tintOverlay.setFillStyle(0xf5f9ff, 0.04);
+        this.sunWashOverlay.setBlendMode(Phaser.BlendModes.ADD);
+        this.sunWashOverlay.setFillStyle(0xffe9b5, 0.05);
+      } else if (tod === 'golden_hour') {
+        // Warm terracotta coastal golden hour
+        this.tintOverlay.setFillStyle(0xd97d3b, 0.12);
+        this.sunWashOverlay.setBlendMode(Phaser.BlendModes.ADD);
+        this.sunWashOverlay.setFillStyle(0xffbe59, 0.08);
+      } else {
+        // Vivid indigo-teal harbor twilight where stepped amber beacon & dock lanterns pop!
+        this.tintOverlay.setFillStyle(0x162642, 0.44);
+        this.sunWashOverlay.setBlendMode(Phaser.BlendModes.ADD);
+        this.sunWashOverlay.setFillStyle(0x22385c, 0.05);
+      }
     } else if (this.isInterior) {
       this.tintOverlay.setFillStyle(0x241816, 0.16);
       this.sunWashOverlay.setBlendMode(Phaser.BlendModes.ADD);
@@ -201,13 +218,19 @@ export class LightingSystem {
         ? 0.94
         : this.preset === 'cellar_undercroft'
           ? 0.9
-          : this.isInterior
-            ? 0.78
-            : this.timeOfDay === 'afternoon'
-              ? 0.18
+          : this.preset === 'coastal_day'
+            ? this.timeOfDay === 'dusk'
+              ? 0.94
               : this.timeOfDay === 'golden_hour'
-                ? 0.56
-                : 0.92;
+                ? 0.46
+                : 0.12
+            : this.isInterior
+              ? 0.78
+              : this.timeOfDay === 'afternoon'
+                ? 0.18
+                : this.timeOfDay === 'golden_hour'
+                  ? 0.56
+                  : 0.92;
     for (const l of this.lights) {
       l.baseAlpha = alpha;
       l.sprite.setAlpha(alpha);

@@ -256,7 +256,11 @@ export type GroundTileType =
   | 'wet_cobble'
   | 'dock_plank'
   | 'deep_sea_water'
-  | 'catwalk_wood';
+  | 'catwalk_wood'
+  | 'sandstone_road'
+  | 'coastal_sand'
+  | 'cliff_rock'
+  | 'turquoise_sea';
 
 export type BuildingKind = 'cottage' | 'tavern' | 'smithy' | 'tower' | 'cottage_forsale';
 
@@ -334,7 +338,11 @@ export type PropKind =
   | 'mooring_post'
   | 'alley_grate'
   | 'training_dummy'
-  | 'harbor_arch_stub';
+  | 'harbor_arch_stub'
+  | 'lighthouse_beacon'
+  | 'spyglass_plinth'
+  | 'boat_skiff'
+  | 'sea_cave_arch';
 
 export interface PropDef {
   id: string;
@@ -382,7 +390,7 @@ export interface MapNpcSpawn {
 }
 
 export interface WildlifeSpawn {
-  kind: 'bird' | 'butterfly' | 'cat';
+  kind: 'bird' | 'butterfly' | 'cat' | 'gull';
   tileX: number;
   tileY: number;
   name?: string;
@@ -405,6 +413,7 @@ export type LightingPreset =
   | 'daylight'
   | 'dusk'
   | 'interior_warm'
+  | 'coastal_day'
   | 'coastal_night'
   | 'cellar_undercroft';
 

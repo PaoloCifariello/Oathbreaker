@@ -154,19 +154,21 @@ export class WorldScene extends Phaser.Scene {
 
     // Crossfade procedural ambient bed matched to the current map & Vault water state
     const ambientProfile: AmbientSceneProfile =
-      map.lightingPreset === 'coastal_night'
-        ? 'coastal_alley'
-        : map.lightingPreset === 'cellar_undercroft'
-          ? 'shadow_cellar'
-          : map.id === 'vault1_cistern'
-            ? 'vault_cistern'
-            : map.id === 'alderbrook_tower_int'
-              ? 'interior_draft'
-              : map.isInterior
-                ? 'interior_hearth'
-                : map.id === 'alderbrook'
-                  ? 'village_outdoors'
-                  : 'woods_outdoors';
+      map.lightingPreset === 'coastal_day'
+        ? 'coastal_day'
+        : map.lightingPreset === 'coastal_night'
+          ? 'coastal_alley'
+          : map.lightingPreset === 'cellar_undercroft'
+            ? 'shadow_cellar'
+            : map.id === 'vault1_cistern'
+              ? 'vault_cistern'
+              : map.id === 'alderbrook_tower_int'
+                ? 'interior_draft'
+                : map.isInterior
+                  ? 'interior_hearth'
+                  : map.id === 'alderbrook'
+                    ? 'village_outdoors'
+                    : 'woods_outdoors';
     const vaultState = store.getPackState<{ waterLevel?: 'high' | 'low' }>(
       'pack-region1-vault1',
       { waterLevel: 'high' },
@@ -554,9 +556,14 @@ export class WorldScene extends Phaser.Scene {
     for (let y = 0; y < map.height; y++) {
       for (let x = 0; x < map.width; x++) {
         const t = map.ground[y]?.[x] ?? 'grass';
-        if (t === 'water' || t === 'deep_sea_water') {
+        if (t === 'water' || t === 'deep_sea_water' || t === 'turquoise_sea') {
           const phase = (x + y) % 3;
-          const prefix = t === 'deep_sea_water' ? 'tile_deep_sea_water' : 'tile_water';
+          const prefix =
+            t === 'turquoise_sea'
+              ? 'tile_turquoise_sea'
+              : t === 'deep_sea_water'
+                ? 'tile_deep_sea_water'
+                : 'tile_water';
           const img = this.add.image(x * TILE_SIZE, y * TILE_SIZE, `${prefix}_${phase}`).setOrigin(0);
           img.setDepth(0);
           this.waterTiles.push({ img, phase, prefix });
@@ -564,7 +571,15 @@ export class WorldScene extends Phaser.Scene {
           const block = this.add.rectangle(x * TILE_SIZE + 8, y * TILE_SIZE + 8, TILE_SIZE, TILE_SIZE);
           this.physics.add.existing(block, true);
           staticColliders.add(block);
-        } else if (t === 'int_wall') {
+
+          if (
+            t === 'turquoise_sea' &&
+            (x + y) % 4 === 0 &&
+            (map.ground[y - 1]?.[x] === 'cliff_rock' || map.ground[y - 1]?.[x] === 'coastal_sand')
+          ) {
+            this.ambiance.registerCoastalSpray(x * TILE_SIZE + 8, y * TILE_SIZE + 4);
+          }
+        } else if (t === 'int_wall' || t === 'cliff_rock') {
           const block = this.add.rectangle(x * TILE_SIZE + 8, y * TILE_SIZE + 8, TILE_SIZE, TILE_SIZE);
           this.physics.add.existing(block, true);
           staticColliders.add(block);
@@ -831,15 +846,27 @@ export class WorldScene extends Phaser.Scene {
 
       if (pr.lightRadius) {
         const lx = pr.kind === 'anvil_forge' ? px - 8 : px;
-        const ly = pr.kind === 'anvil_forge' ? py - 10 : py - 14;
+        const ly =
+          pr.kind === 'anvil_forge'
+            ? py - 10
+            : pr.kind === 'lighthouse_beacon'
+              ? py - 44
+              : py - 14;
         this.lighting.addWarmLight(lx, ly, pr.lightRadius, { id: pr.lightId });
       }
 
       if (pr.solid) {
         const cw =
-          pr.kind === 'fountain' || pr.kind === 'oath_relief' || pr.kind === 'harbor_arch_stub'
+          pr.kind === 'fountain' ||
+          pr.kind === 'oath_relief' ||
+          pr.kind === 'harbor_arch_stub' ||
+          pr.kind === 'sea_cave_arch'
             ? 36
-            : pr.kind === 'anvil_forge' || pr.kind === 'flower_cart' || pr.kind === 'mill_wheel'
+            : pr.kind === 'anvil_forge' ||
+                pr.kind === 'flower_cart' ||
+                pr.kind === 'mill_wheel' ||
+                pr.kind === 'lighthouse_beacon' ||
+                pr.kind === 'boat_skiff'
               ? 30
               : pr.kind === 'notice_board' || pr.kind === 'bench' || pr.kind === 'planter' || pr.kind === 'tunnel_grille'
                 ? 22

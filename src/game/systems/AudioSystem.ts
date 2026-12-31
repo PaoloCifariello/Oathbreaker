@@ -15,6 +15,7 @@ export type AmbientSceneProfile =
   | 'interior_hearth'
   | 'interior_draft'
   | 'vault_cistern'
+  | 'coastal_day'
   | 'coastal_alley'
   | 'shadow_cellar';
 
@@ -353,10 +354,14 @@ class ProceduralAudioSystem {
     const j = this.jitter(0.11);
     const fj = this.jitter(0.14);
 
-    if (tile === 'cobble' || tile === 'stone_plaza') {
-      // Crisp cobblestone tap
+    if (tile === 'cobble' || tile === 'stone_plaza' || tile === 'sandstone_road') {
+      // Crisp cobblestone / sun-baked sandstone tap
       this.playTone(230 * j, 125 * j, 0.042, 'triangle', 0.036);
       this.playNoise(1850 * fj, 2.4, 0.028, 0.026, 'bandpass');
+    } else if (tile === 'coastal_sand') {
+      // Soft dry beach-sand crunch
+      this.playNoise(1550 * fj, 0.9, 0.06, 0.028, 'bandpass', 0, true, 'sfx', 980 * fj);
+      this.playTone(104 * j, 68 * j, 0.04, 'sine', 0.018);
     } else if (tile === 'wet_cobble') {
       // Rain-slicked coastal cobblestone tap with soft damp splash
       this.playTone(210 * j, 118 * j, 0.04, 'triangle', 0.03);
@@ -896,6 +901,15 @@ class ProceduralAudioSystem {
         const baseF = 1180 * this.jitter(0.22);
         this.playTone(baseF, baseF * 1.48, 0.065, 'sine', 0.022, 0, 'ambience');
         this.playTone(baseF * 0.98, baseF * 1.42, 0.07, 'sine', 0.009, 0.14, 'ambience');
+      });
+    } else if (profile === 'coastal_day') {
+      // Rhythmic sunlit ocean surf swell + airy cliff breeze + sparse distant gull call
+      waterGain = addLoopLayer('bandpass', 460, 0.75, 0.036, 0.14, 190);
+      addLoopLayer('bandpass', 1150, 0.9, 0.014, 0.11, 210);
+      schedulePeriodic(5500, 11500, () => {
+        const f = 1480 * this.jitter(0.12);
+        this.playTone(f * 1.15, f * 0.78, 0.22, 'sine', 0.014, 0, 'ambience');
+        this.playTone(f * 1.05, f * 0.72, 0.18, 'sine', 0.01, 0.28, 'ambience');
       });
     } else if (profile === 'coastal_alley') {
       // Soft harbor tide lap + fine drizzle hush + occasional creaking mooring timber
