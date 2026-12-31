@@ -200,7 +200,7 @@ function isPathFamily(t: GroundTileType | undefined): boolean {
  * - Crafted wooden bridge planks, side rail posts, bank abutments & cast water shadow
  */
 export function bakeAutotiledGround(scene: Phaser.Scene, map: MapDefinition): string {
-  const groundKey = `baked_ground_v2_${map.id}_${map.width}x${map.height}`;
+  const groundKey = `baked_ground_v3_${map.id}_${map.width}x${map.height}`;
   if (scene.textures.exists(groundKey)) return groundKey;
 
   const canvasW = map.width * TILE_SIZE;
@@ -238,14 +238,17 @@ export function bakeAutotiledGround(scene: Phaser.Scene, map: MapDefinition): st
         const eGrass = isGrassFamily(tileAt(x + 1, y));
         const seed = hash2D(x, y, 911);
 
-        // Organic worn grass tufts & stray edge stones breaking up straight path lines
+        // Organic worn grass tufts & mossy edge bricks softening straight N/S/E/W walkway borders
         if (nGrass) {
           p.hline(px, py, 16, W.grassDark);
           for (let i = 0; i < 16; i += 2) {
             const reach = ((i * 3 + Math.floor(seed * 13)) % 4) === 0 ? 4 : 2;
             p.vline(px + i, py, reach, i % 4 === 0 ? W.grassMid : W.grassLight);
           }
-          if (seed > 0.62) p.rect(px + 5, py - 2, 3, 2, W.cobbleMid);
+          if (seed > 0.56) {
+            p.rect(px + 5, py - 2, 3, 2, W.cobbleMid);
+            p.px(px + 5, py - 2, W.grassMid);
+          }
         }
         if (sGrass) {
           p.hline(px, py + 15, 16, W.grassDark);
@@ -253,7 +256,10 @@ export function bakeAutotiledGround(scene: Phaser.Scene, map: MapDefinition): st
             const reach = ((i * 5 + Math.floor(seed * 11)) % 4) === 0 ? 4 : 2;
             p.vline(px + i, py + 16 - reach, reach, W.grassMid);
           }
-          if (seed < 0.38) p.rect(px + 8, py + 16, 3, 2, W.cobbleDark);
+          if (seed < 0.44) {
+            p.rect(px + 8, py + 16, 3, 2, W.cobbleDark);
+            p.px(px + 10, py + 17, W.grassDark);
+          }
         }
         if (wGrass) {
           p.vline(px, py, 16, W.grassDark);
@@ -261,7 +267,10 @@ export function bakeAutotiledGround(scene: Phaser.Scene, map: MapDefinition): st
             const reach = ((i * 3 + Math.floor(seed * 17)) % 4) === 0 ? 4 : 2;
             p.hline(px, py + i, reach, i % 4 === 0 ? W.grassLight : W.grassMid);
           }
-          if (seed > 0.58) p.rect(px - 2, py + 6, 2, 3, W.cobbleMid);
+          if (seed > 0.52) {
+            p.rect(px - 2, py + 6, 2, 3, W.cobbleMid);
+            p.px(px - 2, py + 8, W.grassDark);
+          }
         }
         if (eGrass) {
           p.vline(px + 15, py, 16, W.grassDark);
@@ -269,7 +278,10 @@ export function bakeAutotiledGround(scene: Phaser.Scene, map: MapDefinition): st
             const reach = ((i * 5 + Math.floor(seed * 19)) % 4) === 0 ? 4 : 2;
             p.hline(px + 16 - reach, py + i, reach, W.grassMid);
           }
-          if (seed < 0.42) p.rect(px + 16, py + 9, 2, 3, W.cobbleDark);
+          if (seed < 0.48) {
+            p.rect(px + 16, py + 9, 2, 3, W.cobbleDark);
+            p.px(px + 17, py + 9, W.grassMid);
+          }
         }
 
         // Rounded outer corners (kills boxy 90° brick corners!)
@@ -286,34 +298,33 @@ export function bakeAutotiledGround(scene: Phaser.Scene, map: MapDefinition): st
         if (sGrass && eGrass) roundCorner(px + 15, py + 15, -1, -1);
       }
 
-      // Crafted wooden bridge railings, posts & bank abutments!
+      // Crafted wooden bridge with solid horizontal top/bottom beam rails & anchored corner posts!
       if (t === 'bridge') {
         const nWater = tileAt(x, y - 1) === 'water';
         const sWater = tileAt(x, y + 1) === 'water';
         const wLand = tileAt(x - 1, y) !== 'bridge' && tileAt(x - 1, y) !== 'water';
         const eLand = tileAt(x + 1, y) !== 'bridge' && tileAt(x + 1, y) !== 'water';
 
-        // Horizontal timber deck edge & side handrails along water edges
+        // Continuous horizontal top wooden beam rail tying vertical slats together
         if (nWater) {
-          p.rect(px, py, 16, 3, W.woodTrim);
-          p.hline(px, py, 16, W.woodLight);
-          p.hline(px, py + 3, 16, W.woodDark);
-          // Sturdy vertical rail posts
-          p.rect(px + 2, py - 2, 3, 5, W.woodMid);
-          p.vline(px + 2, py - 2, 5, W.woodTrim);
-          p.rect(px + 11, py - 2, 3, 5, W.woodMid);
-          p.vline(px + 11, py - 2, 5, W.woodTrim);
+          p.rect(px, py - 2, 16, 4, W.woodMid);
+          p.hline(px, py - 2, 16, W.woodTrim);
+          p.hline(px, py + 1, 16, W.woodDark);
+          p.hline(px, py + 2, 16, INK_DARK);
+          // Intermediate handrail balusters
+          p.rect(px + 6, py - 3, 3, 5, W.woodMid);
+          p.vline(px + 6, py - 3, 5, W.woodTrim);
         }
+        // Continuous horizontal bottom wooden beam rail + crisp dark base trim
         if (sWater) {
-          p.rect(px, py + 12, 16, 4, W.woodMid);
-          p.hline(px, py + 12, 16, W.woodTrim);
+          p.rect(px, py + 11, 16, 5, W.woodMid);
+          p.hline(px, py + 11, 16, W.woodTrim);
+          p.hline(px, py + 13, 16, W.woodDark);
           p.hline(px, py + 15, 16, INK_DARK);
-          p.rect(px + 2, py + 11, 3, 5, W.woodMid);
-          p.vline(px + 2, py + 11, 5, W.woodTrim);
-          p.rect(px + 11, py + 11, 3, 5, W.woodMid);
-          p.vline(px + 11, py + 11, 5, W.woodTrim);
+          p.rect(px + 6, py + 10, 3, 6, W.woodMid);
+          p.vline(px + 6, py + 10, 6, W.woodTrim);
         }
-        // Extended wooden bridge end-caps & stone/timber abutments anchoring onto both banks!
+        // Extended wooden bridge end-caps, stone abutments & square corner rail posts on both banks!
         if (wLand) {
           p.rect(px - 5, py + 1, 5, 14, W.woodMid);
           p.vline(px - 5, py + 1, 14, W.woodDark);
@@ -321,8 +332,14 @@ export function bakeAutotiledGround(scene: Phaser.Scene, map: MapDefinition): st
           p.rect(px - 2, py, 5, 16, W.stoneWallMid);
           p.vline(px - 2, py, 16, W.stoneWallLight);
           p.vline(px + 3, py, 16, W.woodDark);
-          if (nWater) p.rect(px - 5, py - 1, 5, 4, W.stoneWallDark);
-          if (sWater) p.rect(px - 5, py + 12, 5, 4, W.stoneWallDark);
+          if (nWater) {
+            p.rect(px - 6, py - 3, 6, 6, W.woodDark);
+            p.rect(px - 5, py - 2, 4, 4, W.woodTrim);
+          }
+          if (sWater) {
+            p.rect(px - 6, py + 10, 6, 6, W.woodDark);
+            p.rect(px - 5, py + 11, 4, 4, W.woodTrim);
+          }
         }
         if (eLand) {
           p.rect(px + 16, py + 1, 5, 14, W.woodMid);
@@ -331,8 +348,14 @@ export function bakeAutotiledGround(scene: Phaser.Scene, map: MapDefinition): st
           p.rect(px + 13, py, 5, 16, W.stoneWallMid);
           p.vline(px + 17, py, 16, W.stoneWallDark);
           p.vline(px + 12, py, 16, W.woodDark);
-          if (nWater) p.rect(px + 16, py - 1, 5, 4, W.stoneWallDark);
-          if (sWater) p.rect(px + 16, py + 12, 5, 4, W.stoneWallDark);
+          if (nWater) {
+            p.rect(px + 15, py - 3, 6, 6, W.woodDark);
+            p.rect(px + 16, py - 2, 4, 4, W.woodTrim);
+          }
+          if (sWater) {
+            p.rect(px + 15, py + 10, 6, 6, W.woodDark);
+            p.rect(px + 16, py + 11, 4, 4, W.woodTrim);
+          }
         }
       }
     }
@@ -357,24 +380,26 @@ export function bakeAutotiledGround(scene: Phaser.Scene, map: MapDefinition): st
         p.rect(px + 2, py + 6, 14, 2, W.shadowSoft);
       }
 
-      // Layered damp mud + stone lip + shoreline foam along organic banks
+      // Layered damp mud + stone bank lip strictly separating grass from muted water foam!
+      const mutedFoam = '#7cb3bf';
       if (nLand) {
-        p.rect(px, py, 16, 3, W.grassDark);
-        p.rect(px, py + 3, 16, 3, W.bankMud);
+        p.rect(px, py, 16, 2, W.grassDark);
+        p.rect(px, py + 2, 16, 4, W.bankMud);
+        p.hline(px, py + 5, 16, W.bankStone);
         p.hline(px, py + 6, 16, W.shadowCast);
-        p.hline(px + 2, py + 7, 12, W.waterFoam);
+        p.hline(px + 3, py + 8, 9, mutedFoam);
       }
       if (sLand) {
-        p.rect(px, py + 13, 16, 3, W.bankMud);
-        p.hline(px, py + 12, 16, W.bankStone);
-        p.hline(px + 3, py + 11, 10, W.waterFoam);
+        p.rect(px, py + 14, 16, 2, W.grassDark);
+        p.rect(px, py + 11, 16, 3, W.bankMud);
+        p.hline(px, py + 10, 16, W.bankStone);
+        p.hline(px + 4, py + 9, 8, mutedFoam);
       }
       if (wLand) {
         p.rect(px, py, 2, 16, W.grassDark);
         p.rect(px + 2, py, 3, 16, W.bankMud);
         p.vline(px + 5, py, 16, W.shadowCast);
-        p.vline(px + 6, py + 2, 12, W.waterFoam);
-        // Occasional bank stones
+        p.vline(px + 6, py + 3, 10, mutedFoam);
         if ((x + y) % 2 === 0) {
           p.rect(px + 2, py + 5, 3, 3, W.bankStone);
           p.px(px + 2, py + 5, W.plazaLight);
@@ -383,7 +408,7 @@ export function bakeAutotiledGround(scene: Phaser.Scene, map: MapDefinition): st
       if (eLand) {
         p.rect(px + 14, py, 2, 16, W.grassDark);
         p.rect(px + 11, py, 3, 16, W.bankMud);
-        p.vline(px + 10, py + 2, 12, W.waterFoam);
+        p.vline(px + 10, py + 3, 10, mutedFoam);
         if ((x + y) % 2 === 1) {
           p.rect(px + 11, py + 9, 3, 3, W.bankStone);
           p.px(px + 11, py + 9, W.plazaLight);

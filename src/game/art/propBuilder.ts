@@ -552,6 +552,24 @@ export function buildPropTextures(scene: Phaser.Scene): void {
     p.rect(2, 5, 3, 3, '#ffd059');
   });
 
+  // Distinct crisp pixel overhead NPC badges (Story Diamond vs. Shop Coin-Pouch)
+  register('fx_badge_story', 9, 9, (p) => {
+    p.px(4, 1, '#fff3b8');
+    p.rect(3, 2, 3, 5, '#f2b844');
+    p.rect(2, 3, 5, 3, '#e09b2b');
+    p.px(4, 3, '#fff6c7');
+    p.px(4, 7, '#b36b1d');
+  });
+
+  register('fx_badge_shop', 10, 10, (p) => {
+    // Tiny warm gold pouch / merchant glint
+    p.hline(4, 2, 2, '#c98849');
+    p.rect(3, 4, 4, 4, '#d9a441');
+    p.rect(2, 5, 6, 3, '#c78c32');
+    p.px(4, 5, '#fff3b8');
+    p.hline(3, 3, 4, '#754b32');
+  });
+
   // 18. STRICT CRISP 2-RING STEPPED PIXEL LIGHT HALOS (Zero blurred fades or mixels!)
   const buildPixelHalo = (key: string, size: number) => {
     if (scene.textures.exists(key)) return;

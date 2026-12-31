@@ -25,9 +25,9 @@ export const ALDERBROOK_NPCS: NpcDefinition[] = [
     behavior: 'idle',
     defaultDialogueId: 'dlg_sera',
     ambientLines: [
-      'Funny how every "noble relic" smells like rusted blood.',
-      'Watch your coin purse in a gold rush, traveler.',
-      'A locked tower from the inside... neat trick.',
+      'A locked tower... neat trick.',
+      'Watch your purse in a gold rush.',
+      'Old relics smell like old lies.',
     ],
   },
   {
@@ -55,9 +55,9 @@ export const ALDERBROOK_NPCS: NpcDefinition[] = [
     behavior: 'watch',
     defaultDialogueId: 'dlg_rowan',
     ambientLines: [
-      'No one passed that stair last night. I was awake.',
-      'Forty years of peace... undone by one tremor.',
-      'Sir Haldor never broke an Oath. He couldn’t have.',
+      'No one passed that stair last night.',
+      'Forty years of peace, shaken.',
+      'Sir Haldor kept his Oaths.',
     ],
   },
   {
@@ -84,9 +84,9 @@ export const ALDERBROOK_NPCS: NpcDefinition[] = [
     behavior: 'idle',
     defaultDialogueId: 'dlg_maren',
     ambientLines: [
-      'Listen closely—even the bridge stones are humming.',
-      'Old runes never lie, even when chroniclers do.',
-      'Frost binds, fire wakes, shadow remembers...',
+      'Hear that? The riverbed is humming.',
+      'Old runes never lie.',
+      'Frost binds, fire wakes...',
     ],
   },
   {
@@ -111,9 +111,9 @@ export const ALDERBROOK_NPCS: NpcDefinition[] = [
     behavior: 'smith',
     defaultDialogueId: 'dlg_bram',
     ambientLines: [
-      'Bring me Vault-shards and honest steel—I’ll make it sing.',
-      'Third Oath says never forge Vault-silver. Doesn’t say a word about runes.',
-      'Good blade’s like a good friend: balanced when it counts.',
+      'Bring Runeshards—I’ll make steel sing.',
+      'Honest fire keeps runes tame.',
+      'Good blade’s balanced when it counts.',
     ],
   },
   {
@@ -137,9 +137,9 @@ export const ALDERBROOK_NPCS: NpcDefinition[] = [
     behavior: 'idle',
     defaultDialogueId: 'dlg_mirella',
     ambientLines: [
-      'Ale’s cold, stew’s hot, and rumors are free if you smile nicely.',
-      'Half the strangers in town wear clean boots and dirty secrets.',
-      'Careful, darling—Cinder bites if you skip his chin scratches.',
+      'Stew’s hot, rumors are free.',
+      'Clean boots, dirty secrets today.',
+      'Scratch Cinder’s chin for luck.',
     ],
   },
   {
@@ -164,7 +164,7 @@ export const ALDERBROOK_NPCS: NpcDefinition[] = [
     ambientLines: [
       '♪ Five heroes marched in silver light... ♪',
       '♪ Four keys left when dusk turns bright... ♪',
-      'Don’t mind me—just rhyming "murder" with "further."',
+      'Rhyming "murder" is tricky...',
     ],
   },
   {
@@ -187,9 +187,9 @@ export const ALDERBROOK_NPCS: NpcDefinition[] = [
     behavior: 'idle',
     defaultDialogueId: 'dlg_corin',
     ambientLines: [
-      'Fresh cloaks, pointed hats, and genuine indigo dye!',
-      'A sharp outfit makes half the monsters think twice.',
-      'Need a dirk, staff, or bow? Step right up!',
+      'Fresh cloaks & indigo dye!',
+      'Pointed hats, bows & cowls!',
+      'Need a fresh tunic dye?',
     ],
   },
 ];

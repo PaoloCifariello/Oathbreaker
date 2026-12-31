@@ -250,12 +250,12 @@ export const ALDERBROOK_MAP: MapDefinition = {
     { id: 'crate_inn1', kind: 'crate', tileX: 4, tileY: 8, solid: true },
     { id: 'planter_cottage', kind: 'planter', tileX: 33, tileY: 10, solid: true, examineTitle: 'Cottage Herb Box', examineText: 'Wild rosemary still grows bravely beside the empty doorstep.' },
 
-    // Winding Brook Reeds, Cattails, Lilypads & River Rocks
-    { id: 'reeds_1', kind: 'reeds', tileX: 24, tileY: 7, solid: false },
-    { id: 'reeds_2', kind: 'reeds', tileX: 28, tileY: 9, solid: false },
-    { id: 'reeds_3', kind: 'reeds', tileX: 24, tileY: 17, solid: false },
+    // Winding Brook Reeds & Cattails seated strictly inside the wet shoreline bank edge!
+    { id: 'reeds_1', kind: 'reeds', tileX: 25, tileY: 7, solid: false },
+    { id: 'reeds_2', kind: 'reeds', tileX: 26, tileY: 9, solid: false },
+    { id: 'reeds_3', kind: 'reeds', tileX: 26, tileY: 17, solid: false },
     { id: 'reeds_4', kind: 'reeds', tileX: 29, tileY: 20, solid: false },
-    { id: 'reeds_5', kind: 'reeds', tileX: 25, tileY: 24, solid: false },
+    { id: 'reeds_5', kind: 'reeds', tileX: 26, tileY: 24, solid: false },
     { id: 'lily_1', kind: 'lilypad', tileX: 26, tileY: 5, solid: false },
     { id: 'lily_2', kind: 'lilypad', tileX: 25, tileY: 10, solid: false },
     { id: 'lily_3', kind: 'lilypad', tileX: 27, tileY: 18, solid: false },
