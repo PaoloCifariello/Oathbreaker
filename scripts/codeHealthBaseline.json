@@ -1,0 +1,45 @@
+{
+  "description": "Ratchet allowlist for legacy files exceeding the code health ceiling. Lower maxLines whenever a file shrinks by >= 30 lines; never raise maxLines.",
+  "files": {
+    "scripts/assets/bakers/characterBaker.ts": {
+      "maxLines": 1642,
+      "plannedSeam": "Extract hair/accessory/cloak/enemy sheet recipes into scripts/assets/bakers/recipes/."
+    },
+    "src/game/art/propBuilder.ts": {
+      "maxLines": 1305,
+      "plannedSeam": "Split procedural prop painters by domain (foliage, village, vaultPuzzles, coastal) under src/game/art/props/."
+    },
+    "src/game/art/tilesetBuilder.ts": {
+      "maxLines": 811,
+      "plannedSeam": "Split ground tile painters, autotiler passes, and building renderer into src/game/art/tiles/."
+    },
+    "src/game/scenes/WorldScene.ts": {
+      "maxLines": 1459,
+      "plannedSeam": "Extract stealth overlays/lantern cues, prop/chest builders, and input/portal routing into src/game/scene/ helpers."
+    },
+    "src/game/systems/ActionCombatSystem.ts": {
+      "maxLines": 3185,
+      "plannedSeam": "Extract stealth AI/cones, Rune casts, discipline technique handlers, and projectile loops into src/game/combat/ modules."
+    },
+    "src/game/systems/AudioSystem.ts": {
+      "maxLines": 1034,
+      "plannedSeam": "Split procedural ambient beds and combat/stealth foley synths into src/game/audio/ modules."
+    },
+    "src/game/systems/PuzzleSystem.ts": {
+      "maxLines": 670,
+      "plannedSeam": "Extract individual puzzle mechanisms (braziers, freezeGates, sluices, pressurePlates) into src/game/puzzles/."
+    },
+    "src/store/gameStore.ts": {
+      "maxLines": 2145,
+      "plannedSeam": "Extract save hydration/migration, gear/combat stats, ability actions, and dev quick-starts into src/store/slices/."
+    },
+    "src/ui/InventoryModal.tsx": {
+      "maxLines": 731,
+      "plannedSeam": "Extract the Techniques tab panel and item stat-card renderer into src/ui/inventory/ subcomponents."
+    },
+    "src/ui/VisualShopModal.tsx": {
+      "maxLines": 650,
+      "plannedSeam": "Extract Dye Vat panel and item comparison preview into src/ui/shop/ subcomponents."
+    }
+  }
+}
