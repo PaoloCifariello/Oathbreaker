@@ -142,23 +142,23 @@ export class NpcSystem {
       .text(0, 0, text, {
         fontFamily: 'Crimson Pro, Georgia, serif',
         fontSize: '9px',
-        color: '#2b1e1b',
-        wordWrap: { width: 120 },
+        color: '#faf1dc',
+        wordWrap: { width: 128 },
         align: 'center',
       })
       .setOrigin(0.5);
 
-    const padX = 5;
-    const padY = 3;
+    const padX = 6;
+    const padY = 4;
     const bg = this.scene.add.rectangle(
       0,
       0,
       label.width + padX * 2,
       label.height + padY * 2,
-      0xfaf1dc,
-      0.94,
+      0x261a18,
+      0.95,
     );
-    bg.setStrokeStyle(1, 0x5c4234, 1);
+    bg.setStrokeStyle(1, 0xd9a74a, 0.85);
 
     const container = this.scene.add.container(npc.sprite.x, npc.sprite.y - 44, [bg, label]);
     container.setDepth(1700);

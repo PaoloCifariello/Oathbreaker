@@ -558,11 +558,12 @@ body,
 
 .toast-stack {
   position: absolute;
-  top: 60px;
+  top: 96px;
   right: 16px;
   display: flex;
   flex-direction: column;
   gap: 6px;
+  z-index: 28;
 }
 
 .toast-item {
@@ -1309,8 +1310,9 @@ body,
 }
 
 .enemy-plaque {
-  width: min(360px, calc(100vw - 32px));
-  background: rgba(29, 20, 18, 0.92);
+  align-self: flex-end;
+  width: min(300px, 44vw);
+  background: rgba(29, 20, 18, 0.94);
   border: 2px solid var(--brass);
   border-radius: 5px;
   padding: 8px 12px;
