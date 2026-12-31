@@ -2060,6 +2060,25 @@ button.action-pill:hover {
   color: var(--brass-bright);
 }
 
+.rune-pill {
+  position: relative;
+  overflow: hidden;
+  cursor: pointer;
+}
+
+.rune-pill.on-cooldown {
+  opacity: 0.72;
+}
+
+.rune-role-cue {
+  font-family: 'Silkscreen', monospace;
+  font-size: 0.56rem;
+  opacity: 0.92;
+  padding-left: 5px;
+  border-left: 1px solid rgba(255, 255, 255, 0.24);
+  letter-spacing: 0.02em;
+}
+
 .rune-pill-fire {
   border-color: #ff8c42;
   color: #ffd085;

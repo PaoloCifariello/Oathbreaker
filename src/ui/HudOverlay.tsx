@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { ITEM_REGISTRY, MAP_REGISTRY, QUEST_REGISTRY } from '@/data/registries';
 import { gameEvents } from '@/game/events';
 import { audioSystem } from '@/game/systems/AudioSystem';
@@ -36,6 +36,8 @@ export function HudOverlay() {
   const isCrouching = useGameStore((s) => s.isCrouching);
   const stealthVisibility = useGameStore((s) => s.stealthVisibility);
   const techniqueCooldowns = useGameStore((s) => s.techniqueCooldowns);
+  const runeCooldownMs = useGameStore((s) => s.runeCooldownMs);
+  const runeCooldownMaxMs = useGameStore((s) => s.runeCooldownMaxMs);
   const setCrouching = useGameStore((s) => s.setCrouching);
   const inventory = useGameStore((s) => s.inventory);
   const audioMuted = useGameStore((s) => s.audioMuted);
@@ -53,7 +55,19 @@ export function HudOverlay() {
 
   const [trackerTucked, setTrackerTucked] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
+  const [showRuneRoleCue, setShowRuneRoleCue] = useState(false);
+  const prevRuneRef = useRef<RuneElement>(activeRune);
   const isDev = Boolean((import.meta as unknown as { env?: { DEV?: boolean } }).env?.DEV);
+
+  useEffect(() => {
+    if (prevRuneRef.current !== activeRune && activeRune !== 'none') {
+      prevRuneRef.current = activeRune;
+      setShowRuneRoleCue(true);
+      const timer = window.setTimeout(() => setShowRuneRoleCue(false), 2400);
+      return () => window.clearTimeout(timer);
+    }
+    prevRuneRef.current = activeRune;
+  }, [activeRune]);
 
   const hasShadowCrouch = unlockedTechniques.includes('tech_shadow_crouch');
   const slottedActiveTechniques = equippedTechniques
@@ -423,31 +437,40 @@ export function HudOverlay() {
                 </button>
               );
             })}
-          {activeRune !== 'none' && (
-            <button
-              type="button"
-              className={`action-pill rune-pill rune-pill-${activeRune}`}
-              title="Press [Q] or Right-Click to cast · [R] or click to cycle Rune"
-              onMouseDown={keepCanvasFocus}
-              onClick={() => cycleActiveRune()}
-            >
-              <span className="keycap-sm">Q</span>
-              <span>
-                {RUNE_GLYPHS[activeRune]} {t(`hud.rune.${activeRune}`)}
-              </span>
-              {unlockedRunes.length > 1 && (
-                <span className="rune-cycle-pips">
-                  {unlockedRunes.map((el) => (
-                    <span
-                      key={el}
-                      className={`hud-rune-pip hud-rune-pip-${el} ${activeRune === el ? 'active' : ''}`}
-                    />
-                  ))}
-                  <span className="rune-cycle-hint">[R]</span>
+          {activeRune !== 'none' && (() => {
+            const runeCdPct =
+              runeCooldownMaxMs > 0 && runeCooldownMs > 0
+                ? Math.min(100, Math.round((runeCooldownMs / runeCooldownMaxMs) * 100))
+                : 0;
+            const runeRole = t(`hud.runeRole.${activeRune}`);
+            return (
+              <button
+                type="button"
+                className={`action-pill rune-pill rune-pill-${activeRune} ${runeCdPct > 0 ? 'on-cooldown' : ''}`}
+                title={`${t(`hud.rune.${activeRune}`)} (${runeRole}) · [Q] / Right-Click to cast · [R] or click to cycle`}
+                onMouseDown={keepCanvasFocus}
+                onClick={() => cycleActiveRune()}
+              >
+                {runeCdPct > 0 && <span className="tech-cd-fill" style={{ height: `${runeCdPct}%` }} />}
+                <span className="keycap-sm">Q</span>
+                <span>
+                  {RUNE_GLYPHS[activeRune]} {t(`hud.rune.${activeRune}`)}
                 </span>
-              )}
-            </button>
-          )}
+                {showRuneRoleCue && <span className="rune-role-cue">{runeRole}</span>}
+                {unlockedRunes.length > 1 && (
+                  <span className="rune-cycle-pips">
+                    {unlockedRunes.map((el) => (
+                      <span
+                        key={el}
+                        className={`hud-rune-pip hud-rune-pip-${el} ${activeRune === el ? 'active' : ''}`}
+                      />
+                    ))}
+                    <span className="rune-cycle-hint">[R]</span>
+                  </span>
+                )}
+              </button>
+            );
+          })()}
           {!isSafeZone && healCount > 0 && (
             <button
               type="button"
