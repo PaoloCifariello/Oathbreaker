@@ -16,9 +16,10 @@ This document tracks active milestones, locked lightweight architecture decision
 | **Milestone 2.5** | Alderbrook Visual & HUD Craft Overhaul, unified modal suite, enterable interiors, stateful dialogues & Alderbrook Hills trailhead storytelling | Complete |
 | **Milestone 3** | Real-time *Minish Cap*-style action combat, decoupled weapon animations & tactical duels, reusable `PuzzleSystem`, self-contained `pack-region1-vault1` (`Old Mill Woods` + `Vault I: The Sunken Cistern` + two-way Watchtower shortcut twist) | Complete |
 | **Milestone 3.5** | **`pack-audio-sfx`** refinement pass (surface footsteps, per-`animStyle` swings, parry/shatter chimes, river/forge/cistern ambience) | Complete |
-| **Milestone 4 (Next)** | **Escape Alderbrook:** Minimal `pack-world-map-signposts` -> `pack-region2-saltwood-coast` (Chapter 2 harbor + sea-cave *Vault II* + Arcane mentorship); optional early Region I prototype hunt from `pack-monster-contracts` | Queued (Promoted on Request) |
-| **Milestone 5** | **Harbor Underbelly & Living World (Independent Optional Packs):** `pack-shadow-cellar-shinobi` (under-dock district in Saltwood), `FollowerSystem` (sporadic recurring companions), Region I morally grey side quests, and **`pack-maple-cottage`** (modest *Fable*-style Maple Lane Cottage purchase/furnishing) | Parked |
-| **Milestone 6+** | **Highlands, Full Contracts & Lifestyle Expansions:** `pack-region3-amberpine-ridge` (Ranger mentorship), full `pack-monster-contracts`, `feature-levelup-abilities`, `dlc-living-world-basics`, `dlc-hearts-and-flings` | Parked |
+| **Milestone 4 (Active Planning)** | **Stealth & Discipline Spine Vertical Slice:** Minimal `feature-levelup-abilities` spine (`src/systems/abilities/`, Shadow/Shinobi track only) + self-contained **`pack-shadow-cellar-shinobi`** (`Saltwood Quay — Back Alley` + `The Shadow Cellar`, stealth loop, Under-Dock Fence, masked mentor). See [docs/SHADOW_CELLAR_SPEC.md](SHADOW_CELLAR_SPEC.md) | Active Planning (Blueprint Ready) |
+| **Milestone 5 (Next)** | **Escape Alderbrook:** Minimal `pack-world-map-signposts` -> `pack-region2-saltwood-coast` (Chapter 2 harbor + sea-cave *Vault II* + Arcane mentorship); optional early Region I prototype hunt from `pack-monster-contracts` | Queued (Promoted on Request) |
+| **Milestone 6** | **Living World & Companions (Independent Optional Packs):** `FollowerSystem` (sporadic recurring companions), Region I morally grey side quests, and **`pack-maple-cottage`** (modest *Fable*-style Maple Lane Cottage purchase/furnishing) | Parked |
+| **Milestone 7+** | **Highlands, Full Contracts & Lifestyle Expansions:** `pack-region3-amberpine-ridge` (Ranger mentorship), full `pack-monster-contracts`, remaining `feature-levelup-abilities` tracks (`Arcane`, `Warrior`, `Ranger`), `dlc-living-world-basics`, `dlc-hearts-and-flings` | Parked |
 
 ---
 
@@ -62,15 +63,15 @@ Every entry below is designed as a self-contained **Personal DLC Pack** under `s
 ---
 
 ### 3. `pack-shadow-cellar-shinobi` — Saltwood Under-Dock Alleys, Shadow Cellar & Shinobi Mentorship
-- **STATUS: PLANNED / DO NOT BUILD YET** *(Parked until explicitly promoted)*
-- **Physical Home:** Anchored directly as a **hidden lantern-alley & under-dock district beneath Saltwood Coast's fishing harbor** (`region2SaltwoodCoast`), sharing harbor access via a discreet dockside grate/alley portal while staying its own self-contained pack slice.
-- **Design Intent:** Gritty lantern-lit back alleys and a hidden rogue cellar (*Tenchu 2* × *Metin 2* vibe) introducing lightweight tactile stealth without frustrating instant-fail missions.
+- **STATUS: PROMOTED TO ACTIVE PLANNING — See [docs/SHADOW_CELLAR_SPEC.md](SHADOW_CELLAR_SPEC.md)** *(Awaiting blueprint approval before coding)*
+- **Physical Home:** Anchored as a **hidden lantern-alley & under-dock district beneath Saltwood Coast's fishing harbor** (`saltwood_quay_alley` + `shadow_cellar`), with a locked west harbor arch stub ready to link cleanly into `pack-region2-saltwood-coast` once built, and `DEV: Jump Shadow Cellar` for immediate playtesting.
+- **Design Intent:** Gritty teal sea-mist back alleys and a candlelit rogue cellar (*Tenchu 2* × *Metin 2* vibe) introducing lightweight tactile stealth without frustrating instant-fail missions.
 - **Planned Features:**
-  - Shadow-pocket stealth awareness (stepped pixel light-cone / shadow cover), crouched backstab crits, smoke bombs, and lockable alley grates.
-  - **Gear Pool & Anti-Bloat Split (6 items total — max 2 at cellar broker):**
-    - *Cellar Broker (2 pieces):* `Midnight Cape`, `Fluttering Shinobi Scarf`.
-    - *Earned via Shinobi Mentor Trials & Locked Cellar Stashes (4 pieces):* `Duskwood Dirk`, `Twin Night-Steel Tanto`, `Shadowblade Mask & Cowl`, `Shadow-Strap Shinobi Wrap` (`availability: 'shadow_mentor'`).
-  - **Discipline Link:** Unlocks the **Shadow / Shinobi** track of `feature-levelup-abilities` (3–4 tangible dual-dagger & stealth moves).
+  - Dynamic shadow-pocket stealth awareness (stepped pixel light-cones & snuffable lanterns), crouched `BACKSTAB!` crits, smoke bombs, snuff/distract kunai, and lockable alley grates.
+  - **Gear Pool & Anti-Bloat Split (6 items total — max 2 gear pieces at Under-Dock Fence):**
+    - *Under-Dock Fence (2 gear pieces + coastal consumables + 2 dark coastal dyes):* `Shadowblade Mask & Cowl`, `Fluttering Shinobi Scarf`.
+    - *Earned via Exploration & Shinobi Mentor Trials (4 pieces):* `Duskwood Dirk` (first lesson/entry), `Shadow-Strap Shinobi Wrap` (hidden grate alcove chest), `Midnight Cape` (final trial drop), `Twin Night-Steel Tanto` (Shadow/Shinobi track completion).
+  - **Discipline Link:** Unlocks the **Shadow / Shinobi** track of `feature-levelup-abilities` (4 tangible stealth & dual-dagger moves).
 - **Technical Contract:**
   - Self-contained pack under `src/data/packs/shadowCellarShinobi/` hooking cleanly into Saltwood Harbor's under-dock portal with save-safe state slice and `en` + `it` `registerLocaleSlice`.
 
@@ -113,7 +114,7 @@ Every entry below is designed as a self-contained **Personal DLC Pack** under `s
 ---
 
 ### 7. `feature-levelup-abilities` — Organic Ability & Discipline Tracks (Linked to Mentors)
-- **STATUS: PLANNED / DO NOT BUILD YET** *(Parked until explicitly promoted)*
+- **STATUS: MINIMAL SPINE + SHADOW TRACK PROMOTED TO ACTIVE PLANNING — See [docs/SHADOW_CELLAR_SPEC.md](SHADOW_CELLAR_SPEC.md)** *(Arcane, Warrior/Hunter, and Ranger tracks remain parked until their mentor packs are promoted)*
 - **Locked Direction:** Compact **active stance / technique unlocks** (*Ghost of Tsushima* / *Sekiro*-inspired — **3–4 tangible moves/forms per track** wired into `abilityVfxTier` `1 -> 3`, **zero `+2% damage` spreadsheet filler**), strictly classless and freely swappable regardless of starter appearance.
 - **Linked Discipline Mentor Tracks:**
   - **Arcane / Runesmith Track** *(via `pack-region2-saltwood-coast`)*: Expanded `Fire` / `Frost` / `Shadow` Rune forms + `Ashwood Focus Staff` mastery.
