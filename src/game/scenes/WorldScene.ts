@@ -5,7 +5,7 @@ import { bakeAutotiledGround, ensureBuildingTexture, TILE_SIZE } from '@/game/ar
 import { gameEvents } from '@/game/events';
 import { ActionCombatSystem } from '@/game/systems/ActionCombatSystem';
 import { AmbianceSystem } from '@/game/systems/AmbianceSystem';
-import { audioSystem } from '@/game/systems/AudioSystem';
+import { audioSystem, type AmbientSceneProfile } from '@/game/systems/AudioSystem';
 import { LightingSystem } from '@/game/systems/LightingSystem';
 import { NpcSystem } from '@/game/systems/NpcSystem';
 import { PuzzleSystem } from '@/game/systems/PuzzleSystem';
@@ -110,16 +110,27 @@ export class WorldScene extends Phaser.Scene {
     this.combatSystem = new ActionCombatSystem(this, {
       onRuneProjectileStep: (element, x, y) =>
         this.puzzleSystem.handleRuneProjectileStep(element, x, y),
-      onAudioEvent: (kind, element) => {
-        if (kind === 'slash') audioSystem.playSlash();
-        else if (kind === 'shoot') audioSystem.playShoot();
-        else if (kind === 'dodge') audioSystem.playDodge();
-        else if (kind === 'hit') audioSystem.playHit(false);
-        else if (kind === 'crit') audioSystem.playHit(true);
-        else if (kind === 'playerHurt') audioSystem.playPlayerHurt();
-        else if (kind === 'rune' && element) audioSystem.playRune(element);
+      onAudioEvent: (kind, opts) => {
+        audioSystem.playCombatEvent(kind, opts);
       },
     });
+
+    // Crossfade procedural ambient bed matched to the current map & Vault water state
+    const ambientProfile: AmbientSceneProfile =
+      map.id === 'vault1_cistern'
+        ? 'vault_cistern'
+        : map.id === 'alderbrook_tower_int'
+          ? 'interior_draft'
+          : map.isInterior
+            ? 'interior_hearth'
+            : map.id === 'alderbrook'
+              ? 'village_outdoors'
+              : 'woods_outdoors';
+    const vaultState = store.getPackState<{ waterLevel?: 'high' | 'low' }>(
+      'pack-region1-vault1',
+      { waterLevel: 'high' },
+    );
+    audioSystem.setAmbientScene(ambientProfile, vaultState.waterLevel ?? 'high');
 
     // 1. Render organic multi-variant ground tiles & water colliders
     this.renderGround(map, staticColliders);
@@ -825,12 +836,45 @@ export class WorldScene extends Phaser.Scene {
       }
       this.player.play(`${this.playerSheetKey}_walk_${this.facing}`, true);
 
-      // Tactile footstep dust / tall-grass rustle + surface-aware foley
+      // Tactile footstep dust / tall-grass rustle + surface-aware foley (+ water-edge ripple!)
       const tx = Math.floor(this.player.x / TILE_SIZE);
       const ty = Math.floor(this.player.y / TILE_SIZE);
       const tileType: GroundTileType = this.mapDef.ground[ty]?.[tx] ?? 'grass';
       this.ambiance.spawnStepFeedback(this.player.x, this.player.y, tileType, delta);
-      audioSystem.playStep(tileType);
+      audioSystem.playStep(tileType, this.mapDef.id === 'vault1_cistern');
+
+      // Subtle shoreline water ripple when stepping right along a brook/canal bank
+      const touchesWater =
+        this.mapDef.ground[ty - 1]?.[tx] === 'water' ||
+        this.mapDef.ground[ty + 1]?.[tx] === 'water' ||
+        this.mapDef.ground[ty]?.[tx - 1] === 'water' ||
+        this.mapDef.ground[ty]?.[tx + 1] === 'water';
+      if (touchesWater && tileType !== 'bridge') {
+        audioSystem.playWaterEdge();
+      }
+
+      // Gently modulate Alderbrook brook & blacksmith forge ambient proximity
+      if (this.mapDef.id === 'alderbrook') {
+        const brookDist = Math.abs(this.player.x - 26 * TILE_SIZE);
+        const fountainDist = Phaser.Math.Distance.Between(
+          this.player.x,
+          this.player.y,
+          16 * TILE_SIZE + 8,
+          13 * TILE_SIZE + 8,
+        );
+        const waterProx = Math.max(
+          Math.max(0, 1 - brookDist / 170),
+          Math.max(0, 1 - fountainDist / 120) * 0.7,
+        );
+        const forgeDist = Phaser.Math.Distance.Between(
+          this.player.x,
+          this.player.y,
+          11 * TILE_SIZE + 8,
+          16 * TILE_SIZE + 8,
+        );
+        const forgeProx = Math.max(0, 1 - forgeDist / 140);
+        audioSystem.updateOutdoorProximity(waterProx, forgeProx);
+      }
     } else {
       this.player.setVelocity(0, 0);
       this.player.play(`${this.playerSheetKey}_idle_${this.facing}`, true);

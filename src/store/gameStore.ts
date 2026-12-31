@@ -7,6 +7,7 @@ import {
 } from '@/data/palettes';
 import { ITEM_REGISTRY, PACK_REGISTRY, QUEST_REGISTRY } from '@/data/registries';
 import { gameEvents } from '@/game/events';
+import { audioSystem, type AudioSettings } from '@/game/systems/AudioSystem';
 import { getSavedLocale, persistLocale, translate, type LocaleCode } from '@/i18n';
 import {
   buildLiveBlackboard,
@@ -135,6 +136,7 @@ export interface GameState {
   bossHud: BossHudState | null;
   toasts: ToastMessage[];
   audioMuted: boolean;
+  audioSettings: AudioSettings;
 
   // Identity & World Actions
   setLocale: (locale: LocaleCode) => void;
@@ -146,7 +148,8 @@ export interface GameState {
   beginAdventure: () => void;
   travelToMap: (mapId: string, spawnId: string) => void;
   cycleTimeOfDay: () => void;
-  toggleAudioMute: () => void;
+  toggleAudioMute: (showToast?: boolean) => void;
+  setAudioSettings: (patch: Partial<AudioSettings>) => void;
   setNearbyPrompt: (prompt: NearbyPrompt | null) => void;
   setBossHud: (boss: BossHudState | null) => void;
   showExamine: (title: string, text: string, flagToSet?: string) => void;
@@ -437,7 +440,8 @@ export const useGameStore = create<GameState>((set, get) => {
     nearbyPrompt: null,
     bossHud: null,
     toasts: [],
-    audioMuted: false,
+    audioMuted: audioSystem.getSettings().muted,
+    audioSettings: audioSystem.getSettings(),
 
     setLocale: (locale) => {
       persistLocale(locale);
@@ -559,7 +563,18 @@ export const useGameStore = create<GameState>((set, get) => {
       gameEvents.emit('world:timeChanged', next);
     },
 
-    toggleAudioMute: () => set((s) => ({ audioMuted: !s.audioMuted })),
+    toggleAudioMute: (showToast = false) => {
+      const next = audioSystem.applySettings({ muted: !get().audioSettings.muted });
+      set({ audioMuted: next.muted, audioSettings: next });
+      if (showToast) {
+        get().pushToast(tr(next.muted ? 'audio.toastMuted' : 'audio.toastUnmuted'), 'gold');
+      }
+    },
+
+    setAudioSettings: (patch) => {
+      const next = audioSystem.applySettings(patch);
+      set({ audioMuted: next.muted, audioSettings: next });
+    },
 
     setNearbyPrompt: (nearbyPrompt) => set({ nearbyPrompt }),
     setBossHud: (bossHud) => set({ bossHud }),
@@ -880,6 +895,7 @@ export const useGameStore = create<GameState>((set, get) => {
       }
       set({ gold: s.gold - def.value });
       const instId = get().addItem(itemId, 1);
+      audioSystem.playCoin();
       get().pushToast(tr('toast.purchased', { name: def.name }), 'gold');
       if (
         (def.slot === 'headgear' || def.slot === 'cloak') &&
@@ -917,6 +933,7 @@ export const useGameStore = create<GameState>((set, get) => {
         cloakDyeIndex: nextCloak,
         appearance: nextApp,
       });
+      audioSystem.playCoin();
       get().pushToast(tr(target === 'tunic' ? 'toast.dyedTunic' : 'toast.dyedCloak'), 'gold');
       return true;
     },
@@ -954,6 +971,7 @@ export const useGameStore = create<GameState>((set, get) => {
         inventory: updatedInv,
         appearance: nextApp,
       });
+      audioSystem.playAnvil();
       get().pushToast(tr('toast.reforged', { name: def.name, level: nextLevel }), 'gold');
       return true;
     },
@@ -991,6 +1009,7 @@ export const useGameStore = create<GameState>((set, get) => {
         inventory: updatedInv,
         appearance: nextApp,
       });
+      audioSystem.playAnvil();
       get().pushToast(tr('toast.boundRune', { name: runeDef.name }), 'clue');
       return true;
     },
@@ -1135,13 +1154,17 @@ export const useGameStore = create<GameState>((set, get) => {
         addItem: (itemId, qty) => {
           get().addItem(itemId, qty);
           const item = ITEM_REGISTRY[itemId];
-          if (item) get().pushToast(tr('toast.itemReceived', { name: item.name }), 'gold');
+          if (item) {
+            audioSystem.playLootChime();
+            get().pushToast(tr('toast.itemReceived', { name: item.name }), 'gold');
+          }
         },
         removeItem: (itemId, qty) => {
           get().removeItemQty(itemId, qty);
         },
         adjustGold: (delta) => {
           set((s) => ({ gold: Math.max(0, s.gold + delta) }));
+          if (delta !== 0) audioSystem.playCoin();
           get().pushToast(
             delta >= 0
               ? tr('toast.goldGain', { amount: delta })
@@ -1164,6 +1187,7 @@ export const useGameStore = create<GameState>((set, get) => {
               },
             ],
           }));
+          audioSystem.playClueChord();
           get().pushToast(tr('toast.clueRecorded', { title }), 'clue');
         },
         startQuest: (questId, stageId) => {
@@ -1181,6 +1205,7 @@ export const useGameStore = create<GameState>((set, get) => {
             },
           }));
           const title = tr(`quest.${questId}.title`, undefined, def.title);
+          audioSystem.playQuestChord(false);
           get().pushToast(tr('toast.newQuest', { title }), 'gold');
         },
         advanceQuest: (questId, stageId) => {
@@ -1201,6 +1226,7 @@ export const useGameStore = create<GameState>((set, get) => {
           }));
           if (def) {
             const title = tr(`quest.${questId}.title`, undefined, def.title);
+            audioSystem.playQuestChord(false);
             get().pushToast(tr('toast.questUpdated', { title }), 'gold');
           }
         },
@@ -1222,6 +1248,7 @@ export const useGameStore = create<GameState>((set, get) => {
           }));
           if (def) {
             const title = tr(`quest.${questId}.title`, undefined, def.title);
+            audioSystem.playQuestChord(true);
             get().pushToast(tr('toast.questCompleted', { title }), 'gold');
           }
         },

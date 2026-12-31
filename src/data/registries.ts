@@ -1,3 +1,4 @@
+import '@/game/systems/audioLocales';
 import { registerAssetPack } from '@/systems/assets';
 import type {
   EnemyDefinition,

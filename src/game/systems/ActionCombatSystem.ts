@@ -4,6 +4,7 @@ import { ensureCharacterSheet } from '@/game/art/characterCompositor';
 import { TILE_SIZE } from '@/game/art/tilesetBuilder';
 import { ensureSmearArcTexture, PlayerWeaponRig } from '@/game/art/weaponRenderer';
 import { gameEvents } from '@/game/events';
+import type { CombatAudioKind } from '@/game/systems/AudioSystem';
 import { translate } from '@/i18n';
 import { useGameStore } from '@/store/gameStore';
 import type {
@@ -99,8 +100,12 @@ export interface ActionCombatCallbacks {
     y: number,
   ) => boolean;
   onAudioEvent?: (
-    kind: 'slash' | 'shoot' | 'dodge' | 'hit' | 'crit' | 'playerHurt' | 'rune',
-    element?: Exclude<RuneElement, 'none'>,
+    kind: CombatAudioKind,
+    opts?: {
+      element?: Exclude<RuneElement, 'none'>;
+      animStyle?: WeaponAnimStyle;
+      comboVariant?: 0 | 1 | 2;
+    },
   ) => void;
 }
 
@@ -349,7 +354,7 @@ export class ActionCombatSystem {
       this.riposteReadyMs = 2400;
       this.rollCooldownMs = 260; // snappy stamina/cooldown reward
       this.hitStopMs = 65; // crisp slow-hit dramatic beat!
-      this.callbacks.onAudioEvent?.('crit');
+      this.callbacks.onAudioEvent?.('perfect_dodge');
       this.spawnDustBurst(this.player.x, this.player.y - 6, 0xffe478, 9);
       this.spawnFloatingText(
         this.player.x,
@@ -451,6 +456,9 @@ export class ActionCombatSystem {
     };
 
     this.weaponRig?.setSwingPhase('windup', windupMs, style, dir, comboVariant);
+    if (style === 'bow') {
+      this.callbacks.onAudioEvent?.('windup_bow');
+    }
     return true;
   }
 
@@ -514,7 +522,10 @@ export class ActionCombatSystem {
 
     // Ranged Bow / Staff release
     if (atk.animStyle === 'bow' || atk.animStyle === 'staff') {
-      this.callbacks.onAudioEvent?.('shoot');
+      this.callbacks.onAudioEvent?.('shoot', {
+        animStyle: atk.animStyle,
+        comboVariant: atk.comboVariant,
+      });
       const isStaff = atk.animStyle === 'staff';
       const tex = isStaff ? 'fx_projectile_arcane' : 'fx_projectile_arrow';
       const spreadAngles = tier === 3 ? [-0.22, 0, 0.22] : tier === 2 ? [-0.1, 0.1] : [0];
@@ -546,7 +557,10 @@ export class ActionCombatSystem {
     }
 
     // Melee hit detection (longsword / daggers_dual / greatsword)
-    this.callbacks.onAudioEvent?.('slash');
+    this.callbacks.onAudioEvent?.('slash', {
+      animStyle: atk.animStyle,
+      comboVariant: atk.comboVariant,
+    });
     const isHeavy =
       atk.isRiposte ||
       atk.animStyle === 'greatsword' ||
@@ -616,7 +630,7 @@ export class ActionCombatSystem {
     this.setFacing?.(dir);
 
     const stats = st.getCombatStats();
-    this.callbacks.onAudioEvent?.('rune', element);
+    this.callbacks.onAudioEvent?.('rune', { element });
 
     gameEvents.emit('action:runeCast', {
       element,
@@ -964,7 +978,7 @@ export class ActionCombatSystem {
         enemy.telegraphZone.setVisible(false);
         this.hitStopMs = 55;
         this.scene.cameras.main.shake(110, 0.005);
-        this.callbacks.onAudioEvent?.('crit');
+        this.callbacks.onAudioEvent?.('posture_break');
         this.spawnDustBurst(enemy.sprite.x, enemy.sprite.y - 12, 0xffe478, 10);
         this.spawnFloatingText(
           enemy.sprite.x,
@@ -979,7 +993,7 @@ export class ActionCombatSystem {
         enemy.knockVx = knockDx * 35;
         enemy.knockVy = knockDy * 35;
         enemy.knockTimer = 70;
-        this.callbacks.onAudioEvent?.('hit');
+        this.callbacks.onAudioEvent?.('guard');
         this.spawnDustBurst(enemy.sprite.x, enemy.sprite.y - 12, 0xe3efff, 5);
         this.spawnFloatingText(
           enemy.sprite.x,
@@ -999,6 +1013,7 @@ export class ActionCombatSystem {
       enemy.sprite.clearTint();
       this.hitStopMs = 60;
       this.scene.cameras.main.shake(120, 0.006);
+      this.callbacks.onAudioEvent?.('shatter');
       this.spawnPixelRingBurst(enemy.sprite.x, enemy.sprite.y - 10, 34, 0x8ce6ff, 0xffffff, 12);
       this.spawnFloatingText(
         enemy.sprite.x,
@@ -1034,6 +1049,7 @@ export class ActionCombatSystem {
         enemy.stateTimer = 2100;
         enemy.telegraphIcon.setVisible(false);
         enemy.telegraphZone.setVisible(false);
+        this.callbacks.onAudioEvent?.('posture_break');
         this.spawnFloatingText(
           enemy.sprite.x,
           enemy.sprite.y - 38,
@@ -1553,6 +1569,7 @@ export class ActionCombatSystem {
           }
           e.telegraphIcon.setVisible(true);
           e.sprite.setTint(0xff9e8a);
+          this.callbacks.onAudioEvent?.('enemy_telegraph');
           // Slight pull-back windup step opposite lunge direction!
           e.sprite.setVelocity(-e.lungeDx * 22, -e.lungeDy * 22);
           this.drawEnemyTelegraphZone(e);
