@@ -3,22 +3,6 @@ import path from 'node:path';
 
 type FileCategory = 'declarative_data' | 'logic_ui';
 
-interface Budget {
-  warn: number;
-  fail: number;
-  label: string;
-}
-
-interface BaselineEntry {
-  maxLines: number;
-  plannedSeam: string;
-}
-
-interface BaselineFile {
-  description?: string;
-  files: Record<string, BaselineEntry>;
-}
-
 interface LongFunctionWarning {
   file: string;
   name: string;
@@ -26,17 +10,20 @@ interface LongFunctionWarning {
   length: number;
 }
 
-const BUDGETS: Record<FileCategory, Budget> = {
-  logic_ui: { warn: 400, fail: 600, label: 'logic/UI' },
-  declarative_data: { warn: 700, fail: 1000, label: 'declarative data' },
-};
-
-const LONG_FUNCTION_WARN_LINES = 120;
-const RATCHET_REMINDER_DELTA = 30;
+const LARGE_FILE_ADVISORY_LINES = 900;
+const LONG_FUNCTION_ADVISORY_LINES = 120;
 const SCAN_ROOTS = ['src', 'scripts'];
+const CORE_LAYER_PREFIXES = [
+  'src/game/',
+  'src/systems/',
+  'src/ui/',
+  'src/components/',
+  'src/store/',
+  'src/i18n/',
+  'src/types/',
+];
 
 const rootDir = process.cwd();
-const baselinePath = path.join(rootDir, 'scripts', 'codeHealthBaseline.json');
 
 function toPosix(relPath: string): string {
   return relPath.split(path.sep).join('/');
@@ -82,10 +69,82 @@ function countLines(content: string): number {
   return content.replace(/\r\n/g, '\n').replace(/\n$/, '').split('\n').length;
 }
 
-/**
- * Strips comments and string/template contents while preserving line count,
- * so brace-depth scanning for long functions is resilient without heavy AST deps.
- */
+function getPackIdFromPath(relPosix: string): string | null {
+  const match = relPosix.match(/^src\/data\/packs\/([^/]+)\//);
+  return match ? match[1]! : null;
+}
+
+function isCoreLayerFile(relPosix: string): boolean {
+  return CORE_LAYER_PREFIXES.some((prefix) => relPosix.startsWith(prefix));
+}
+
+function stripCommentsPreserveStrings(src: string): string {
+  let out = '';
+  let i = 0;
+  const n = src.length;
+  let state: 'code' | 'line_comment' | 'block_comment' | 'single' | 'double' | 'template' = 'code';
+
+  while (i < n) {
+    const ch = src[i]!;
+    const next = src[i + 1] ?? '';
+
+    if (state === 'code') {
+      if (ch === '/' && next === '/') {
+        state = 'line_comment';
+        out += '  ';
+        i += 2;
+        continue;
+      }
+      if (ch === '/' && next === '*') {
+        state = 'block_comment';
+        out += '  ';
+        i += 2;
+        continue;
+      }
+      if (ch === '\'') state = 'single';
+      else if (ch === '"') state = 'double';
+      else if (ch === '`') state = 'template';
+      out += ch;
+      i++;
+      continue;
+    }
+
+    if (state === 'line_comment') {
+      if (ch === '\n') {
+        state = 'code';
+        out += '\n';
+      } else {
+        out += ' ';
+      }
+      i++;
+      continue;
+    }
+
+    if (state === 'block_comment') {
+      if (ch === '*' && next === '/') {
+        state = 'code';
+        out += '  ';
+        i += 2;
+        continue;
+      }
+      out += ch === '\n' ? '\n' : ' ';
+      i++;
+      continue;
+    }
+
+    if (ch === '\\') {
+      out += ch + next;
+      i += 2;
+      continue;
+    }
+    const closing = state === 'single' ? '\'' : state === 'double' ? '"' : '`';
+    if (ch === closing) state = 'code';
+    out += ch;
+    i++;
+  }
+  return out;
+}
+
 function stripCommentsAndStrings(src: string): string {
   let out = '';
   let i = 0;
@@ -109,20 +168,8 @@ function stripCommentsAndStrings(src: string): string {
         i += 2;
         continue;
       }
-      if (ch === '\'') {
-        state = 'single';
-        out += ' ';
-        i++;
-        continue;
-      }
-      if (ch === '"') {
-        state = 'double';
-        out += ' ';
-        i++;
-        continue;
-      }
-      if (ch === '`') {
-        state = 'template';
+      if (ch === '\'' || ch === '"' || ch === '`') {
+        state = ch === '\'' ? 'single' : ch === '"' ? 'double' : 'template';
         out += ' ';
         i++;
         continue;
@@ -155,7 +202,6 @@ function stripCommentsAndStrings(src: string): string {
       continue;
     }
 
-    // String or template literal
     if (ch === '\\') {
       out += next === '\n' ? ' \n' : '  ';
       i += 2;
@@ -172,6 +218,92 @@ function stripCommentsAndStrings(src: string): string {
     i++;
   }
   return out;
+}
+
+function extractImportSpecifiers(rawContent: string): string[] {
+  const noComments = stripCommentsPreserveStrings(rawContent);
+  const specifiers: string[] = [];
+  const patterns = [
+    /(?:^|[\n;])\s*(?:import|export)\s+(?:type\s+)?(?:[\s\S]*?\s+from\s+)?['"]([^'"]+)['"]/g,
+    /\bimport\s*\(\s*['"]([^'"]+)['"]\s*\)/g,
+  ];
+  for (const re of patterns) {
+    let m: RegExpExecArray | null;
+    while ((m = re.exec(noComments)) !== null) {
+      if (m[1]) specifiers.push(m[1]);
+    }
+  }
+  return specifiers;
+}
+
+function resolveImportToRelPosix(
+  fromRelPosix: string,
+  specifier: string,
+  knownFiles: ReadonlySet<string>,
+): string | null {
+  let candidateBase: string;
+  if (specifier.startsWith('@/')) {
+    candidateBase = `src/${specifier.slice(2)}`;
+  } else if (specifier.startsWith('./') || specifier.startsWith('../')) {
+    candidateBase = path.posix.normalize(path.posix.join(path.posix.dirname(fromRelPosix), specifier));
+  } else {
+    return null; // external package
+  }
+
+  const candidates = [
+    candidateBase,
+    `${candidateBase}.ts`,
+    `${candidateBase}.tsx`,
+    `${candidateBase}/index.ts`,
+    `${candidateBase}/index.tsx`,
+  ];
+  for (const c of candidates) {
+    if (knownFiles.has(c)) return c;
+  }
+  return candidateBase;
+}
+
+function findCyclesInSubset(
+  graph: Map<string, string[]>,
+  predicate: (file: string) => boolean,
+): string[][] {
+  const state = new Map<string, 'visiting' | 'done'>();
+  const stack: string[] = [];
+  const seenCycleKeys = new Set<string>();
+  const cycles: string[][] = [];
+
+  const dfs = (node: string) => {
+    state.set(node, 'visiting');
+    stack.push(node);
+
+    for (const next of graph.get(node) ?? []) {
+      if (!predicate(next)) continue;
+      const nextState = state.get(next);
+      if (nextState === 'visiting') {
+        const idx = stack.indexOf(next);
+        if (idx >= 0) {
+          const cycle = [...stack.slice(idx), next];
+          const canonical = [...cycle.slice(0, -1)].sort().join('|');
+          if (!seenCycleKeys.has(canonical)) {
+            seenCycleKeys.add(canonical);
+            cycles.push(cycle);
+          }
+        }
+      } else if (!nextState) {
+        dfs(next);
+      }
+    }
+
+    stack.pop();
+    state.set(node, 'done');
+  };
+
+  for (const node of [...graph.keys()].sort()) {
+    if (predicate(node) && !state.has(node)) {
+      dfs(node);
+    }
+  }
+  return cycles;
 }
 
 const IGNORED_METHOD_NAMES = new Set([
@@ -193,17 +325,18 @@ function detectFunctionHeader(line: string, depth: number, inClass: boolean): st
   const trimmed = line.trim();
   if (!trimmed) return null;
 
-  // Top-level or nested `function foo(`
-  const fnDecl = trimmed.match(/^(?:export\s+)?(?:default\s+)?(?:async\s+)?function\s+([A-Za-z_$][\w$]*)\s*(?:<[^>]*>)?\s*\(/);
+  const fnDecl = trimmed.match(
+    /^(?:export\s+)?(?:default\s+)?(?:async\s+)?function\s+([A-Za-z_$][\w$]*)\s*(?:<[^>]*>)?\s*\(/,
+  );
   if (fnDecl) return fnDecl[1]!;
 
-  // Top-level arrow function: `export const foo = (...) => {`
   if (depth === 0) {
-    const arrowDecl = trimmed.match(/^(?:export\s+)?const\s+([A-Za-z_$][\w$]*)\s*(?::[^=]+)?=\s*(?:async\s+)?(?:\([^)]*\)|[A-Za-z_$][\w$]*)\s*(?::[^=]+)?=>\s*\{/);
+    const arrowDecl = trimmed.match(
+      /^(?:export\s+)?const\s+([A-Za-z_$][\w$]*)\s*(?::[^=]+)?=\s*(?:async\s+)?(?:\([^)]*\)|[A-Za-z_$][\w$]*)\s*(?::[^=]+)?=>\s*\{/,
+    );
     if (arrowDecl) return arrowDecl[1]!;
   }
 
-  // Class method at depth 1 inside a class body
   if (inClass && depth === 1) {
     const methodMatch = trimmed.match(
       /^(?:(?:public|private|protected|static|readonly|override|async|get|set)\s+)*([A-Za-z_$][\w$]*)\s*(?:<[^>]*>)?\s*\(/,
@@ -253,7 +386,7 @@ function findLongFunctions(relPosix: string, rawContent: string): LongFunctionWa
       } else if (ch === '}') {
         if (activeFn && depth === activeFn.bodyDepth) {
           const span = lineNum - activeFn.startLine + 1;
-          if (span > LONG_FUNCTION_WARN_LINES) {
+          if (span > LONG_FUNCTION_ADVISORY_LINES) {
             warnings.push({
               file: relPosix,
               name: activeFn.name,
@@ -268,12 +401,10 @@ function findLongFunctions(relPosix: string, rawContent: string): LongFunctionWa
           classDepth = null;
         }
       } else if (ch === ';' && pendingFn && depth === pendingFn.baseDepth) {
-        // Signature-only line (interface/overload/call without body)
         pendingFn = null;
       }
     }
 
-    // Drop pending header if it didn't open a block within 12 lines (multi-line params max)
     if (pendingFn && lineNum - pendingFn.startLine > 12) {
       pendingFn = null;
     }
@@ -282,106 +413,105 @@ function findLongFunctions(relPosix: string, rawContent: string): LongFunctionWa
   return warnings;
 }
 
-function loadBaseline(): BaselineFile {
-  if (!fs.existsSync(baselinePath)) {
-    return { files: {} };
-  }
-  return JSON.parse(fs.readFileSync(baselinePath, 'utf8')) as BaselineFile;
-}
-
 function main(): void {
-  const baseline = loadBaseline();
   const absFiles = SCAN_ROOTS.flatMap((dir) => collectTsFiles(path.join(rootDir, dir))).sort();
+  const relFiles = absFiles.map((abs) => toPosix(path.relative(rootDir, abs)));
+  const knownFiles = new Set(relFiles);
 
-  const errors: string[] = [];
-  const sizeWarnings: string[] = [];
-  const ratchetReminders: string[] = [];
-  const longFnWarnings: LongFunctionWarning[] = [];
-  const seenFiles = new Set<string>();
+  const boundaryErrors: string[] = [];
+  const cycleErrors: string[] = [];
+  const largeFileAdvisories: Array<{ file: string; lines: number }> = [];
+  const longFnAdvisories: LongFunctionWarning[] = [];
+  const importGraph = new Map<string, string[]>();
 
-  for (const absPath of absFiles) {
-    const relPosix = toPosix(path.relative(rootDir, absPath));
-    seenFiles.add(relPosix);
-
+  for (let i = 0; i < absFiles.length; i++) {
+    const absPath = absFiles[i]!;
+    const relPosix = relFiles[i]!;
     const content = fs.readFileSync(absPath, 'utf8');
-    const lines = countLines(content);
     const category = classifyFile(relPosix);
-    const budget = BUDGETS[category];
-    const baseEntry = baseline.files[relPosix];
 
-    if (baseEntry) {
-      if (lines > baseEntry.maxLines) {
-        errors.push(
-          `[BASELINE_EXCEEDED] ${relPosix}: ${lines} lines > baseline maxLines ${baseEntry.maxLines} (+${lines - baseEntry.maxLines}). Extract a focused module instead of growing this monolith (seam: ${baseEntry.plannedSeam})`,
+    // 1. Static import graph & pack boundary enforcement (hard failure)
+    const specifiers = extractImportSpecifiers(content);
+    const resolvedTargets: string[] = [];
+    const sourcePack = getPackIdFromPath(relPosix);
+    const sourceIsCore = isCoreLayerFile(relPosix);
+
+    for (const spec of specifiers) {
+      const target = resolveImportToRelPosix(relPosix, spec, knownFiles);
+      if (!target) continue;
+      resolvedTargets.push(target);
+
+      const targetPack = getPackIdFromPath(target);
+      if (!targetPack) continue;
+
+      if (sourcePack && sourcePack !== targetPack) {
+        boundaryErrors.push(
+          `[PACK_BOUNDARY] ${relPosix} imports from sibling pack "${targetPack}" (${spec}). Cross-pack links must use central registries or declarative IDs.`,
         );
-      } else if (lines <= budget.fail) {
-        ratchetReminders.push(
-          `[RATCHET_CLEAR] ${relPosix} is now ${lines} lines (<= ${budget.fail}). Remove it from scripts/codeHealthBaseline.json!`,
-        );
-      } else if (baseEntry.maxLines - lines >= RATCHET_REMINDER_DELTA) {
-        ratchetReminders.push(
-          `[RATCHET_LOWER] ${relPosix} shrank to ${lines} lines (baseline ${baseEntry.maxLines}, -${baseEntry.maxLines - lines}). Lower maxLines in scripts/codeHealthBaseline.json in this commit!`,
+      } else if (sourceIsCore) {
+        boundaryErrors.push(
+          `[PACK_BOUNDARY] Core/UI module ${relPosix} directly imports pack "${targetPack}" (${spec}). Register packs only through src/data/registries.ts.`,
         );
       }
-    } else if (lines > budget.fail) {
-      errors.push(
-        `[OVER_BUDGET] ${relPosix}: ${lines} lines > ${budget.fail} (${budget.label}). Split into cohesive 150-400 line modules.`,
-      );
-    } else if (lines >= budget.warn) {
-      sizeWarnings.push(
-        `[NEAR_BUDGET] ${relPosix}: ${lines} lines (warn >= ${budget.warn}, fail > ${budget.fail}, ${budget.label})`,
-      );
     }
+    importGraph.set(relPosix, resolvedTargets);
 
+    // 2. Non-blocking advisory size & long-function heads-up (logic/UI files only)
     if (category === 'logic_ui') {
-      longFnWarnings.push(...findLongFunctions(relPosix, content));
+      const lines = countLines(content);
+      if (lines > LARGE_FILE_ADVISORY_LINES) {
+        largeFileAdvisories.push({ file: relPosix, lines });
+      }
+      longFnAdvisories.push(...findLongFunctions(relPosix, content));
     }
   }
 
-  for (const baseFile of Object.keys(baseline.files)) {
-    if (!seenFiles.has(baseFile)) {
-      ratchetReminders.push(
-        `[RATCHET_STALE] ${baseFile} no longer exists. Remove it from scripts/codeHealthBaseline.json.`,
-      );
+  // 3. Circular dependency check inside src/systems/ and src/store/
+  const cycles = findCyclesInSubset(
+    importGraph,
+    (f) => f.startsWith('src/systems/') || f.startsWith('src/store/'),
+  );
+  for (const cycle of cycles) {
+    cycleErrors.push(`[CIRCULAR_DEP] ${cycle.join(' -> ')}`);
+  }
+
+  largeFileAdvisories.sort((a, b) => b.lines - a.lines || a.file.localeCompare(b.file));
+  longFnAdvisories.sort((a, b) => b.length - a.length || a.file.localeCompare(b.file));
+
+  const totalErrors = boundaryErrors.length + cycleErrors.length;
+
+  console.log('============================================================');
+  console.log('Oath & Vault — Architectural & Code Health Check');
+  console.log('============================================================');
+  console.log(`Files scanned:         ${absFiles.length}`);
+  console.log(`Pack boundary errors:  ${boundaryErrors.length} (blocking)`);
+  console.log(`Circular dep errors:   ${cycleErrors.length} (blocking in src/systems/ & src/store/)`);
+  console.log(`Large file advisories: ${largeFileAdvisories.length} (> ${LARGE_FILE_ADVISORY_LINES} lines, non-blocking)`);
+  console.log(`Long fn advisories:    ${longFnAdvisories.length} (> ${LONG_FUNCTION_ADVISORY_LINES} lines, non-blocking)`);
+
+  if (largeFileAdvisories.length > 0) {
+    console.log(`\nLarge File Advisories (> ${LARGE_FILE_ADVISORY_LINES} lines, non-blocking — split only on distinct responsibilities):`);
+    for (const item of largeFileAdvisories) {
+      console.log(`  - ${item.file} (${item.lines} lines)`);
     }
   }
 
-  longFnWarnings.sort((a, b) => b.length - a.length || a.file.localeCompare(b.file));
-
-  console.log('============================================================');
-  console.log('Oath & Vault — Code Health & Ratchet Check');
-  console.log('============================================================');
-  console.log(`Files scanned:     ${absFiles.length}`);
-  console.log(`Baseline ratchet:  ${Object.keys(baseline.files).length} legacy monoliths frozen`);
-  console.log(`Size warnings:     ${sizeWarnings.length}`);
-  console.log(`Long fn warnings:  ${longFnWarnings.length} (> ${LONG_FUNCTION_WARN_LINES} lines, non-blocking)`);
-  console.log(`Ratchet reminders: ${ratchetReminders.length}`);
-  console.log(`Errors:            ${errors.length}`);
-
-  if (sizeWarnings.length > 0) {
-    console.log('\nFile Size Warnings (non-blocking):');
-    for (const w of sizeWarnings) console.log(`  - ${w}`);
-  }
-
-  if (longFnWarnings.length > 0) {
-    console.log(`\nLong Function Warnings (> ${LONG_FUNCTION_WARN_LINES} lines, non-blocking):`);
-    for (const fn of longFnWarnings) {
+  if (longFnAdvisories.length > 0) {
+    console.log(`\nLong Function Advisories (> ${LONG_FUNCTION_ADVISORY_LINES} lines, non-blocking):`);
+    for (const fn of longFnAdvisories) {
       console.log(`  - ${fn.file}:${fn.startLine} ${fn.name}() (${fn.length} lines)`);
     }
   }
 
-  if (ratchetReminders.length > 0) {
-    console.log('\nRatchet Reminders:');
-    for (const r of ratchetReminders) console.log(`  - ${r}`);
-  }
-
-  if (errors.length > 0) {
-    console.error('\nCode Health Failures:');
-    for (const e of errors) console.error(`  ✗ ${e}`);
+  if (totalErrors > 0) {
+    console.error('\nArchitectural Health Failures:');
+    for (const e of [...boundaryErrors, ...cycleErrors]) {
+      console.error(`  ✗ ${e}`);
+    }
     process.exit(1);
   }
 
-  console.log('\n✓ Code health ratchet passed with 0 errors.');
+  console.log('\n✓ Pack boundaries and core dependency graph passed with 0 errors.');
 }
 
 main();

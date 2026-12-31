@@ -26,7 +26,7 @@ npm run typecheck          # Strict TypeScript check (must pass with 0 errors)
 npm run validate:narrative # Validate Fact Blackboard rules, references & EN/IT parity
 npm run assets:export      # Bake deterministic PNG sheets & sorted JSON manifests offline
 npm run validate:assets    # Validate pack PNGs, bounds, anchors, palette keys & registry links
-npm run check:health       # Check TS file-size budgets, ratchet baseline & long-function warnings
+npm run check:health       # Check pack isolation, core cycles & non-blocking size advisories
 npm run build              # Typecheck + production bundle
 ```
 
@@ -82,8 +82,7 @@ npm run build              # Typecheck + production bundle
 
 ## 5. Code Health & Modularity Guardrails
 
-- **Run `npm run check:health` before finishing any task** (alongside `typecheck`, `validate:assets`, `validate:narrative`, and `build`). Logic/UI/store/script files warn at `>= 400` lines and fail `> 600`; declarative data files (`locales`, `maps`, `items`, `dialogueRules`, `palettes`) warn at `>= 700` and fail `> 1000`. Legacy monoliths are frozen in `scripts/codeHealthBaseline.json`—never raise `maxLines`, and lower `maxLines` in the same commit whenever a file shrinks by `>= 30` lines.
-- **Stop & Extract rule:** Never append new subsystems or feature logic onto a baseline monolith (`WorldScene.ts`, `ActionCombatSystem.ts`, `gameStore.ts`, `tilesetBuilder.ts`, `propBuilder.ts`, `AudioSystem.ts`, etc.). Extract a focused module (e.g., `src/game/combat/arcaneTechniques.ts`, `src/game/scene/stealthOverlay.ts`, `src/store/slices/...`) and wire only a thin call from the orchestrator.
-- **Cohesive modules, not micro-file spam:** Target clean **150–400 line** files grouped by responsibility (state, rendering, combat rules, data). Do not create Java-style boilerplate abstractions or dozens of 20-line files.
-- **Function & readability hygiene:** Keep functions focused (`~60–80` lines max where practical; `check:health` warns above `120`), prefer early returns over deep nesting, avoid silent helper duplication across packs, and avoid untyped `any` casts without an explicit reason.
-- **Never mix large refactors with feature commits:** Splitting a legacy monolith must be its own zero-behavior-change pass with small, atomic commits.
+- **Run `npm run check:health` before finishing any task** (alongside `typecheck`, `validate:assets`, `validate:narrative`, and `build`). It enforces real architectural boundaries (**hard fail** on cross-pack imports between `src/data/packs/<A>` and `src/data/packs/<B>`, core/UI direct imports of pack internals outside `src/data/registries.ts`, and circular dependencies within `src/systems/` and `src/store/`) and reports large logic/UI files (`> 900` lines) and long functions (`> 120` lines) as quiet, **non-blocking** advisories.
+- **Split by distinct responsibility, not arbitrary line counts:** Extract a focused module when adding a genuinely distinct subsystem (e.g., `src/game/combat/arcaneTechniques.ts`, `src/game/scene/stealthOverlay.ts`, `src/store/slices/...`) rather than bolting unrelated features onto a 3k-line orchestrator. **Never** fragment cohesive game code, strip helpful comments, or create junk helper files just to satisfy a line count.
+- **Readability hygiene:** Prefer early returns over deep nesting, avoid silent helper duplication across packs, and avoid untyped `any` casts without an explicit reason.
+- **Never mix large refactors with feature commits:** Splitting a legacy orchestrator must be its own zero-behavior-change pass with small, atomic commits.
