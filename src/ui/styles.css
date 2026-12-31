@@ -2207,3 +2207,320 @@ button.action-pill:hover {
   font-size: 0.88rem;
   font-weight: 600;
 }
+
+/* ---------------- Scalable People Directory (Journal -> People) ---------------- */
+.journal-body-people {
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.people-directory {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  flex: 1;
+}
+
+.people-filter-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 9px 14px;
+  background: #1a1211;
+  border-bottom: 1px solid rgba(217, 167, 74, 0.22);
+  flex-shrink: 0;
+}
+
+.people-filter-pills {
+  display: flex;
+  gap: 5px;
+}
+
+.people-filter-right {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  flex: 1;
+  justify-content: flex-end;
+  min-width: 220px;
+}
+
+.people-region-select,
+.people-search-input {
+  padding: 5px 8px;
+  background: #140e0d;
+  border: 1px solid rgba(217, 167, 74, 0.34);
+  border-radius: 3px;
+  color: var(--parchment);
+  font-family: 'Crimson Pro', Georgia, serif;
+  font-size: 0.88rem;
+}
+
+.people-search-input {
+  width: min(190px, 100%);
+}
+
+.people-search-input:focus,
+.people-region-select:focus {
+  outline: none;
+  border-color: var(--brass-bright);
+}
+
+.people-split {
+  display: grid;
+  grid-template-columns: 1fr 252px;
+  min-height: 0;
+  flex: 1;
+  overflow: hidden;
+}
+
+@media (max-width: 720px) {
+  .people-split {
+    grid-template-columns: 1fr;
+  }
+}
+
+.people-grid-pane {
+  padding: 12px 14px;
+  overflow-y: auto;
+}
+
+.people-portrait-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(106px, 1fr));
+  gap: 8px;
+}
+
+.person-tile {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 8px 6px 7px;
+  background: rgba(20, 14, 13, 0.65);
+  border: 1px solid rgba(217, 167, 74, 0.24);
+  border-radius: 4px;
+  cursor: pointer;
+  transition: border-color 0.12s, background 0.12s, transform 0.1s;
+}
+
+.person-tile:hover {
+  border-color: rgba(247, 217, 131, 0.55);
+  transform: translateY(-1px);
+}
+
+.person-tile.selected {
+  border-color: var(--brass-bright);
+  background: rgba(62, 43, 30, 0.62);
+}
+
+.pin-star-btn {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  padding: 0 3px;
+  background: transparent;
+  border: none;
+  color: #8f7e69;
+  font-size: 0.8rem;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.pin-star-btn:hover,
+.pin-star-btn.pinned {
+  color: var(--brass-bright);
+}
+
+.role-micro-dot {
+  position: absolute;
+  top: 5px;
+  left: 6px;
+  font-size: 0.66rem;
+  line-height: 1;
+}
+
+.role-dot-companion { color: #f2ca5c; }
+.role-dot-merchant { color: #74c973; }
+.role-dot-romance { color: #f27c8e; }
+.role-dot-local { color: #9c8f80; }
+
+.person-thumb-frame {
+  width: 60px;
+  height: 68px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: radial-gradient(circle at 50% 58%, #473225 0%, #1d1412 82%);
+  border: 1px solid rgba(217, 167, 74, 0.28);
+  border-radius: 3px;
+  overflow: hidden;
+}
+
+.person-thumb-frame img {
+  width: 58px;
+  height: 72px;
+  image-rendering: pixelated;
+  object-fit: contain;
+}
+
+.person-tile-name {
+  font-family: 'Cinzel', Georgia, serif;
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: var(--parchment);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 100%;
+}
+
+.person-tile-meta {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.region-micro-tag {
+  font-family: 'Crimson Pro', Georgia, serif;
+  font-size: 0.72rem;
+  color: #b5a389;
+}
+
+.mini-hearts {
+  font-size: 0.72rem;
+  color: #f27c8e;
+  font-weight: 700;
+}
+
+.people-detail-pane {
+  padding: 12px 14px;
+  background: #1c1412;
+  border-left: 1px solid rgba(217, 167, 74, 0.22);
+  overflow-y: auto;
+}
+
+.person-detail-card {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+}
+
+.detail-portrait-stage {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 6px 0 8px;
+  background: radial-gradient(circle at 50% 58%, #523829 0%, #231816 82%);
+  border: 1px solid rgba(217, 167, 74, 0.36);
+  border-radius: 4px;
+}
+
+.detail-sprite {
+  position: relative;
+  width: 96px;
+  height: 120px;
+  image-rendering: pixelated;
+}
+
+.detail-pedestal {
+  bottom: 10px;
+  width: 72px;
+  height: 14px;
+}
+
+.detail-pin-btn {
+  top: 6px;
+  right: 8px;
+  font-size: 0.96rem;
+}
+
+.detail-identity h3 {
+  font-family: 'Cinzel', Georgia, serif;
+  font-size: 1.04rem;
+  color: var(--brass-bright);
+  margin: 0;
+}
+
+.detail-role {
+  font-family: 'Crimson Pro', Georgia, serif;
+  font-size: 0.86rem;
+  font-weight: 600;
+  color: #bfa98c;
+}
+
+.detail-location-row {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  padding: 6px 8px;
+  background: rgba(16, 11, 10, 0.65);
+  border: 1px solid rgba(217, 167, 74, 0.22);
+  border-radius: 3px;
+  font-size: 0.82rem;
+}
+
+.detail-loc-label {
+  color: #9e8c75;
+  text-transform: uppercase;
+  font-size: 0.7rem;
+  letter-spacing: 0.04em;
+}
+
+.detail-loc-val {
+  color: #ebddc3;
+  font-weight: 600;
+}
+
+.detail-bond-slot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+
+.detail-bond-hearts {
+  font-size: 0.86rem;
+  color: #f27c8e;
+  letter-spacing: 1px;
+}
+
+.bond-status-pill {
+  font-family: 'Silkscreen', monospace;
+  font-size: 0.5rem;
+  padding: 2px 6px;
+  background: rgba(242, 124, 142, 0.14);
+  border: 1px solid rgba(242, 124, 142, 0.35);
+  border-radius: 3px;
+  color: #f7b8c2;
+}
+
+.detail-bio {
+  font-size: 0.88rem;
+  line-height: 1.36;
+  color: #dfd0b8;
+  margin: 0;
+}
+
+.detail-tag-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+
+.detail-status-tag {
+  font-family: 'Crimson Pro', Georgia, serif;
+  font-size: 0.78rem;
+  font-weight: 600;
+  padding: 2px 7px;
+  background: rgba(217, 167, 74, 0.14);
+  border: 1px solid rgba(217, 167, 74, 0.32);
+  border-radius: 3px;
+  color: #ebd8b4;
+}

@@ -1,10 +1,13 @@
-import { useMemo, useState } from 'react';
-import { NPC_REGISTRY, QUEST_REGISTRY } from '@/data/registries';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { MAP_REGISTRY, NPC_REGISTRY, QUEST_REGISTRY } from '@/data/registries';
 import { renderCharacterPreviewDataUrl } from '@/game/art/characterCompositor';
+import { useI18n } from '@/i18n/useI18n';
 import { useGameStore } from '@/store/gameStore';
+import type { NpcDefinition } from '@/types/game';
 import { CluePixelIcon } from './PixelIcons';
 
-type Tab = 'quests' | 'clues' | 'bonds';
+type Tab = 'quests' | 'clues' | 'people';
+type PeopleRoleFilter = 'all' | 'companions' | 'locals';
 
 function shortOneLine(text: string | undefined, fallback: string): string {
   if (!text) return fallback;
@@ -12,7 +15,42 @@ function shortOneLine(text: string | undefined, fallback: string): string {
   return firstSentence.length > 92 ? `${firstSentence.slice(0, 89).trimEnd()}…` : firstSentence;
 }
 
+function shortBio(text: string | undefined, fallback: string): string {
+  const raw = text ?? fallback;
+  const words = raw.split(/\s+/);
+  return words.length <= 20 ? raw : `${words.slice(0, 19).join(' ')}…`;
+}
+
+function deriveNpcRegionAndLocation(npc: NpcDefinition): { region: string; location: string } {
+  if (npc.region && npc.lastKnownLocation) {
+    return { region: npc.region, location: npc.lastKnownLocation };
+  }
+  for (const map of Object.values(MAP_REGISTRY)) {
+    if (map.npcs.some((sp) => sp.npcId === npc.id)) {
+      const reg = npc.region ?? map.region.split('—').pop()?.trim() ?? map.name;
+      return {
+        region: reg,
+        location: npc.lastKnownLocation ?? `${reg} · ${map.name}`,
+      };
+    }
+  }
+  return {
+    region: npc.region ?? 'Alderbrook',
+    location: npc.lastKnownLocation ?? 'Alderbrook',
+  };
+}
+
+function getRoleGlyph(npc: NpcDefinition): { symbol: string; cls: string; label: string } {
+  if (npc.isCompanion) return { symbol: '◆', cls: 'role-dot-companion', label: 'Companion' };
+  if (npc.role === 'merchant') return { symbol: '●', cls: 'role-dot-merchant', label: 'Vendor' };
+  if (npc.isRomanceable || npc.role === 'romance') {
+    return { symbol: '♥', cls: 'role-dot-romance', label: 'Bond' };
+  }
+  return { symbol: '·', cls: 'role-dot-local', label: 'Local' };
+}
+
 export function JournalModal() {
+  const { t, tp } = useI18n();
   const activeModal = useGameStore((s) => s.activeModal);
   const openModal = useGameStore((s) => s.openModal);
   const quests = useGameStore((s) => s.quests);
@@ -20,39 +58,132 @@ export function JournalModal() {
   const toggleTrackQuest = useGameStore((s) => s.toggleTrackQuest);
   const clues = useGameStore((s) => s.clues);
   const affinities = useGameStore((s) => s.affinities);
+  const flags = useGameStore((s) => s.flags);
+  const pinnedNpcs = useGameStore((s) => s.pinnedNpcs);
+  const togglePinNpc = useGameStore((s) => s.togglePinNpc);
 
   const [tab, setTab] = useState<Tab>('quests');
+  const [roleFilter, setRoleFilter] = useState<PeopleRoleFilter>('all');
+  const [regionFilter, setRegionFilter] = useState<string>('all');
+  const [searchQuery, setSearchQuery] = useState('');
+  const [selectedNpcId, setSelectedNpcId] = useState<string | null>(null);
+  const gridRef = useRef<HTMLDivElement | null>(null);
 
-  const notableNpcs = useMemo(
-    () =>
-      Object.values(NPC_REGISTRY)
-        .filter((n) => n.isCompanion || n.isRomanceable)
-        .map((n) => ({
-          npc: n,
-          portrait: renderCharacterPreviewDataUrl(n.appearance, 'down', 0, 4),
-          oneLiner: shortOneLine(n.bio, n.title),
-        })),
-    [],
-  );
+  // Pre-build portrait & region index for every NPC in NPC_REGISTRY (scales effortlessly to 50+ NPCs!)
+  const allPeople = useMemo(() => {
+    return Object.values(NPC_REGISTRY).map((npc) => {
+      const { region, location } = deriveNpcRegionAndLocation(npc);
+      return {
+        npc,
+        region,
+        location,
+        thumbUrl: renderCharacterPreviewDataUrl(npc.appearance, 'down', 0, 3, { sheathed: true }),
+        detailUrl: renderCharacterPreviewDataUrl(npc.appearance, 'down', 0, 5, { sheathed: true }),
+      };
+    });
+  }, []);
+
+  const availableRegions = useMemo(() => {
+    const regions = new Set<string>();
+    for (const p of allPeople) regions.add(p.region);
+    for (const m of Object.values(MAP_REGISTRY)) {
+      const clean = m.region.split('—').pop()?.trim();
+      if (clean && !clean.startsWith('Vault')) regions.add(clean);
+    }
+    return Array.from(regions).sort();
+  }, [allPeople]);
+
+  const filteredPeople = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
+    return allPeople
+      .filter(({ npc, region, location }) => {
+        if (roleFilter === 'companions' && !npc.isCompanion) return false;
+        if (roleFilter === 'locals' && npc.isCompanion) return false;
+        if (regionFilter !== 'all' && region !== regionFilter) return false;
+        if (q) {
+          const hay = `${npc.name} ${npc.title} ${region} ${location}`.toLowerCase();
+          if (!hay.includes(q)) return false;
+        }
+        return true;
+      })
+      .sort((a, b) => {
+        const aPin = pinnedNpcs.includes(a.npc.id) ? 1 : 0;
+        const bPin = pinnedNpcs.includes(b.npc.id) ? 1 : 0;
+        if (aPin !== bPin) return bPin - aPin;
+        const aComp = a.npc.isCompanion ? 1 : 0;
+        const bComp = b.npc.isCompanion ? 1 : 0;
+        if (aComp !== bComp) return bComp - aComp;
+        return a.npc.name.localeCompare(b.npc.name);
+      });
+  }, [allPeople, roleFilter, regionFilter, searchQuery, pinnedNpcs]);
+
+  const activePerson =
+    filteredPeople.find((p) => p.npc.id === selectedNpcId) ?? filteredPeople[0] ?? null;
+
+  // Arrow-key navigation across the visual portrait grid (skipped while typing in search box!)
+  useEffect(() => {
+    if (activeModal !== 'journal' || tab !== 'people' || filteredPeople.length === 0) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      const el = document.activeElement as HTMLElement | null;
+      if (el && (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA' || el.tagName === 'SELECT')) {
+        return;
+      }
+      if (!['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'].includes(e.key)) return;
+      e.preventDefault();
+      const idx = filteredPeople.findIndex((p) => p.npc.id === activePerson?.npc.id);
+      const cur = idx >= 0 ? idx : 0;
+      const cols = gridRef.current
+        ? Math.max(1, Math.floor(gridRef.current.clientWidth / 120))
+        : 3;
+      let next = cur;
+      if (e.key === 'ArrowRight') next = Math.min(filteredPeople.length - 1, cur + 1);
+      else if (e.key === 'ArrowLeft') next = Math.max(0, cur - 1);
+      else if (e.key === 'ArrowDown') next = Math.min(filteredPeople.length - 1, cur + cols);
+      else if (e.key === 'ArrowUp') next = Math.max(0, cur - cols);
+      const target = filteredPeople[next];
+      if (target) setSelectedNpcId(target.npc.id);
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [activeModal, tab, filteredPeople, activePerson]);
 
   if (activeModal !== 'journal') return null;
 
   const questEntries = Object.values(quests);
-  const questCountLabel = `${questEntries.length} ${questEntries.length === 1 ? 'Quest' : 'Quests'}`;
-  const clueCountLabel = `${clues.length} ${clues.length === 1 ? 'Clue' : 'Clues'}`;
+
+  const hasMetNpc = (npcId: string): boolean => {
+    const short = npcId.replace(/^npc_/, '');
+    return Boolean(flags[`met_${short}`]) || (affinities[npcId] ?? 0) > 0;
+  };
+
+  const getStatusTags = (npc: NpcDefinition): string[] => {
+    const tags: string[] = [];
+    tags.push(hasMetNpc(npc.id) ? t('people.status.met') : t('people.status.unmet'));
+    if (npc.isCompanion) tags.push(t('people.status.companion'));
+    else if (npc.role === 'merchant') tags.push(t('people.status.vendor'));
+    else if (npc.id === 'npc_mirella') tags.push(npc.title.split(' ')[0] ?? 'Innkeeper');
+    if (
+      (npc.id === 'npc_rowan' && flags['tower_unbarred']) ||
+      (npc.id === 'npc_sera' && flags['sera_hill_tip']) ||
+      (npc.id === 'npc_maren' && flags['maren_rewarded'])
+    ) {
+      tags.push(t('people.status.vaultLead'));
+    }
+    return tags.slice(0, 3);
+  };
 
   return (
     <div className="modal-backdrop" onClick={() => openModal(null)}>
       <div className="rpg-sheet-modal" onClick={(e) => e.stopPropagation()}>
         <header className="sheet-header">
           <div>
-            <h2 className="title-serif">Journal &amp; Leads</h2>
+            <h2 className="title-serif">{t('journal.title')}</h2>
             <div className="sheet-stat-strip">
-              <span>{questCountLabel}</span>
+              <span>{tp('journal.quest', questEntries.length)}</span>
               <span className="strip-dot">·</span>
-              <span>{clueCountLabel}</span>
+              <span>{tp('journal.clue', clues.length)}</span>
               <span className="strip-dot">·</span>
-              <span>{notableNpcs.length} People</span>
+              <span>{tp('journal.person', allPeople.length)}</span>
             </div>
           </div>
           <div className="modal-close-group">
@@ -69,25 +200,25 @@ export function JournalModal() {
             className={`sheet-tab ${tab === 'quests' ? 'active' : ''}`}
             onClick={() => setTab('quests')}
           >
-            Quests ({questEntries.length})
+            {t('journal.tab.quests')} ({questEntries.length})
           </button>
           <button
             type="button"
             className={`sheet-tab ${tab === 'clues' ? 'active' : ''}`}
             onClick={() => setTab('clues')}
           >
-            Clues ({clues.length})
+            {t('journal.tab.clues')} ({clues.length})
           </button>
           <button
             type="button"
-            className={`sheet-tab ${tab === 'bonds' ? 'active' : ''}`}
-            onClick={() => setTab('bonds')}
+            className={`sheet-tab ${tab === 'people' ? 'active' : ''}`}
+            onClick={() => setTab('people')}
           >
-            People ({notableNpcs.length})
+            {t('journal.tab.people')} ({allPeople.length})
           </button>
         </nav>
 
-        <div className="journal-body">
+        <div className={`journal-body ${tab === 'people' ? 'journal-body-people' : ''}`}>
           {tab === 'quests' && (
             <div className="journal-list">
               {questEntries.map((qState) => {
@@ -100,19 +231,14 @@ export function JournalModal() {
                       <span className={`quest-badge badge-${def.category}`}>{def.category}</span>
                       <h3>{def.title}</h3>
                       {qState.completed ? (
-                        <span className="completed-pill">Completed</span>
+                        <span className="completed-pill">{t('journal.completed')}</span>
                       ) : (
                         <button
                           type="button"
                           className={`track-toggle-btn ${isTracked ? 'tracking' : ''}`}
                           onClick={() => toggleTrackQuest(def.id)}
-                          title={
-                            isTracked
-                              ? 'Unpin to hide the top-left HUD tracker while roaming freely'
-                              : 'Pin this lead to the top-left HUD'
-                          }
                         >
-                          {isTracked ? '◆ Tracking · Unpin' : '◇ Track'}
+                          {isTracked ? t('journal.tracking') : t('journal.track')}
                         </button>
                       )}
                     </div>
@@ -124,10 +250,7 @@ export function JournalModal() {
                         const isCurrent = !qState.completed && qState.currentStageId === st.id;
                         if (!isDone && !isCurrent) return null;
                         return (
-                          <li
-                            key={st.id}
-                            className={`stage-item ${isDone ? 'done' : 'current'}`}
-                          >
+                          <li key={st.id} className={`stage-item ${isDone ? 'done' : 'current'}`}>
                             <span>{isDone ? '✓' : '◆'}</span>
                             <span>{st.text}</span>
                           </li>
@@ -143,9 +266,7 @@ export function JournalModal() {
           {tab === 'clues' && (
             <div className="compact-card-list">
               {clues.length === 0 ? (
-                <p className="empty-note">
-                  No clues recorded yet. Inspect Alderbrook’s landmarks or speak with locals.
-                </p>
+                <p className="empty-note">{t('journal.noClues')}</p>
               ) : (
                 clues.map((c) => (
                   <article key={c.id} className="compact-clue-card">
@@ -162,30 +283,192 @@ export function JournalModal() {
             </div>
           )}
 
-          {tab === 'bonds' && (
-            <div className="bonds-grid">
-              {notableNpcs.map(({ npc, portrait, oneLiner }) => {
-                const score = affinities[npc.id] ?? 0;
-                const hearts = Math.min(5, Math.max(0, score));
-                return (
-                  <article key={npc.id} className="bond-card compact-bond-card">
-                    <div className="bond-portrait">
-                      <img src={portrait} alt={npc.name} />
+          {tab === 'people' && (
+            <div className="people-directory">
+              {/* Compact Filter Bar: Role Pills + Region Dropdown + Focus-Safe Search */}
+              <div className="people-filter-bar">
+                <div className="people-filter-pills">
+                  {(['all', 'companions', 'locals'] as PeopleRoleFilter[]).map((rf) => (
+                    <button
+                      key={rf}
+                      type="button"
+                      className={`shop-cat-pill ${roleFilter === rf ? 'active' : ''}`}
+                      onClick={() => setRoleFilter(rf)}
+                    >
+                      {t(`people.filter.${rf}`)}
+                    </button>
+                  ))}
+                </div>
+
+                <div className="people-filter-right">
+                  <select
+                    aria-label="Region"
+                    className="people-region-select"
+                    value={regionFilter}
+                    onChange={(e) => setRegionFilter(e.target.value)}
+                  >
+                    <option value="all">{t('people.regionAll')}</option>
+                    {availableRegions.map((reg) => (
+                      <option key={reg} value={reg}>
+                        {reg}
+                      </option>
+                    ))}
+                  </select>
+
+                  <input
+                    type="search"
+                    className="people-search-input"
+                    value={searchQuery}
+                    onChange={(e) => setSearchQuery(e.target.value)}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Escape') {
+                        e.stopPropagation();
+                        if (searchQuery) {
+                          setSearchQuery('');
+                        } else {
+                          e.currentTarget.blur();
+                        }
+                      }
+                    }}
+                    placeholder={t('people.searchPlaceholder')}
+                  />
+                </div>
+              </div>
+
+              {/* Split Layout: Left (~2/3) Visual Portrait Grid + Right (~1/3) Slim Detail Card */}
+              <div className="people-split">
+                <div className="people-grid-pane" ref={gridRef}>
+                  {filteredPeople.length === 0 ? (
+                    <p className="empty-note">{t('people.noMatch')}</p>
+                  ) : (
+                    <div className="people-portrait-grid">
+                      {filteredPeople.map(({ npc, region, thumbUrl }) => {
+                        const isSelected = activePerson?.npc.id === npc.id;
+                        const isPinned = pinnedNpcs.includes(npc.id);
+                        const score = Math.min(5, Math.max(0, affinities[npc.id] ?? 0));
+                        const roleGlyph = getRoleGlyph(npc);
+                        return (
+                          <div
+                            key={npc.id}
+                            role="button"
+                            tabIndex={0}
+                            className={`person-tile ${isSelected ? 'selected' : ''}`}
+                            onClick={() => setSelectedNpcId(npc.id)}
+                            onKeyDown={(e) => {
+                              if (e.key === 'Enter' || e.key === ' ') {
+                                e.preventDefault();
+                                setSelectedNpcId(npc.id);
+                              }
+                            }}
+                          >
+                            <button
+                              type="button"
+                              className={`pin-star-btn ${isPinned ? 'pinned' : ''}`}
+                              title={isPinned ? t('people.unpin') : t('people.pin')}
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                togglePinNpc(npc.id);
+                              }}
+                            >
+                              {isPinned ? '★' : '☆'}
+                            </button>
+
+                            <span
+                              className={`role-micro-dot ${roleGlyph.cls}`}
+                              title={roleGlyph.label}
+                            >
+                              {roleGlyph.symbol}
+                            </span>
+
+                            <div className="person-thumb-frame">
+                              <img src={thumbUrl} alt={npc.name} draggable={false} />
+                            </div>
+
+                            <div className="person-tile-name">{npc.name.split(' ')[0]}</div>
+
+                            <div className="person-tile-meta">
+                              <span className="region-micro-tag">{region}</span>
+                              {score > 0 && (
+                                <span className="mini-hearts" title={`Bond ${score}/5`}>
+                                  ♥{score}
+                                </span>
+                              )}
+                            </div>
+                          </div>
+                        );
+                      })}
                     </div>
-                    <div className="bond-info">
-                      <div className="bond-name-row">
-                        <h4>{npc.name}</h4>
-                        <span className="bond-hearts">
-                          {'♥'.repeat(hearts)}
-                          {'♡'.repeat(5 - hearts)}
-                        </span>
-                      </div>
-                      <div className="bond-role-line">{npc.title}</div>
-                      <p className="bond-one-line">{oneLiner}</p>
-                    </div>
-                  </article>
-                );
-              })}
+                  )}
+                </div>
+
+                {/* Right Slim Detail Card (~1/3 width) */}
+                <aside className="people-detail-pane">
+                  {activePerson ? (
+                    (() => {
+                      const { npc, location, detailUrl } = activePerson;
+                      const isPinned = pinnedNpcs.includes(npc.id);
+                      const score = Math.min(5, Math.max(0, affinities[npc.id] ?? 0));
+                      const showBondRow = score > 0 || npc.isCompanion || npc.isRomanceable;
+                      const bondTierKey =
+                        score >= 3
+                          ? 'people.bondSlot.close'
+                          : score >= 1
+                            ? 'people.bondSlot.warm'
+                            : 'people.bondSlot.unbonded';
+                      const statusTags = getStatusTags(npc);
+
+                      return (
+                        <div className="person-detail-card">
+                          <div className="detail-portrait-stage">
+                            <div className="doll-pedestal-shadow detail-pedestal" />
+                            <img src={detailUrl} alt={npc.name} className="detail-sprite" />
+                            <button
+                              type="button"
+                              className={`pin-star-btn detail-pin-btn ${isPinned ? 'pinned' : ''}`}
+                              title={isPinned ? t('people.unpin') : t('people.pin')}
+                              onClick={() => togglePinNpc(npc.id)}
+                            >
+                              {isPinned ? '★' : '☆'}
+                            </button>
+                          </div>
+
+                          <div className="detail-identity">
+                            <h3>{npc.name}</h3>
+                            <div className="detail-role">{npc.title}</div>
+                          </div>
+
+                          <div className="detail-location-row">
+                            <span className="detail-loc-label">{t('people.lastSeen')}:</span>
+                            <span className="detail-loc-val">{location}</span>
+                          </div>
+
+                          {showBondRow && (
+                            <div className="detail-bond-slot">
+                              <span className="detail-bond-hearts">
+                                {'♥'.repeat(score)}
+                                {'♡'.repeat(Math.max(0, 5 - score))}
+                              </span>
+                              <span className="bond-status-pill">{t(bondTierKey)}</span>
+                            </div>
+                          )}
+
+                          <p className="detail-bio">{shortBio(npc.bio, npc.title)}</p>
+
+                          <div className="detail-tag-row">
+                            {statusTags.map((tag) => (
+                              <span key={tag} className="detail-status-tag">
+                                {tag}
+                              </span>
+                            ))}
+                          </div>
+                        </div>
+                      );
+                    })()
+                  ) : (
+                    <p className="empty-note">{t('people.noMatch')}</p>
+                  )}
+                </aside>
+              </div>
             </div>
           )}
         </div>
