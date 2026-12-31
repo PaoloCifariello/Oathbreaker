@@ -9,10 +9,6 @@
       "maxLines": 1305,
       "plannedSeam": "Split procedural prop painters by domain (foliage, village, vaultPuzzles, coastal) under src/game/art/props/."
     },
-    "src/game/art/tilesetBuilder.ts": {
-      "maxLines": 811,
-      "plannedSeam": "Split ground tile painters, autotiler passes, and building renderer into src/game/art/tiles/."
-    },
     "src/game/scenes/WorldScene.ts": {
       "maxLines": 1459,
       "plannedSeam": "Extract stealth overlays/lantern cues, prop/chest builders, and input/portal routing into src/game/scene/ helpers."
