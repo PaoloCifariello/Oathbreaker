@@ -595,7 +595,8 @@ export const useGameStore = create<GameState>((set, get) => ({
     if (inst.upgradeLevel >= 5) return false;
 
     const nextLevel = inst.upgradeLevel + 1;
-    const goldCost = 20 + nextLevel * 15;
+    const baseGold = 20 + nextLevel * 15;
+    const goldCost = s.flags['bram_discount'] ? Math.round(baseGold * 0.8) : baseGold;
     const shardCost = nextLevel <= 2 ? 1 : 2;
     if (s.gold < goldCost || get().countItem('mat_runeshard') < shardCost) {
       get().pushToast('Need more Gold or Raw Runeshards', 'gold');

@@ -14,6 +14,7 @@ export function ForgeModal() {
   const inventory = useGameStore((s) => s.inventory);
   const equipped = useGameStore((s) => s.equipped);
   const countItem = useGameStore((s) => s.countItem);
+  const hasDiscount = useGameStore((s) => Boolean(s.flags['bram_discount']));
   const upgradeEquipment = useGameStore((s) => s.upgradeEquipment);
   const socketRune = useGameStore((s) => s.socketRune);
   const buyItem = useGameStore((s) => s.buyItem);
@@ -48,6 +49,12 @@ export function ForgeModal() {
               <span className="gold-inline">{gold}g</span>
               <span className="strip-dot">·</span>
               <span>Raw Runeshards: {shardCount}</span>
+              {hasDiscount && (
+                <>
+                  <span className="strip-dot">·</span>
+                  <span className="meta-stat">Bram’s -20% Discount Active</span>
+                </>
+              )}
             </div>
           </div>
           <div className="modal-close-group">
@@ -93,7 +100,8 @@ export function ForgeModal() {
                   const def = ITEM_BY_ID[inst.itemId]!;
                   const isMax = inst.upgradeLevel >= 5;
                   const nextLevel = inst.upgradeLevel + 1;
-                  const goldCost = 20 + nextLevel * 15;
+                  const baseGold = 20 + nextLevel * 15;
+                  const goldCost = hasDiscount ? Math.round(baseGold * 0.8) : baseGold;
                   const shardCost = nextLevel <= 2 ? 1 : 2;
                   const canAfford = !isMax && gold >= goldCost && shardCount >= shardCost;
                   const nextTierName = STEEL_RAMPS[nextLevel]?.name ?? 'Mythic';

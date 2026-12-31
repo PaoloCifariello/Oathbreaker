@@ -1,13 +1,147 @@
 import type { DialogueScript } from '@/types/game';
 
+/**
+ * Stateful, anti-bloat Alderbrook dialogues:
+ * - Max ~18–25 words per box, 2–3 choices max
+ * - Zero infinite intro loops: subsequent talks switch to context-aware 1-line follow-ups
+ * - Every choice triggers a tangible micro-consequence (unlocks door, records clue, grants discount/item, shifts reaction)
+ */
 export const ALDERBROOK_DIALOGUES: DialogueScript[] = [
   // ---------------------------------------------------------------------------
-  // SERA VANCE — Sharp-tongued Relic Hunter (Sporadic Companion & Slow-Burn Romance)
+  // ROWAN HALE — Oathsworn Squire (Unbars Sir Haldor's Watchtower!)
+  // ---------------------------------------------------------------------------
+  {
+    id: 'dlg_rowan',
+    entryNodeId: 'intro',
+    conditionalEntries: [
+      { condition: { type: 'hasFlag', flag: 'rowan_saw_prints_react' }, nodeId: 'after_prints' },
+      { condition: { type: 'hasFlag', flag: 'clue_tower_prints' }, nodeId: 'react_prints' },
+      { condition: { type: 'hasFlag', flag: 'tower_unbarred' }, nodeId: 'waiting_tower' },
+    ],
+    nodes: {
+      intro: {
+        id: 'intro',
+        speakerName: 'Rowan Hale',
+        speakerTitle: 'Oathsworn Squire',
+        speakerNpcId: 'npc_rowan',
+        text: '"The tower’s sealed by Watch wax. Six years I guarded Sir Haldor—and last night, no one passed these stairs."',
+        choices: [
+          {
+            text: 'Unbar the door, Rowan. If no one used the stairs, the truth is inside.',
+            tag: 'quest',
+            nextNodeId: 'unbar_door',
+            effects: [
+              { type: 'setFlag', flag: 'met_rowan', value: true },
+              { type: 'setFlag', flag: 'tower_unbarred', value: true },
+              { type: 'advanceQuest', questId: 'mq_ironbound_silence', stageId: 'inspect_tower' },
+              { type: 'changeAffinity', npcId: 'npc_rowan', delta: 1 },
+            ],
+          },
+          {
+            text: 'You haven’t slept since dawn. Let me look inside so you don’t carry this alone.',
+            tag: 'flirt',
+            nextNodeId: 'unbar_soft',
+            effects: [
+              { type: 'setFlag', flag: 'met_rowan', value: true },
+              { type: 'setFlag', flag: 'tower_unbarred', value: true },
+              { type: 'setFlag', flag: 'rowan_softened', value: true },
+              { type: 'advanceQuest', questId: 'mq_ironbound_silence', stageId: 'inspect_tower' },
+              { type: 'changeAffinity', npcId: 'npc_rowan', delta: 2 },
+            ],
+          },
+          { text: 'I’ll leave you to your vigil for now.', nextNodeId: null },
+        ],
+      },
+      unbar_door: {
+        id: 'unbar_door',
+        speakerName: 'Rowan Hale',
+        speakerTitle: 'Oathsworn Squire',
+        speakerNpcId: 'npc_rowan',
+        text: 'He breaks the wax seal grimly. "I heard Haldor whisper about broken Oaths and smelled cedar ash. Go inside—look closely."',
+        choices: [
+          {
+            text: 'I’ll check the study right now.',
+            tag: 'quest',
+            nextNodeId: null,
+            effects: [
+              {
+                type: 'addClue',
+                clueId: 'clue_haldor_visitor',
+                title: 'Invited Killer',
+                text: 'Rowan heard Haldor speak to his killer behind the barred door; cedar ash lingered.',
+              },
+            ],
+          },
+        ],
+      },
+      unbar_soft: {
+        id: 'unbar_soft',
+        speakerName: 'Rowan Hale',
+        speakerTitle: 'Oathsworn Squire',
+        speakerNpcId: 'npc_rowan',
+        text: 'His tense shoulders drop as he pulls the bar free. "Thank you, {playerName}. Cedar ash hung in the air—check the study."',
+        choices: [
+          {
+            text: 'Wait here. I’ll tell you what I find.',
+            tag: 'quest',
+            nextNodeId: null,
+            effects: [
+              {
+                type: 'addClue',
+                clueId: 'clue_haldor_visitor',
+                title: 'Invited Killer',
+                text: 'Rowan heard Haldor speak to his killer behind the barred door; cedar ash lingered.',
+              },
+            ],
+          },
+        ],
+      },
+      waiting_tower: {
+        id: 'waiting_tower',
+        speakerName: 'Rowan Hale',
+        speakerTitle: 'Oathsworn Squire',
+        speakerNpcId: 'npc_rowan',
+        text: '"The tower door’s unbarred, {playerName}. Check Haldor’s study table and the floor by the north slit."',
+        choices: [{ text: 'Heading inside now.', nextNodeId: null }],
+      },
+      react_prints: {
+        id: 'react_prints',
+        speakerName: 'Rowan Hale',
+        speakerTitle: 'Oathsworn Squire',
+        speakerNpcId: 'npc_rowan',
+        text: '"Wet river-clay prints inside a locked tower? That mud only comes from Alderbrook Hills—north through the Stone Arch."',
+        choices: [
+          {
+            text: 'I’m heading north to Alderbrook Hills next.',
+            tag: 'quest',
+            nextNodeId: null,
+            effects: [
+              { type: 'setFlag', flag: 'rowan_saw_prints_react', value: true },
+              { type: 'changeAffinity', npcId: 'npc_rowan', delta: 1 },
+            ],
+          },
+        ],
+      },
+      after_prints: {
+        id: 'after_prints',
+        speakerName: 'Rowan Hale',
+        speakerTitle: 'Oathsworn Squire',
+        speakerNpcId: 'npc_rowan',
+        text: '"Stay sharp past the Northern Arch, {playerName}. Once the magistrate arrives, I’ll catch up on the Cistern trail."',
+        choices: [{ text: 'See you on the ridge, Rowan.', nextNodeId: null }],
+      },
+    },
+  },
+
+  // ---------------------------------------------------------------------------
+  // SERA VANCE — Sharp-tongued Relic Hunter
   // ---------------------------------------------------------------------------
   {
     id: 'dlg_sera',
     entryNodeId: 'first_meet',
     conditionalEntries: [
+      { condition: { type: 'hasFlag', flag: 'clue_tower_prints' }, nodeId: 'after_tower' },
+      { condition: { type: 'hasFlag', flag: 'flirted_sera_early' }, nodeId: 'return_flirt' },
       { condition: { type: 'hasFlag', flag: 'met_sera' }, nodeId: 'return_chat' },
     ],
     nodes: {
@@ -16,36 +150,28 @@ export const ALDERBROOK_DIALOGUES: DialogueScript[] = [
         speakerName: 'Sera Vance',
         speakerTitle: 'Relic Hunter',
         speakerNpcId: 'npc_sera',
-        text: 'She flips a tarnished silver coin between her knuckles without looking up from the fountain. "New boots, dust from the southern pass, and you haven’t blinked at the watch-seals on Haldor’s tower once. Either you’re terribly brave, {playerName}, or you’re terrible at pretending to be a tourist."',
+        text: 'She flips a tarnished silver coin over her knuckles. "New boots, steady eyes—you’re not just sightseeing in Alderbrook, {playerName}."',
         choices: [
           {
-            text: 'You know my name already? You’ve been busy.',
+            text: 'The crest on that silver coin has been chiselled clean off.',
             tag: 'insight',
-            nextNodeId: 'name_banter',
+            nextNodeId: 'coin_caught',
             effects: [
               { type: 'setFlag', flag: 'met_sera', value: true },
-              { type: 'changeAffinity', npcId: 'npc_sera', delta: 1 },
-            ],
-          },
-          {
-            text: 'Hold on—the crest on that silver coin you’re spinning has been chiselled off.',
-            tag: 'insight',
-            nextNodeId: 'coin_recognition',
-            effects: [
-              { type: 'setFlag', flag: 'met_sera', value: true },
+              { type: 'setFlag', flag: 'sera_hill_tip', value: true },
               { type: 'changeAffinity', npcId: 'npc_sera', delta: 2 },
               {
                 type: 'addClue',
                 clueId: 'clue_sera_coin',
-                title: 'Two Erased Coins',
-                text: 'Sera Vance carries a forty-year-old silver coin with its royal crest chiselled off—matching the coin found on Sir Haldor’s tongue.',
+                title: 'Sera’s Unmarked Coin',
+                text: 'Sera Vance carries a 40-year-old unmarked silver coin matching Haldor’s death mark.',
               },
             ],
           },
           {
             text: 'Careful—flattery like that might make me think you want company.',
             tag: 'flirt',
-            nextNodeId: 'flirt_opener',
+            nextNodeId: 'flirt_reply',
             effects: [
               { type: 'setFlag', flag: 'met_sera', value: true },
               { type: 'setFlag', flag: 'flirted_sera_early', value: true },
@@ -53,228 +179,80 @@ export const ALDERBROOK_DIALOGUES: DialogueScript[] = [
             ],
           },
           {
-            text: 'Just passing through. Tell me what actually happened in that tower.',
+            text: 'Skip the banter. What do you know about Haldor’s tower?',
             tag: 'blunt',
-            nextNodeId: 'tower_facts',
-            effects: [{ type: 'setFlag', flag: 'met_sera', value: true }],
-          },
-        ],
-      },
-      name_banter: {
-        id: 'name_banter',
-        speakerName: 'Sera Vance',
-        speakerTitle: 'Relic Hunter',
-        speakerNpcId: 'npc_sera',
-        text: '"Mirella’s chalkboard at the inn is practically a town herald—and a sharp-eyed stranger walking in at golden hour gets noticed." She finally meets your eyes, amused and measuring. "I’m Sera. If you’re sniffing around the Sunken Cistern north of town, you should know someone beat the relic-hunters to the punch last night."',
-        choices: [
-          { text: 'You mean Sir Haldor’s murder.', tag: 'quest', nextNodeId: 'tower_facts' },
-          { text: 'And what brings *you* here before everyone else?', tag: 'insight', nextNodeId: 'sera_motive' },
-        ],
-      },
-      coin_recognition: {
-        id: 'coin_recognition',
-        speakerName: 'Sera Vance',
-        speakerTitle: 'Relic Hunter',
-        speakerNpcId: 'npc_sera',
-        text: 'Her fingers freeze mid-spin. For a heartbeat the easy smirk vanishes, replaced by razor focus. "Well, well. So you’ve seen one before. That makes two of us in a town full of fools chasing bronze spoons. Keep your voice low—Haldor’s boy by the tower isn’t the only one listening."',
-        choices: [
-          {
-            text: 'Tell me what happened in Haldor’s tower, and maybe we trade notes later.',
-            tag: 'quest',
-            nextNodeId: 'tower_facts',
-            effects: [{ type: 'advanceQuest', questId: 'mq_ironbound_silence', stageId: 'speak_rowan_and_sera' }],
-          },
-        ],
-      },
-      flirt_opener: {
-        id: 'flirt_opener',
-        speakerName: 'Sera Vance',
-        speakerTitle: 'Relic Hunter',
-        speakerNpcId: 'npc_sera',
-        text: 'A genuine laugh slips past her guard, bright over the splash of the fountain. "Bold move, {playerName}. I don’t travel with strays—bad for business, worse for my nerves. Still... if you survive whatever’s waking north of the arch, buy me a cider at The Copper Kettle and we’ll see."',
-        choices: [
-          { text: 'Deal. Now tell me about the tower before you disappear.', tag: 'quest', nextNodeId: 'tower_facts' },
-        ],
-      },
-      tower_facts: {
-        id: 'tower_facts',
-        speakerName: 'Sera Vance',
-        speakerTitle: 'Relic Hunter',
-        speakerNpcId: 'npc_sera',
-        text: '"Sir Haldor—the great Ironbound hero of the Five Oaths—found cold behind an iron-barred door at dawn. Vault-Key gone. And laid neat as a prayer on his tongue? An unmarked silver coin from forty years ago. Talk to his squire Rowan by the steps. The boy’s hiding something—even if he doesn’t realize what yet."',
-        choices: [
-          {
-            text: 'I’ll speak with Rowan. Don’t vanish before we cross paths again, Sera.',
-            tag: 'quest',
-            nextNodeId: null,
+            nextNodeId: 'blunt_reply',
             effects: [
-              { type: 'advanceQuest', questId: 'mq_ironbound_silence', stageId: 'speak_rowan_and_sera' },
+              { type: 'setFlag', flag: 'met_sera', value: true },
               {
                 type: 'addClue',
                 clueId: 'clue_haldor_coin',
-                title: 'The Coin on Haldor’s Tongue',
-                text: 'Sir Haldor was killed behind a barred door. His Vault-Key was stolen, and an unmarked 40-year-old silver coin was left in his mouth.',
+                title: 'Coin on Haldor’s Tongue',
+                text: 'Haldor’s Vault-Key was stolen; an unmarked silver coin was left on his tongue.',
               },
             ],
           },
         ],
       },
-      sera_motive: {
-        id: 'sera_motive',
+      coin_caught: {
+        id: 'coin_caught',
         speakerName: 'Sera Vance',
         speakerTitle: 'Relic Hunter',
         speakerNpcId: 'npc_sera',
-        text: 'Her gaze drifts toward the northern archway. "Everyone’s got a reason to dig up old dirt. Mine’s personal, and I don’t hand out personal stories on a first afternoon. Ask me again when we’ve bled in the same ruin."',
-        choices: [
-          { text: 'Fair enough. What happened in Haldor’s tower?', tag: 'quest', nextNodeId: 'tower_facts' },
-        ],
+        text: 'Her fingers freeze. "Sharp eyes. Keep quiet—talk to Rowan by the tower, then check the overturned cart north in Alderbrook Hills."',
+        choices: [{ text: 'Deal. Don’t vanish before we compare notes.', nextNodeId: null }],
+      },
+      flirt_reply: {
+        id: 'flirt_reply',
+        speakerName: 'Sera Vance',
+        speakerTitle: 'Relic Hunter',
+        speakerNpcId: 'npc_sera',
+        text: 'A real laugh slips past her guard. "Bold, {playerName}. Get Rowan to unbar Haldor’s tower first—then buy me a cider."',
+        choices: [{ text: 'You’ve got a deal, Sera.', nextNodeId: null }],
+      },
+      blunt_reply: {
+        id: 'blunt_reply',
+        speakerName: 'Sera Vance',
+        speakerTitle: 'Relic Hunter',
+        speakerNpcId: 'npc_sera',
+        text: '"Vault-Key stolen, unmarked silver coin left on his tongue. Talk to his squire Rowan—he’s guarding the door."',
+        choices: [{ text: 'I’ll speak with Rowan.', nextNodeId: null }],
+      },
+      after_tower: {
+        id: 'after_tower',
+        speakerName: 'Sera Vance',
+        speakerTitle: 'Relic Hunter',
+        speakerNpcId: 'npc_sera',
+        text: '"Found muddy tracks in the tower? Told you the real mess sits north past the Stone Arch. Try not to die first."',
+        choices: [{ text: 'See you in Alderbrook Hills.', nextNodeId: null }],
+      },
+      return_flirt: {
+        id: 'return_flirt',
+        speakerName: 'Sera Vance',
+        speakerTitle: 'Relic Hunter',
+        speakerNpcId: 'npc_sera',
+        text: '"Still owing me that cider, {playerName}. Check Haldor’s tower before dusk—I’ll be heading north soon."',
+        choices: [{ text: 'Don’t spend all my luck.', nextNodeId: null }],
       },
       return_chat: {
         id: 'return_chat',
         speakerName: 'Sera Vance',
         speakerTitle: 'Relic Hunter',
         speakerNpcId: 'npc_sera',
-        text: '"Still poking around the square? I’m heading north toward the Cistern ridge once dusk settles. Don’t be surprised if I steal the best chest before you get there—unless you’d rather split a delve sometime."',
-        choices: [
-          {
-            text: 'Next ruin we cross paths in, we split the risk—and the loot.',
-            tag: 'flirt',
-            nextNodeId: null,
-            effects: [{ type: 'changeAffinity', npcId: 'npc_sera', delta: 1 }],
-          },
-          { text: 'I’ll see you on the road, Sera.', nextNodeId: null },
-        ],
+        text: '"Rowan’s still hovering by Haldor’s steps. Get inside that tower, then we’ll see who reaches the Hills first."',
+        choices: [{ text: 'Later, Sera.', nextNodeId: null }],
       },
     },
   },
 
   // ---------------------------------------------------------------------------
-  // ROWAN HALE — Oathsworn Squire (Sporadic Companion & Slow-Burn Romance)
-  // ---------------------------------------------------------------------------
-  {
-    id: 'dlg_rowan',
-    entryNodeId: 'intro',
-    conditionalEntries: [
-      { condition: { type: 'hasFlag', flag: 'met_rowan' }, nodeId: 'after_intro' },
-    ],
-    nodes: {
-      intro: {
-        id: 'intro',
-        speakerName: 'Rowan Hale',
-        speakerTitle: 'Oathsworn Squire',
-        speakerNpcId: 'npc_rowan',
-        text: 'He stands rigid before the wax-sealed tower door, knuckles pale around his sword hilt. Dark circles sit beneath earnest eyes. "The watch sealed the tower until the magistrate rides in from Highwatch. If you’re another relic-hunter hoping to glimpse a dead hero’s trophies—please, leave him his peace."',
-        choices: [
-          {
-            text: 'I’m not here to gawk. You were on watch last night—what did you actually hear?',
-            tag: 'insight',
-            nextNodeId: 'rowan_opens',
-            effects: [
-              { type: 'setFlag', flag: 'met_rowan', value: true },
-              { type: 'changeAffinity', npcId: 'npc_rowan', delta: 1 },
-            ],
-          },
-          {
-            text: 'You look like you haven’t slept since dawn, Rowan. Step off the steps for a breath.',
-            tag: 'flirt',
-            nextNodeId: 'rowan_softens',
-            effects: [
-              { type: 'setFlag', flag: 'met_rowan', value: true },
-              { type: 'changeAffinity', npcId: 'npc_rowan', delta: 2 },
-            ],
-          },
-          {
-            text: 'I’ll leave you to your vigil.',
-            nextNodeId: null,
-          },
-        ],
-      },
-      rowan_softens: {
-        id: 'rowan_softens',
-        speakerName: 'Rowan Hale',
-        speakerTitle: 'Oathsworn Squire',
-        speakerNpcId: 'npc_rowan',
-        text: 'His rigid shoulders drop half an inch, caught off guard by genuine kindness. "I... thank you. Everyone else has been whispering about Vault-gold like vultures. Six years I carried his shield, {playerName}. And last night—before he barred his door—he looked *terrified*."',
-        choices: [
-          { text: 'Terrified of what? Did he say anything to you?', tag: 'quest', nextNodeId: 'rowan_opens' },
-        ],
-      },
-      rowan_opens: {
-        id: 'rowan_opens',
-        speakerName: 'Rowan Hale',
-        speakerTitle: 'Oathsworn Squire',
-        speakerNpcId: 'npc_rowan',
-        text: 'Rowan lowers his voice, glancing toward the cobblestone square. "No footsteps. No forced lock. Just the smell of wet river-stone and cedar ash at midnight—and Sir Haldor’s own voice murmuring, *\'We swore five oaths, and you kept none of them.\'* Then silence. Whoever killed him... Haldor let them in."',
-        choices: [
-          {
-            text: 'That means the killer knew him from forty years ago—maybe one of the Five.',
-            tag: 'oath',
-            nextNodeId: 'rowan_pact',
-            effects: [
-              { type: 'setFlag', flag: 'rowan_shared_secret', value: true },
-              { type: 'changeAffinity', npcId: 'npc_rowan', delta: 1 },
-              {
-                type: 'addClue',
-                clueId: 'clue_haldor_visitor',
-                title: 'An Invited Killer',
-                text: 'Rowan heard Sir Haldor speak calmly to his killer behind the barred door: "We swore five oaths, and you kept none of them." The room smelled of river-stone and cedar ash.',
-              },
-            ],
-          },
-          {
-            text: 'Even heroes hide ugly debts, Rowan. Are you sure you want to know the truth?',
-            tag: 'blunt',
-            nextNodeId: 'rowan_pact',
-            effects: [
-              { type: 'setFlag', flag: 'rowan_shared_secret', value: true },
-              {
-                type: 'addClue',
-                clueId: 'clue_haldor_visitor',
-                title: 'An Invited Killer',
-                text: 'Rowan heard Sir Haldor speak calmly to his killer behind the barred door. The killer knew the Five Oaths intimately.',
-              },
-            ],
-          },
-        ],
-      },
-      rowan_pact: {
-        id: 'rowan_pact',
-        speakerName: 'Rowan Hale',
-        speakerTitle: 'Oathsworn Squire',
-        speakerNpcId: 'npc_rowan',
-        text: '"I have to know—even if it breaks every story I grew up believing. Once the magistrate relieves me at dusk, I’m riding north to the Sunken Cistern. If you’re heading past the Stone Arch too... I’d be glad to watch your back when the dark closes in."',
-        choices: [
-          {
-            text: 'I’ll meet you near the Cistern ridge, Rowan. Stay sharp.',
-            tag: 'quest',
-            nextNodeId: null,
-            effects: [
-              { type: 'advanceQuest', questId: 'mq_ironbound_silence', stageId: 'prepare_for_hills' },
-            ],
-          },
-        ],
-      },
-      after_intro: {
-        id: 'after_intro',
-        speakerName: 'Rowan Hale',
-        speakerTitle: 'Oathsworn Squire',
-        speakerNpcId: 'npc_rowan',
-        text: '"Have you spoken to Bram at the smithy yet? If we’re stepping into a cracked Vault, plain road-iron won’t cut it. I’ll catch up with you north of the arch soon, {playerName}."',
-        choices: [
-          { text: 'Don’t forget to get some rest before you ride out.', tag: 'flirt', nextNodeId: null, effects: [{ type: 'changeAffinity', npcId: 'npc_rowan', delta: 1 }] },
-          { text: 'I’ll stop by the smithy. See you north of the arch.', nextNodeId: null },
-        ],
-      },
-    },
-  },
-
-  // ---------------------------------------------------------------------------
-  // MAREN KAEL — Wandering Tiefling Runesmith (Sporadic Companion & Romance)
+  // MAREN KAEL — Wandering Tiefling Runesmith
   // ---------------------------------------------------------------------------
   {
     id: 'dlg_maren',
     entryNodeId: 'intro',
     conditionalEntries: [
+      { condition: { type: 'hasFlag', flag: 'maren_rewarded' }, nodeId: 'after_reward' },
       { condition: { type: 'hasFlag', flag: 'inspected_arch_keystone' }, nodeId: 'arch_report' },
       { condition: { type: 'hasFlag', flag: 'met_maren' }, nodeId: 'waiting_arch' },
     ],
@@ -284,220 +262,262 @@ export const ALDERBROOK_DIALOGUES: DialogueScript[] = [
         speakerName: 'Maren Kael',
         speakerTitle: 'Wandering Runesmith',
         speakerNpcId: 'npc_maren',
-        text: 'Her wide-brimmed hat tilts up as she traces a mossy boulder beside the brook, frost-blue light glimmering faintly at the tip of her staff. "Oh, good—someone who doesn’t walk like a tax collector. Tell me, {playerName}: do you hear that faint singing in the riverbed, or have I finally inhaled too much rune-chalk?"',
+        text: 'Frost light glints on her staff. "Hear the riverbed humming? Touch the Northern Arch keystone for me—tell me if it’s warm."',
         choices: [
           {
-            text: 'I can feel a low hum in the stone. What’s causing it?',
-            tag: 'insight',
-            nextNodeId: 'maren_theory',
+            text: 'I’ll check the Northern Arch keystone and report back.',
+            tag: 'quest',
+            nextNodeId: null,
             effects: [
               { type: 'setFlag', flag: 'met_maren', value: true },
+              { type: 'startQuest', questId: 'sq_whispering_rune', stageId: 'inspect_arch_rune' },
               { type: 'changeAffinity', npcId: 'npc_maren', delta: 1 },
             ],
           },
           {
-            text: 'Hard to focus on singing stones when a mysterious runesmith is smiling at me.',
+            text: 'Hard to listen to rocks when a charming runesmith is smiling at me.',
             tag: 'flirt',
-            nextNodeId: 'maren_flirt',
+            nextNodeId: 'flirt_maren',
             effects: [
               { type: 'setFlag', flag: 'met_maren', value: true },
+              { type: 'startQuest', questId: 'sq_whispering_rune', stageId: 'inspect_arch_rune' },
               { type: 'changeAffinity', npcId: 'npc_maren', delta: 2 },
             ],
           },
         ],
       },
-      maren_flirt: {
-        id: 'maren_flirt',
+      flirt_maren: {
+        id: 'flirt_maren',
         speakerName: 'Maren Kael',
         speakerTitle: 'Wandering Runesmith',
         speakerNpcId: 'npc_maren',
-        text: 'Her tail flicks with unabashed delight, amber eyes gleaming under the hat brim. "My, Alderbrook *is* full of pleasant surprises. I’m Maren Kael—and if you can keep up with both my jokes and my research, we are going to get along dangerously well."',
-        choices: [
-          { text: 'Try me. What’s got you kneeling in the moss?', tag: 'quest', nextNodeId: 'maren_theory' },
-        ],
-      },
-      maren_theory: {
-        id: 'maren_theory',
-        speakerName: 'Maren Kael',
-        speakerTitle: 'Wandering Runesmith',
-        speakerNpcId: 'npc_maren',
-        text: '"Every scholar insists the Five Vaults are ancient armories or monster cages. Nonsense! Look at the harmonic chisel-work—these runes weren’t carved to contain a beast. They were carved to silence a *voice*. Do me a favor? Inspect the mossy keystone on the Northern Trail Arch and tell me if it’s warm to the touch."',
-        choices: [
-          {
-            text: 'I’ll check the Northern Arch and bring back word.',
-            tag: 'quest',
-            nextNodeId: null,
-            effects: [
-              { type: 'startQuest', questId: 'sq_whispering_rune', stageId: 'inspect_arch_rune' },
-            ],
-          },
-        ],
+        text: 'Her tail flicks with delight. "Flattery *and* fieldwork? Check that north keystone, {playerName}, and I’ll owe you a shard."',
+        choices: [{ text: 'On my way, Maren.', nextNodeId: null }],
       },
       waiting_arch: {
         id: 'waiting_arch',
         speakerName: 'Maren Kael',
         speakerTitle: 'Wandering Runesmith',
         speakerNpcId: 'npc_maren',
-        text: '"The Northern Arch sits just past the square, between the inn and Haldor’s tower. Press your palm against the keystone—if it’s warm, my whole treatise just caught fire."',
-        choices: [{ text: 'I’ll go check it now.', nextNodeId: null }],
+        text: '"The Northern Arch sits between the inn and Haldor’s tower. Touch the keystone and let me know."',
+        choices: [{ text: 'I’ll go check it.', nextNodeId: null }],
       },
       arch_report: {
         id: 'arch_report',
         speakerName: 'Maren Kael',
         speakerTitle: 'Wandering Runesmith',
         speakerNpcId: 'npc_maren',
-        text: '"Warm like sun-baked iron—and pulsing in a slow rhythm? Ha! I *knew* it!" She scribbles frantically in a pocket ledger, then grins up at you. "That pulse is a beacon calling the other four Vaults. When you’re ready to delve the Sunken Cistern, take me along—my Frost runes will crack seals your steel can’t touch."',
+        text: '"Pulsing warm?! Ha—Vault I isn’t a broken cage, it’s a waking beacon! Take this gold and Runeshard for Bram’s forge."',
         choices: [
           {
-            text: 'You’ve got yourself a delve partner, Maren.',
+            text: 'Appreciate it, Maren. Save a Frost rune for Vault I.',
             tag: 'quest',
             nextNodeId: null,
             effects: [
+              { type: 'setFlag', flag: 'maren_rewarded', value: true },
               { type: 'completeQuest', questId: 'sq_whispering_rune' },
               { type: 'changeAffinity', npcId: 'npc_maren', delta: 2 },
               { type: 'addGold', amount: 25 },
+              { type: 'giveItem', itemId: 'mat_runeshard', qty: 1 },
               {
                 type: 'addClue',
                 clueId: 'clue_vault_beacon',
                 title: 'The Singing Stones',
-                text: 'Maren Kael confirmed the Vault I keystone is pulsing like a waking beacon—not a broken cage, but a signal calling out to the other four Vaults.',
+                text: 'Vault I’s keystone is pulsing like a waking beacon calling the other four Vaults.',
               },
             ],
           },
         ],
       },
+      after_reward: {
+        id: 'after_reward',
+        speakerName: 'Maren Kael',
+        speakerTitle: 'Wandering Runesmith',
+        speakerNpcId: 'npc_maren',
+        text: '"The Oath Stone north in Alderbrook Hills is humming even louder. Check the fissure up there when you’re ready."',
+        choices: [{ text: 'Will do, Maren.', nextNodeId: null }],
+      },
     },
   },
 
   // ---------------------------------------------------------------------------
-  // BRAM IRONFOOT — Dwarven Blacksmith (Upgrades & Runes Teaser)
+  // BRAM IRONFOOT — Dwarven Blacksmith (Real 20% Forge Discount!)
   // ---------------------------------------------------------------------------
   {
     id: 'dlg_bram',
     entryNodeId: 'intro',
+    conditionalEntries: [
+      { condition: { type: 'hasFlag', flag: 'bram_discount' }, nodeId: 'return_discount' },
+      { condition: { type: 'hasFlag', flag: 'met_bram' }, nodeId: 'return_plain' },
+    ],
     nodes: {
       intro: {
         id: 'intro',
         speakerName: 'Bram Ironfoot',
         speakerTitle: 'Master Blacksmith',
         speakerNpcId: 'npc_bram',
-        text: 'Sparks dance off his anvil as he sets down a glowing bar of steel and wipes his brow. "Afternoon, {playerName}. Bring me Runeshards from the hills north of the arch—I’ll reforge your gear up to +5 and bind Fire, Frost, or Shadow runes right into the fuller."',
+        text: 'Sparks fly off his anvil. "Bring Runeshards from the hills—I’ll reforge steel up to +5 and bind Fire, Frost, or Shadow runes."',
         choices: [
           {
-            text: 'Let’s use the forge — upgrade gear or bind a rune.',
+            text: 'Let’s use the forge now.',
+            tag: 'quest',
+            nextNodeId: null,
+            effects: [
+              { type: 'setFlag', flag: 'met_bram', value: true },
+              { type: 'openModal', modal: 'forge' },
+            ],
+          },
+          {
+            text: 'Honest forge-work—mind teaching me how Vault-shards temper steel?',
+            tag: 'insight',
+            nextNodeId: 'grant_discount',
+            effects: [
+              { type: 'setFlag', flag: 'met_bram', value: true },
+              { type: 'setFlag', flag: 'bram_discount', value: true },
+              { type: 'changeAffinity', npcId: 'npc_bram', delta: 2 },
+            ],
+          },
+          { text: 'I’ll be back with shards.', nextNodeId: null },
+        ],
+      },
+      grant_discount: {
+        id: 'grant_discount',
+        speakerName: 'Bram Ironfoot',
+        speakerTitle: 'Master Blacksmith',
+        speakerNpcId: 'npc_bram',
+        text: 'He grins beneath his copper beard. "Finally someone who respects steel! Step inside my workshop anytime—20% off your reforging."',
+        choices: [
+          {
+            text: 'Open Forge (20% discount active)',
             tag: 'quest',
             nextNodeId: null,
             effects: [{ type: 'openModal', modal: 'forge' }],
           },
-          {
-            text: 'Wait—doesn’t the Third Oath forbid forging Vault-silver?',
-            tag: 'oath',
-            nextNodeId: 'bram_oath',
-          },
-          {
-            text: 'What kinds of weapons and armor do you work with?',
-            tag: 'insight',
-            nextNodeId: 'bram_craft',
-            effects: [{ type: 'changeAffinity', npcId: 'npc_bram', delta: 1 }],
-          },
-          { text: 'I’ll be back once I haul out some shards, Bram.', nextNodeId: null },
+          { text: 'Much obliged, Bram.', nextNodeId: null },
         ],
       },
-      bram_oath: {
-        id: 'bram_oath',
+      return_discount: {
+        id: 'return_discount',
         speakerName: 'Bram Ironfoot',
         speakerTitle: 'Master Blacksmith',
         speakerNpcId: 'npc_bram',
-        text: 'Bram’s eyes narrow, the warm cheer cooling for half a second. "Vault-*silver*, aye. Nasty, cold stuff—whispers when you hammer it. Runeshards are just crystal; honest fire keeps ’em tame. Though between us? Whoever murdered poor Haldor didn’t leave an ordinary coin behind. Smelled of old furnace soot, Rowan said."',
-        choices: [{ text: 'Noted. Keep the forge hot, Bram.', nextNodeId: null }],
+        text: '"Forge is hot and your 20% discount’s on the slate, {playerName}. Need steel tempered?"',
+        choices: [
+          { text: 'Open Forge', tag: 'quest', nextNodeId: null, effects: [{ type: 'openModal', modal: 'forge' }] },
+          { text: 'Not just yet.', nextNodeId: null },
+        ],
       },
-      bram_craft: {
-        id: 'bram_craft',
+      return_plain: {
+        id: 'return_plain',
         speakerName: 'Bram Ironfoot',
         speakerTitle: 'Master Blacksmith',
         speakerNpcId: 'npc_bram',
-        text: 'He taps the warm iron anvil with a grin. "Swords, curved dirks, rune-bound staves, reinforced bows—whatever feels right in your hands. No sense boxing a traveler into one trade when the Vaults reward folks who adapt."',
-        choices: [{ text: 'I’ll be back once I haul out some shards, Bram.', nextNodeId: null }],
+        text: '"Got fresh Runeshards from the hills? Step up to the anvil."',
+        choices: [
+          { text: 'Open Forge', tag: 'quest', nextNodeId: null, effects: [{ type: 'openModal', modal: 'forge' }] },
+          { text: 'Later, Bram.', nextNodeId: null },
+        ],
       },
     },
   },
 
   // ---------------------------------------------------------------------------
-  // MIRELLA — Innkeeper of The Copper Kettle (Town Hub, Cottage Deed & World Fling)
+  // MIRELLA — Keeper of The Copper Kettle (Inn Ledger Lead, Cottage & Free Cider!)
   // ---------------------------------------------------------------------------
   {
     id: 'dlg_mirella',
     entryNodeId: 'intro',
+    conditionalEntries: [
+      { condition: { type: 'hasFlag', flag: 'mirella_ledger_seen' }, nodeId: 'after_ledger' },
+      { condition: { type: 'hasFlag', flag: 'flirted_mirella' }, nodeId: 'after_flirt' },
+      { condition: { type: 'hasFlag', flag: 'met_mirella' }, nodeId: 'return_plain' },
+    ],
     nodes: {
       intro: {
         id: 'intro',
         speakerName: 'Mirella',
         speakerTitle: 'Keeper of The Copper Kettle',
         speakerNpcId: 'npc_mirella',
-        text: 'She leans on the warm timber doorframe, resting a copper tankard on her hip with a knowing grin. "Welcome to Alderbrook, {playerName}. Rooms are full of noisy treasure-hunters, stew’s spiced with thyme, and if you want the real gossip about town, you came to the right woman."',
+        text: '"Welcome to The Copper Kettle, {playerName}. Door’s open—stew’s hot inside, and rumors are free if you ask right."',
         choices: [
           {
-            text: 'I saw a cozy cottage for sale across the eastern brook. Who owns it?',
-            tag: 'quest',
-            nextNodeId: 'cottage_info',
-            effects: [{ type: 'startQuest', questId: 'sq_maple_cottage', stageId: 'earn_standing' }],
+            text: 'Who checked in right before Sir Haldor died?',
+            tag: 'insight',
+            nextNodeId: 'ledger_tip',
+            effects: [
+              { type: 'setFlag', flag: 'met_mirella', value: true },
+              { type: 'setFlag', flag: 'mirella_ledger_hint', value: true },
+            ],
           },
           {
-            text: 'Forget the rumors—what time does the innkeeper get off work?',
-            tag: 'flirt',
-            nextNodeId: 'mirella_flirt',
+            text: 'Who holds the deed to the empty cottage on Maple Lane?',
+            tag: 'quest',
+            nextNodeId: 'cottage_reply',
             effects: [
+              { type: 'setFlag', flag: 'met_mirella', value: true },
+              { type: 'startQuest', questId: 'sq_maple_cottage', stageId: 'earn_standing' },
+            ],
+          },
+          {
+            text: 'Never mind rumors—what time does the innkeeper get off work?',
+            tag: 'flirt',
+            nextNodeId: 'flirt_reply',
+            effects: [
+              { type: 'setFlag', flag: 'met_mirella', value: true },
               { type: 'setFlag', flag: 'flirted_mirella', value: true },
               { type: 'changeAffinity', npcId: 'npc_mirella', delta: 2 },
+              { type: 'giveItem', itemId: 'cons_cider', qty: 1 },
             ],
           },
-          {
-            text: 'Who arrived in town right before Sir Haldor died?',
-            tag: 'insight',
-            nextNodeId: 'mirella_guests',
-          },
-          { text: 'Maybe later, Mirella.', nextNodeId: null },
         ],
       },
-      cottage_info: {
-        id: 'cottage_info',
+      ledger_tip: {
+        id: 'ledger_tip',
         speakerName: 'Mirella',
         speakerTitle: 'Keeper of The Copper Kettle',
         speakerNpcId: 'npc_mirella',
-        text: '"Old Miller’s place on Maple Lane! Modest stone hearth, good roof, tiny herb patch out front. The council’s holding the deed for two hundred gold—or less if you actually help this town survive the mess brewing in the hills. Nice place to hang a sword... or share a kettle with someone special."',
-        choices: [{ text: 'I might just buy it once I earn the coin.', nextNodeId: null }],
+        text: '"A cloaked stranger took Room 2 and vanished before dawn. Step inside and read my Guest Ledger on the counter."',
+        choices: [{ text: 'I’ll head inside and check the ledger.', nextNodeId: null }],
       },
-      mirella_flirt: {
-        id: 'mirella_flirt',
+      cottage_reply: {
+        id: 'cottage_reply',
         speakerName: 'Mirella',
         speakerTitle: 'Keeper of The Copper Kettle',
         speakerNpcId: 'npc_mirella',
-        text: 'Her emerald eyes spark with wicked amusement as she steps a fraction closer. "Direct *and* easy on the eyes—now that’s rare among adventurers. Keep that charm intact after sunset, sweetheart. When the last loud mercenary snores off his ale, the back lantern stays lit."',
-        choices: [{ text: 'I’ll remember the back lantern.', nextNodeId: null }],
+        text: '"Old Miller’s place! 200 gold—or less once you help Alderbrook through this mess. Fine hearth to share someday."',
+        choices: [{ text: 'I’ll earn that deed.', nextNodeId: null }],
       },
-      mirella_guests: {
-        id: 'mirella_guests',
+      flirt_reply: {
+        id: 'flirt_reply',
         speakerName: 'Mirella',
         speakerTitle: 'Keeper of The Copper Kettle',
         speakerNpcId: 'npc_mirella',
-        text: '"Besides that silver-haired elf Sera and the horned scholar by the brook? One cloaked traveler paid in plain copper, drank nothing, and asked how old the cedar trees up by Haldor’s ridge were. Checked out an hour before dawn—and left the bed unmade."',
-        choices: [
-          {
-            text: 'Cedar trees... Rowan smelled cedar ash inside the tower.',
-            tag: 'insight',
-            condition: { type: 'hasFlag', flag: 'rowan_shared_secret' },
-            nextNodeId: null,
-            effects: [
-              {
-                type: 'addClue',
-                clueId: 'clue_cloaked_guest',
-                title: 'The Dawn Checkout',
-                text: 'A cloaked stranger stayed at The Copper Kettle asking about the cedar ridge, then vanished an hour before dawn—matching the cedar ash Rowan smelled in Haldor’s tower.',
-              },
-            ],
-          },
-          { text: 'Good eye, Mirella. I owe you a drink.', nextNodeId: null },
-        ],
+        text: 'Her emerald eyes gleam. "Bold *and* charming. Take a spiced cider on the house—and check my Guest Ledger inside."',
+        choices: [{ text: 'Thanks, Mirella. I’ll stop inside.', nextNodeId: null }],
+      },
+      after_ledger: {
+        id: 'after_ledger',
+        speakerName: 'Mirella',
+        speakerTitle: 'Keeper of The Copper Kettle',
+        speakerNpcId: 'npc_mirella',
+        text: '"Saw Room 2’s entry, did you? Cedar ridge lies north past the Stone Arch—watch your boots."',
+        choices: [{ text: 'Good eye, Mirella.', nextNodeId: null }],
+      },
+      after_flirt: {
+        id: 'after_flirt',
+        speakerName: 'Mirella',
+        speakerTitle: 'Keeper of The Copper Kettle',
+        speakerNpcId: 'npc_mirella',
+        text: '"Back lantern stays lit after dusk, sweetheart. Help yourself to the cider cask inside if you’re bruised."',
+        choices: [{ text: 'I’ll remember that.', nextNodeId: null }],
+      },
+      return_plain: {
+        id: 'return_plain',
+        speakerName: 'Mirella',
+        speakerTitle: 'Keeper of The Copper Kettle',
+        speakerNpcId: 'npc_mirella',
+        text: '"Door’s unlocked—step inside the Inn for warm cider or a look at my Guest Ledger."',
+        choices: [{ text: 'Thanks, Mirella.', nextNodeId: null }],
       },
     },
   },
@@ -508,16 +528,32 @@ export const ALDERBROOK_DIALOGUES: DialogueScript[] = [
   {
     id: 'dlg_pip',
     entryNodeId: 'intro',
+    conditionalEntries: [
+      { condition: { type: 'hasFlag', flag: 'pip_verse_heard' }, nodeId: 'after_verse' },
+    ],
     nodes: {
       intro: {
         id: 'intro',
         speakerName: 'Pip of Willowfen',
         speakerTitle: 'Tavern Bard',
         speakerNpcId: 'npc_pip',
-        text: 'He strums a bright, wistful chord on his lute. "Care for a verse, {playerName}? Folks only remember the grand chorus about the Five Oathkeepers—how they sealed the Pale War beneath five hills. Nobody sings the quiet sixth verse my grandmother taught me."',
+        text: 'He strums a minor chord. "Everyone sings of the Five Oathkeepers—nobody sings my grandmother’s quiet sixth verse."',
         choices: [
-          { text: 'How does the sixth verse go?', tag: 'oath', nextNodeId: 'sixth_verse' },
-          { text: 'Keep playing—it’s good for the square.', nextNodeId: null },
+          {
+            text: 'Play me the sixth verse.',
+            tag: 'oath',
+            nextNodeId: 'sixth_verse',
+            effects: [
+              { type: 'setFlag', flag: 'pip_verse_heard', value: true },
+              {
+                type: 'addClue',
+                clueId: 'clue_sixth_verse',
+                title: 'The Sixth Verse',
+                text: 'Old ballad hints six—not five—returned from the Vaults forty years ago.',
+              },
+            ],
+          },
+          { text: 'Keep playing—it lifts the square.', nextNodeId: null },
         ],
       },
       sixth_verse: {
@@ -525,46 +561,79 @@ export const ALDERBROOK_DIALOGUES: DialogueScript[] = [
         speakerName: 'Pip of Willowfen',
         speakerTitle: 'Tavern Bard',
         speakerNpcId: 'npc_pip',
-        text: 'He drops the melody to a haunting minor key: *"Five went down with blades of bright, / Six came back in borrowed light— / One they buried under stone, / Lest the realm recall the throne."* He blinks and forces a grin. "Chilly, right? Probably just old tavern nonsense."',
-        choices: [
-          {
-            text: '"Six came back..." I’m writing that down.',
-            tag: 'insight',
-            nextNodeId: null,
-            effects: [
-              {
-                type: 'addClue',
-                clueId: 'clue_sixth_verse',
-                title: 'The Forgotten Sixth Verse',
-                text: 'Pip’s old ballad hints that six—not five—returned from the Vaults forty years ago, and one was buried beneath stone.',
-              },
-            ],
-          },
-        ],
+        text: '*"Five went down with blades of bright, / Six came back in borrowed light— / One they buried under stone."* Chilly, right?',
+        choices: [{ text: '"Six came back..." I’ll remember that.', nextNodeId: null }],
+      },
+      after_verse: {
+        id: 'after_verse',
+        speakerName: 'Pip of Willowfen',
+        speakerTitle: 'Tavern Bard',
+        speakerNpcId: 'npc_pip',
+        text: '"♪ If you find the sixth name north of the arch, save me a rhyme for it! ♪"',
+        choices: [{ text: 'Will do, Pip.', nextNodeId: null }],
       },
     },
   },
+
   // ---------------------------------------------------------------------------
-  // CORIN WEAVER — Town Outfitter, Weapon Stall & Gear Dyer
+  // CORIN WEAVER — Town Outfitter & Gear Dyer
   // ---------------------------------------------------------------------------
   {
     id: 'dlg_corin',
     entryNodeId: 'intro',
+    conditionalEntries: [
+      { condition: { type: 'hasFlag', flag: 'met_corin' }, nodeId: 'return_shop' },
+    ],
     nodes: {
       intro: {
         id: 'intro',
         speakerName: 'Corin Weaver',
         speakerTitle: 'Outfitter & Dyer',
         speakerNpcId: 'npc_corin',
-        text: 'He shakes out a bolt of wine-red wool with a bright grin. "Traveler! Need a pointed hat, a quiet cowl, a proper bow, or a fresh dye bath for that tunic? Everything I stitch is built for real roads—not parlor portraits."',
+        text: '"Need a witch hat, shinobi cowl, recurve bow, or a fresh dye bath for that tunic? Step right up!"',
         choices: [
           {
-            text: 'Show me your gear, outfits, and fabric dyes.',
+            text: 'Show me your gear and dye vat.',
+            tag: 'quest',
+            nextNodeId: null,
+            effects: [
+              { type: 'setFlag', flag: 'met_corin', value: true },
+              { type: 'openModal', modal: 'tailor' },
+            ],
+          },
+          {
+            text: 'Any word on the relic-hunters heading north?',
+            tag: 'insight',
+            nextNodeId: 'corin_tip',
+            effects: [{ type: 'setFlag', flag: 'met_corin', value: true }],
+          },
+        ],
+      },
+      corin_tip: {
+        id: 'corin_tip',
+        speakerName: 'Corin Weaver',
+        speakerTitle: 'Outfitter & Dyer',
+        speakerNpcId: 'npc_corin',
+        text: '"Bunch of rough sorts camped west in Alderbrook Hills—even cracked a cart wheel hurrying off the road. Pack cider!"',
+        choices: [
+          {
+            text: 'Let’s see your gear & cider.',
             tag: 'quest',
             nextNodeId: null,
             effects: [{ type: 'openModal', modal: 'tailor' }],
           },
-          { text: 'Just browsing the square for now.', nextNodeId: null },
+          { text: 'Good to know, Corin.', nextNodeId: null },
+        ],
+      },
+      return_shop: {
+        id: 'return_shop',
+        speakerName: 'Corin Weaver',
+        speakerTitle: 'Outfitter & Dyer',
+        speakerNpcId: 'npc_corin',
+        text: '"Dye vat’s warm and shelves are stocked, {playerName}. Care to browse?"',
+        choices: [
+          { text: 'Open Outfitter & Dye Vat', tag: 'quest', nextNodeId: null, effects: [{ type: 'openModal', modal: 'tailor' }] },
+          { text: 'Just passing through.', nextNodeId: null },
         ],
       },
     },

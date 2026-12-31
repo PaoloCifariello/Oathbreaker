@@ -11,15 +11,15 @@ export const REGION1_QUESTS: QuestDefinition[] = [
     stages: [
       {
         id: 'gather_threads',
-        text: 'Inspect Sir Haldor’s watchtower',
+        text: 'Ask Rowan to unbar Haldor’s tower',
       },
       {
-        id: 'speak_rowan_and_sera',
-        text: 'Compare leads with Rowan & Sera',
+        id: 'inspect_tower',
+        text: 'Search inside Sir Haldor’s watchtower',
       },
       {
-        id: 'prepare_for_hills',
-        text: 'Cross the Northern Arch toward Vault I',
+        id: 'follow_north_trail',
+        text: 'Follow muddy tracks north to Alderbrook Hills',
       },
     ],
   },
