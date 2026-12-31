@@ -6,7 +6,7 @@ import { useI18n } from '@/i18n/useI18n';
 import { useGameStore } from '@/store/gameStore';
 import { useAssetsReady } from '@/systems/assets';
 import type { CharacterAppearance, Direction, GearSlot, ItemDefinition } from '@/types/game';
-import { ItemPixelIcon, RuneSocketPip, SlotPixelIcon } from './PixelIcons';
+import { ItemPixelIcon, SlotPixelIcon } from './PixelIcons';
 
 export interface VisualShopModalProps {
   open: boolean;
@@ -35,6 +35,10 @@ function shortBlurb(text: string): string {
   const words = first.split(/\s+/);
   if (words.length <= 12) return first;
   return `${words.slice(0, 11).join(' ')}…`;
+}
+
+function formatSigned(val: number): string {
+  return val > 0 ? `+${val}` : `${val}`;
 }
 
 /**
@@ -154,21 +158,27 @@ export function VisualShopModal({
       (eqDef?.attackBonus ?? 0) + (eqDef?.slot === 'weapon' ? (eqInst?.upgradeLevel ?? 0) * 3 : 0);
     const eqDefVal =
       (eqDef?.defenseBonus ?? 0) + (eqDef?.slot === 'armor' ? (eqInst?.upgradeLevel ?? 0) * 2 : 0);
+    const eqRune = eqDef?.runeBonus ?? 0;
+    const eqStealth = eqDef?.stealth ?? 0;
     const newAtk = item.attackBonus ?? 0;
     const newDef = item.defenseBonus ?? 0;
+    const newRune = item.runeBonus ?? 0;
+    const newStealth = item.stealth ?? 0;
 
     const atkDelta = newAtk - eqAtk;
     const defDelta = newDef - eqDefVal;
+    const runeDelta = newRune - eqRune;
+    const stealthDelta = newStealth - eqStealth;
     const isEquippedItem = eqInst?.itemId === item.id;
     const ownedInst = inventory.find((i) => i.itemId === item.id);
 
     // Pick single headline stat delta for compact grid card
-    let primaryStat: 'ATK' | 'DEF' | null = null;
+    let primaryStat: 'ATK' | 'DEF' | 'STEALTH' | null = null;
     let primaryDelta = 0;
     let curVal = 0;
     let nextVal = 0;
 
-    if (item.slot === 'weapon' || (newAtk > 0 && newDef === 0)) {
+    if (item.slot === 'weapon') {
       primaryStat = 'ATK';
       primaryDelta = atkDelta;
       curVal = eqAtk;
@@ -178,6 +188,11 @@ export function VisualShopModal({
       primaryDelta = defDelta;
       curVal = eqDefVal;
       nextVal = newDef;
+    } else if (newStealth !== 0 || eqStealth !== 0) {
+      primaryStat = 'STEALTH';
+      primaryDelta = stealthDelta;
+      curVal = eqStealth;
+      nextVal = newStealth;
     } else if (newAtk > 0 || eqAtk > 0) {
       primaryStat = 'ATK';
       primaryDelta = atkDelta;
@@ -190,10 +205,16 @@ export function VisualShopModal({
       ownedInst,
       atkDelta,
       defDelta,
+      runeDelta,
+      stealthDelta,
       eqAtk,
       eqDefVal,
+      eqRune,
+      eqStealth,
       newAtk,
       newDef,
+      newRune,
+      newStealth,
       primaryStat,
       primaryDelta,
       curVal,
@@ -315,33 +336,86 @@ export function VisualShopModal({
                         ? t('shop.cat.consumable')
                         : t(`gear.slot.${activeItem.slot}`, undefined, activeItem.slot)}
                     </span>
-                    {(activeItem.slot === 'weapon' || activeItem.slot === 'armor') && (
-                      <RuneSocketPip rune="none" />
-                    )}
                   </div>
                 </div>
                 <p className="inspector-line">{shortBlurb(activeItem.description)}</p>
 
-                {activeCompare && activeCompare.primaryStat && (
-                  <div className="inspector-compare">
-                    <span>
-                      {activeCompare.primaryStat} {activeCompare.curVal} → {activeCompare.nextVal}
-                    </span>
-                    <span
-                      className={
-                        activeCompare.primaryDelta > 0
-                          ? 'delta-up'
-                          : activeCompare.primaryDelta < 0
-                            ? 'delta-down'
-                            : 'delta-even'
-                      }
-                    >
-                      {activeCompare.primaryDelta > 0
-                        ? `(+${activeCompare.primaryDelta})`
-                        : activeCompare.primaryDelta < 0
-                          ? `(${activeCompare.primaryDelta})`
-                          : `(${t('shop.sameStats')})`}
-                    </span>
+                {activeCompare && (
+                  <div className="inspector-stats-block">
+                    {activeCompare.primaryStat && (
+                      <div className="inspector-compare">
+                        <span>
+                          {activeCompare.primaryStat === 'STEALTH'
+                            ? t('stat.stealth')
+                            : activeCompare.primaryStat}{' '}
+                          {activeCompare.curVal} → {activeCompare.nextVal}
+                        </span>
+                        <span
+                          className={
+                            activeCompare.primaryDelta > 0
+                              ? 'delta-up'
+                              : activeCompare.primaryDelta < 0
+                                ? 'delta-down'
+                                : 'delta-even'
+                          }
+                        >
+                          {activeCompare.primaryDelta > 0
+                            ? `(+${activeCompare.primaryDelta})`
+                            : activeCompare.primaryDelta < 0
+                              ? `(${activeCompare.primaryDelta})`
+                              : `(${t('shop.sameStats')})`}
+                        </span>
+                      </div>
+                    )}
+                    {activeCompare.primaryStat !== 'STEALTH' &&
+                      (activeCompare.newStealth !== 0 || activeCompare.eqStealth !== 0) && (
+                        <div className="inspector-compare">
+                          <span>
+                            {t('stat.stealth')} {formatSigned(activeCompare.eqStealth)} →{' '}
+                            {formatSigned(activeCompare.newStealth)}
+                          </span>
+                          <span
+                            className={
+                              activeCompare.stealthDelta > 0
+                                ? 'delta-up'
+                                : activeCompare.stealthDelta < 0
+                                  ? 'delta-down'
+                                  : 'delta-even'
+                            }
+                          >
+                            {activeCompare.stealthDelta !== 0
+                              ? `(${formatSigned(activeCompare.stealthDelta)})`
+                              : `(${t('shop.sameStats')})`}
+                          </span>
+                        </div>
+                      )}
+                    {(activeCompare.newRune > 0 || activeCompare.eqRune > 0) && (
+                      <div className="inspector-compare">
+                        <span>
+                          {t('stat.rune')} +{activeCompare.eqRune} → +{activeCompare.newRune}
+                        </span>
+                        <span
+                          className={
+                            activeCompare.runeDelta > 0
+                              ? 'delta-up'
+                              : activeCompare.runeDelta < 0
+                                ? 'delta-down'
+                                : 'delta-even'
+                          }
+                        >
+                          {activeCompare.runeDelta !== 0
+                            ? `(${formatSigned(activeCompare.runeDelta)})`
+                            : `(${t('shop.sameStats')})`}
+                        </span>
+                      </div>
+                    )}
+                  </div>
+                )}
+
+                {activeItem.slot === 'weapon' && activeItem.skillName && (
+                  <div className="inspector-weapon-skill">
+                    {t('gear.skill', { name: activeItem.skillName })}
+                    {activeItem.nativeBurstKey ? ` · ${t(activeItem.nativeBurstKey)}` : ''}
                   </div>
                 )}
 
@@ -457,9 +531,9 @@ export function VisualShopModal({
                               }`}
                             >
                               {cmp.primaryDelta > 0
-                                ? `+${cmp.primaryDelta} ${cmp.primaryStat}`
+                                ? `+${cmp.primaryDelta} ${cmp.primaryStat === 'STEALTH' ? t('stat.stealth') : cmp.primaryStat}`
                                 : cmp.primaryDelta < 0
-                                  ? `${cmp.primaryDelta} ${cmp.primaryStat}`
+                                  ? `${cmp.primaryDelta} ${cmp.primaryStat === 'STEALTH' ? t('stat.stealth') : cmp.primaryStat}`
                                   : t('shop.sameStats')}
                             </span>
                           )}
