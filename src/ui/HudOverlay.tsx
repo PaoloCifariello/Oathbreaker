@@ -26,12 +26,14 @@ export function HudOverlay() {
   const bossHud = useGameStore((s) => s.bossHud);
   const unlockedRunes = useGameStore((s) => s.unlockedRunes);
   const activeRune = useGameStore((s) => s.activeRune);
+  const abilityVfxTier = useGameStore((s) => s.abilityVfxTier);
   const inventory = useGameStore((s) => s.inventory);
   const audioMuted = useGameStore((s) => s.audioMuted);
   const toasts = useGameStore((s) => s.toasts);
   const toggleModal = useGameStore((s) => s.toggleModal);
   const cycleTimeOfDay = useGameStore((s) => s.cycleTimeOfDay);
   const cycleActiveRune = useGameStore((s) => s.cycleActiveRune);
+  const setAbilityVfxTier = useGameStore((s) => s.setAbilityVfxTier);
   const quickHeal = useGameStore((s) => s.quickHeal);
   const toggleAudioMute = useGameStore((s) => s.toggleAudioMute);
   const closeExamine = useGameStore((s) => s.closeExamine);
@@ -206,6 +208,22 @@ export function HudOverlay() {
                 >
                   {audioMuted ? `🔇 ${t('common.muted')}` : `🔊 ${t('common.on')}`}
                 </button>
+              </div>
+              <div className="popover-row">
+                <span className="popover-label">{t('combat.vfxTier')}</span>
+                <div className="lang-toggle-group">
+                  {([1, 2, 3] as const).map((tier) => (
+                    <button
+                      key={tier}
+                      type="button"
+                      className={`lang-btn ${abilityVfxTier === tier ? 'active' : ''}`}
+                      onMouseDown={keepCanvasFocus}
+                      onClick={() => setAbilityVfxTier(tier)}
+                    >
+                      T{tier}
+                    </button>
+                  ))}
+                </div>
               </div>
             </div>
           )}

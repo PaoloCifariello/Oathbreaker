@@ -2,11 +2,20 @@ import Phaser from 'phaser';
 import { ENEMY_REGISTRY, ITEM_REGISTRY } from '@/data/registries';
 import { ensureCharacterSheet } from '@/game/art/characterCompositor';
 import { TILE_SIZE } from '@/game/art/tilesetBuilder';
+import { ensureSmearArcTexture, PlayerWeaponRig } from '@/game/art/weaponRenderer';
 import { gameEvents } from '@/game/events';
+import { translate } from '@/i18n';
 import { useGameStore } from '@/store/gameStore';
-import type { Direction, EnemyDefinition, MapEnemySpawn, RuneElement } from '@/types/game';
+import type {
+  AbilityVfxTier,
+  Direction,
+  EnemyDefinition,
+  MapEnemySpawn,
+  RuneElement,
+  WeaponAnimStyle,
+} from '@/types/game';
 
-type EnemyAiState = 'patrol' | 'chase' | 'telegraph' | 'lunge' | 'recover';
+type EnemyAiState = 'patrol' | 'chase' | 'telegraph' | 'lunge' | 'recover' | 'staggered';
 
 interface ActiveEnemy {
   spawnKey: string;
@@ -18,11 +27,17 @@ interface ActiveEnemy {
   patrolRadius: number;
   hp: number;
   maxHp: number;
+  posture: number;
+  maxPosture: number;
+  hasGuard: boolean;
   facing: Direction;
   state: EnemyAiState;
   stateTimer: number;
+  telegraphMaxMs: number;
   lungeVx: number;
   lungeVy: number;
+  lungeDx: number;
+  lungeDy: number;
   lungeDealtDamage: boolean;
   knockVx: number;
   knockVy: number;
@@ -30,9 +45,13 @@ interface ActiveEnemy {
   burnTicks: number;
   burnTimer: number;
   chillTimer: number;
+  exposedTimer: number; // opened by Shadow disrupt for backstab crits
   hpBg: Phaser.GameObjects.Rectangle;
   hpFill: Phaser.GameObjects.Rectangle;
+  guardIcon: Phaser.GameObjects.Text;
+  posturePips: Phaser.GameObjects.Rectangle[];
   telegraphIcon: Phaser.GameObjects.Text;
+  telegraphZone: Phaser.GameObjects.Graphics;
   dead: boolean;
 }
 
@@ -42,8 +61,11 @@ interface ActiveProjectile {
   vy: number;
   lifeMs: number;
   damage: number;
+  postureDamage: number;
   element: RuneElement;
   fromRune: boolean;
+  tier: AbilityVfxTier;
+  piercing: boolean;
   hitEnemyIds: Set<string>;
 }
 
@@ -54,6 +76,20 @@ interface ShadowEchoInstance {
   y: number;
   remainingMs: number;
   pulseTimer: number;
+}
+
+interface PendingAttack {
+  phase: 'windup' | 'active' | 'follow';
+  timerMs: number;
+  activeMs: number;
+  followMs: number;
+  animStyle: WeaponAnimStyle;
+  comboVariant: 0 | 1 | 2;
+  dx: number;
+  dy: number;
+  dir: Direction;
+  isRiposte: boolean;
+  executedHit: boolean;
 }
 
 export interface ActionCombatCallbacks {
@@ -68,29 +104,47 @@ export interface ActionCombatCallbacks {
   ) => void;
 }
 
+function vecToCardinalDir(dx: number, dy: number): Direction {
+  if (Math.abs(dx) > Math.abs(dy)) return dx < 0 ? 'left' : 'right';
+  return dy < 0 ? 'up' : 'down';
+}
+
 /**
- * Minish Cap-style real-time on-map action combat & direct elemental Rune casting.
- * Unifies exploration, dungeon combat, and Fire/Frost/Shadow spatial puzzles with zero scene freezes.
+ * Minish Cap × Hyper Light Drifter real-time action combat with:
+ * - Decoupled pixel-snapped weapon rig & per-animStyle pixel smear arcs
+ * - Multi-phase windup -> active -> follow-through swings + hero body lunge
+ * - Enemy duel archetypes (flanker / shielded / charger), ground danger telegraphs & posture breaks
+ * - Perfect Dodge i-frame counter (Riposte), Fire guard-crack, Frost Shatter & Shadow flank-step
+ * - Future-proof Ability VFX Tier (1 | 2 | 3) hooks
  */
 export class ActionCombatSystem {
   private scene: Phaser.Scene;
   private player!: Phaser.Physics.Arcade.Sprite;
   private getFacing!: () => Direction;
+  private setFacing?: (dir: Direction) => void;
   private callbacks: ActionCombatCallbacks;
+  private weaponRig: PlayerWeaponRig | null = null;
   private enemies: ActiveEnemy[] = [];
   private projectiles: ActiveProjectile[] = [];
   private shadowEcho: ShadowEchoInstance | null = null;
   private staticColliders!: Phaser.Physics.Arcade.StaticGroup;
 
+  private pendingAttack: PendingAttack | null = null;
   private attackCooldownMs = 0;
   private comboStep = 0;
   private comboResetMs = 0;
+  private lungeVx = 0;
+  private lungeVy = 0;
+  private lungeActiveMs = 0;
+
   private runeCooldownMs = 0;
   private rollCooldownMs = 0;
   private rollActiveMs = 0;
   private rollVx = 0;
   private rollVy = 0;
   private rollGhostTick = 0;
+  private riposteReadyMs = 0;
+
   private playerInvulnMs = 0;
   private hitStopMs = 0;
   private isSafeZone = false;
@@ -106,11 +160,20 @@ export class ActionCombatSystem {
     getFacing: () => Direction,
     staticColliders: Phaser.Physics.Arcade.StaticGroup,
     isSafeZone: boolean,
+    setFacing?: (dir: Direction) => void,
   ): void {
     this.player = player;
     this.getFacing = getFacing;
+    this.setFacing = setFacing;
     this.staticColliders = staticColliders;
     this.isSafeZone = isSafeZone;
+    this.weaponRig?.destroy();
+    this.weaponRig = new PlayerWeaponRig(this.scene, isSafeZone);
+  }
+
+  private callout(key: string, fallback: string): string {
+    const st = useGameStore.getState();
+    return translate(key, st.locale, st.bodyFrame, undefined, fallback);
   }
 
   spawnEnemies(spawns: MapEnemySpawn[] | undefined, mapId: string): void {
@@ -147,8 +210,30 @@ export class ActionCombatSystem {
         .setOrigin(0, 0.5)
         .setDepth(1641)
         .setVisible(false);
+
+      const maxPosture = def.maxPosture ?? (def.hasFrontalGuard ? 3 : 2);
+      const hasGuard = Boolean(def.hasFrontalGuard);
+      const guardIcon = this.scene.add
+        .text(x - barW / 2 - 5, y - 32, '🛡', {
+          fontFamily: 'Silkscreen, monospace',
+          fontSize: '7px',
+          color: '#e8c468',
+        })
+        .setOrigin(0.5)
+        .setDepth(1642)
+        .setVisible(hasGuard);
+
+      const posturePips: Phaser.GameObjects.Rectangle[] = [];
+      for (let i = 0; i < maxPosture; i++) {
+        const pip = this.scene.add
+          .rectangle(x, y - 31, 4, 2, 0xf2c95c, 1)
+          .setDepth(1641)
+          .setVisible(hasGuard);
+        posturePips.push(pip);
+      }
+
       const telegraphIcon = this.scene.add
-        .text(x, y - 42, '!', {
+        .text(x, y - 43, '!', {
           fontFamily: 'Silkscreen, monospace',
           fontSize: '10px',
           color: '#ff6e59',
@@ -158,6 +243,8 @@ export class ActionCombatSystem {
         .setOrigin(0.5)
         .setDepth(1690)
         .setVisible(false);
+
+      const telegraphZone = this.scene.add.graphics().setDepth(5).setVisible(false);
 
       this.enemies.push({
         spawnKey,
@@ -169,11 +256,17 @@ export class ActionCombatSystem {
         patrolRadius: sp.patrolRadius ?? 38,
         hp: def.maxHp,
         maxHp: def.maxHp,
+        posture: maxPosture,
+        maxPosture,
+        hasGuard,
         facing: 'down',
         state: 'patrol',
         stateTimer: 800 + Math.random() * 1200,
+        telegraphMaxMs: 560,
         lungeVx: 0,
         lungeVy: 0,
+        lungeDx: 0,
+        lungeDy: 1,
         lungeDealtDamage: false,
         knockVx: 0,
         knockVy: 0,
@@ -181,17 +274,27 @@ export class ActionCombatSystem {
         burnTicks: 0,
         burnTimer: 0,
         chillTimer: 0,
+        exposedTimer: 0,
         hpBg,
         hpFill,
+        guardIcon,
+        posturePips,
         telegraphIcon,
+        telegraphZone,
         dead: false,
       });
     }
   }
 
+  /** Returns active dodge-roll OR micro attack step-lunge velocity override for WorldScene */
   getRollVelocity(): { vx: number; vy: number } | null {
-    if (this.rollActiveMs <= 0) return null;
-    return { vx: this.rollVx, vy: this.rollVy };
+    if (this.rollActiveMs > 0) {
+      return { vx: this.rollVx, vy: this.rollVy };
+    }
+    if (this.lungeActiveMs > 0) {
+      return { vx: this.lungeVx, vy: this.lungeVy };
+    }
+    return null;
   }
 
   getShadowEchoPosition(): { x: number; y: number } | null {
@@ -203,11 +306,15 @@ export class ActionCombatSystem {
     return this.rollActiveMs > 0;
   }
 
-  /** Trigger a snappy Space dodge-roll with brief i-frames */
+  /** Trigger a snappy Space dodge-roll with i-frames + Perfect Dodge Riposte detection! */
   tryDodgeRoll(moveDx: number, moveDy: number): boolean {
     if (this.rollCooldownMs > 0 || this.rollActiveMs > 0 || this.recoveringFromDefeat) {
       return false;
     }
+    // Cancel attack windup cleanly into dodge-roll for crisp action responsiveness
+    this.pendingAttack = null;
+    this.lungeActiveMs = 0;
+
     let dx = moveDx;
     let dy = moveDy;
     if (dx === 0 && dy === 0) {
@@ -218,105 +325,278 @@ export class ActionCombatSystem {
       else dy = 1;
     }
     const len = Math.hypot(dx, dy) || 1;
-    const rollSpeed = 182;
+    const rollSpeed = 186;
     this.rollVx = (dx / len) * rollSpeed;
     this.rollVy = (dy / len) * rollSpeed;
-    this.rollActiveMs = 200;
-    this.rollCooldownMs = 460;
-    this.playerInvulnMs = Math.max(this.playerInvulnMs, 260);
+    this.rollActiveMs = 205;
+    this.rollCooldownMs = 440;
+    this.playerInvulnMs = Math.max(this.playerInvulnMs, 285);
     this.rollGhostTick = 0;
 
+    // Check Perfect Dodge window: rolling through an imminent enemy telegraph or active lunge!
+    const dodgedIncoming = this.enemies.some((e) => {
+      if (e.dead) return false;
+      const dist = Phaser.Math.Distance.Between(this.player.x, this.player.y, e.sprite.x, e.sprite.y);
+      if (dist > 74) return false;
+      return (e.state === 'telegraph' && e.stateTimer <= 340) || e.state === 'lunge';
+    });
+
     this.callbacks.onAudioEvent?.('dodge');
-    this.spawnDustBurst(this.player.x, this.player.y - 2, 0xe8d9be, 5);
+    if (dodgedIncoming) {
+      this.riposteReadyMs = 2400;
+      this.rollCooldownMs = 260; // snappy stamina/cooldown reward
+      this.hitStopMs = 65; // crisp slow-hit dramatic beat!
+      this.callbacks.onAudioEvent?.('crit');
+      this.spawnDustBurst(this.player.x, this.player.y - 6, 0xffe478, 9);
+      this.spawnFloatingText(
+        this.player.x,
+        this.player.y - 34,
+        this.callout('combat.perfect', 'PERFECT!'),
+        '#ffe875',
+      );
+      // Crisp stepped golden afterimage at dodge origin
+      const ghost = this.scene.add
+        .image(this.player.x, this.player.y, this.player.texture.key, this.player.frame.name)
+        .setOrigin(0.5, 0.85)
+        .setAlpha(0.75)
+        .setTint(0xffe478)
+        .setDepth(this.player.y - 1);
+      this.scene.tweens.add({
+        targets: ghost,
+        alpha: 0,
+        duration: 280,
+        onComplete: () => ghost.destroy(),
+      });
+    } else {
+      this.spawnDustBurst(this.player.x, this.player.y - 2, 0xe8d9be, 5);
+    }
     return true;
   }
 
-  /** Trigger an instant on-map melee combo slash or ranged shot */
+  /** Begin a multi-phase animated weapon attack (windup -> active smear -> follow-through) */
   tryPrimaryAttack(aimWorldX?: number, aimWorldY?: number): boolean {
-    if (this.isSafeZone || this.attackCooldownMs > 0 || this.rollActiveMs > 0 || this.recoveringFromDefeat) {
+    if (
+      this.isSafeZone ||
+      this.attackCooldownMs > 0 ||
+      this.pendingAttack ||
+      this.rollActiveMs > 0 ||
+      this.recoveringFromDefeat
+    ) {
       return false;
     }
 
     const stats = useGameStore.getState().getCombatStats();
     const { dx, dy } = this.computeAimVector(aimWorldX, aimWorldY);
+    const dir = vecToCardinalDir(dx, dy);
+    this.setFacing?.(dir);
 
-    if (stats.weaponVisual === 'bow' || stats.weaponVisual === 'staff') {
-      this.attackCooldownMs = 320;
-      const isStaff = stats.weaponVisual === 'staff';
-      const tex = isStaff ? 'fx_projectile_arcane' : 'fx_projectile_arrow';
-      const proj = this.scene.add
-        .image(this.player.x + dx * 10, this.player.y - 10 + dy * 10, tex)
-        .setDepth(1560);
-      proj.setRotation(Math.atan2(dy, dx));
-      this.projectiles.push({
-        sprite: proj,
-        vx: dx * 215,
-        vy: dy * 215,
-        lifeMs: 650,
-        damage: Math.round(stats.attack * (isStaff ? 1.05 : 1.0)),
-        element: stats.weaponRune,
-        fromRune: false,
-        hitEnemyIds: new Set(),
-      });
-      this.callbacks.onAudioEvent?.('shoot');
-      return true;
+    const isRiposte = this.riposteReadyMs > 0;
+    if (isRiposte) {
+      this.riposteReadyMs = 0;
     }
 
-    // Snappy 3-hit melee crescent slash (Minish Cap feel!)
+    const style = stats.animStyle;
+    const comboVariant = (
+      isRiposte
+        ? 2
+        : style === 'longsword'
+          ? (this.comboStep % 3)
+          : (this.comboStep % 2)
+    ) as 0 | 1 | 2;
+
     this.comboStep = (this.comboStep + 1) % 3;
-    const isFinisher = this.comboStep === 0;
-    this.comboResetMs = 820;
-    this.attackCooldownMs = isFinisher ? 310 : 210;
+    this.comboResetMs = 880;
 
-    const sx = this.player.x + dx * 14;
-    const sy = this.player.y - 10 + dy * 14;
-    const slash = this.scene.add
-      .image(sx, sy, isFinisher ? 'fx_slash_finisher' : 'fx_slash_arc')
-      .setDepth(1580)
-      .setRotation(Math.atan2(dy, dx))
-      .setScale(isFinisher ? 1.25 : 1.0);
-    if (this.comboStep === 2) {
-      slash.setFlipY(true);
+    // Distinct per-animStyle timing cadence (windup / active / follow-through)
+    let windupMs = 50;
+    let activeMs = 100;
+    let followMs = 80;
+    if (style === 'daggers_dual') {
+      windupMs = 34;
+      activeMs = 85;
+      followMs = 60;
+    } else if (style === 'greatsword') {
+      windupMs = 112;
+      activeMs = 128;
+      followMs = 115;
+    } else if (style === 'bow') {
+      windupMs = 95;
+      activeMs = 80;
+      followMs = 85;
+    } else if (style === 'staff') {
+      windupMs = 58;
+      activeMs = 95;
+      followMs = 75;
     }
+    if (isRiposte) {
+      windupMs = 28;
+    }
+
+    this.attackCooldownMs = windupMs + activeMs + Math.round(followMs * 0.7);
+    this.pendingAttack = {
+      phase: 'windup',
+      timerMs: windupMs,
+      activeMs,
+      followMs,
+      animStyle: style,
+      comboVariant,
+      dx,
+      dy,
+      dir,
+      isRiposte,
+      executedHit: false,
+    };
+
+    this.weaponRig?.setSwingPhase('windup', windupMs, style, dir, comboVariant);
+    return true;
+  }
+
+  private executeAttackActivePhase(atk: PendingAttack): void {
+    const st = useGameStore.getState();
+    const stats = st.getCombatStats();
+    const tier = st.abilityVfxTier;
+
+    this.weaponRig?.setSwingPhase('active', atk.activeMs, atk.animStyle, atk.dir, atk.comboVariant);
+
+    // Hero body micro step-lunge so every swing carries tactile forward momentum!
+    if (atk.animStyle !== 'bow') {
+      const lungeSpeed = atk.isRiposte
+        ? 155
+        : atk.animStyle === 'daggers_dual'
+          ? 112
+          : atk.animStyle === 'longsword' && atk.comboVariant === 2
+            ? 122
+            : atk.animStyle === 'greatsword'
+              ? 86
+              : 62;
+      this.lungeVx = atk.dx * lungeSpeed;
+      this.lungeVy = atk.dy * lungeSpeed;
+      this.lungeActiveMs = atk.isRiposte ? 115 : 80;
+    }
+
+    // Spawn custom per-animStyle pixel-snapped smear arc!
+    const smearTex = ensureSmearArcTexture(
+      this.scene,
+      atk.animStyle,
+      atk.comboVariant,
+      stats.weaponRune,
+      tier,
+      atk.dir,
+      atk.isRiposte,
+    );
+    const sx = Math.round(this.player.x + atk.dx * (atk.animStyle === 'greatsword' ? 16 : 13));
+    const sy = Math.round(this.player.y - 10 + atk.dy * (atk.animStyle === 'greatsword' ? 14 : 12));
+    const smear = this.scene.add
+      .image(sx, sy, smearTex)
+      .setDepth(this.player.y + 4)
+      .setAlpha(0.96);
 
     this.scene.tweens.add({
-      targets: slash,
+      targets: smear,
       alpha: 0,
-      scaleX: isFinisher ? 1.45 : 1.18,
-      scaleY: isFinisher ? 1.45 : 1.18,
-      duration: 145,
-      ease: 'Quad.easeOut',
-      onComplete: () => slash.destroy(),
+      duration: Math.max(120, atk.activeMs + 45),
+      ease: 'Stepped',
+      easeParams: [3],
+      onComplete: () => smear.destroy(),
     });
 
+    if (atk.isRiposte) {
+      this.spawnFloatingText(
+        this.player.x,
+        this.player.y - 34,
+        this.callout('combat.riposte', 'RIPOSTE!'),
+        '#ffe875',
+      );
+    }
+
+    // Ranged Bow / Staff release
+    if (atk.animStyle === 'bow' || atk.animStyle === 'staff') {
+      this.callbacks.onAudioEvent?.('shoot');
+      const isStaff = atk.animStyle === 'staff';
+      const tex = isStaff ? 'fx_projectile_arcane' : 'fx_projectile_arrow';
+      const spreadAngles = tier === 3 ? [-0.22, 0, 0.22] : tier === 2 ? [-0.1, 0.1] : [0];
+      const baseAngle = Math.atan2(atk.dy, atk.dx);
+
+      for (const offset of spreadAngles) {
+        const a = baseAngle + offset;
+        const vx = Math.cos(a) * (isStaff ? 205 : 235);
+        const vy = Math.sin(a) * (isStaff ? 205 : 235);
+        const proj = this.scene.add
+          .image(Math.round(this.player.x + Math.cos(a) * 10), Math.round(this.player.y - 10 + Math.sin(a) * 10), tex)
+          .setDepth(1565)
+          .setRotation(a);
+        this.projectiles.push({
+          sprite: proj,
+          vx,
+          vy,
+          lifeMs: 680,
+          damage: Math.round(stats.attack * (atk.isRiposte ? 1.7 : isStaff ? 1.05 : 1.0)),
+          postureDamage: atk.isRiposte ? 3 : 1,
+          element: stats.weaponRune,
+          fromRune: false,
+          tier,
+          piercing: tier >= 2 || atk.isRiposte,
+          hitEnemyIds: new Set(),
+        });
+      }
+      return;
+    }
+
+    // Melee hit detection (longsword / daggers_dual / greatsword)
     this.callbacks.onAudioEvent?.('slash');
+    const isHeavy =
+      atk.isRiposte ||
+      atk.animStyle === 'greatsword' ||
+      (atk.animStyle === 'longsword' && atk.comboVariant === 2);
 
-    const baseDmg = Math.round(stats.attack * (isFinisher ? 1.38 : 1.0));
-    const reach = isFinisher ? 36 : 30;
-    let landed = false;
+    const baseMult = atk.isRiposte
+      ? 1.85
+      : atk.animStyle === 'greatsword'
+        ? 1.38
+        : atk.animStyle === 'daggers_dual'
+          ? 0.96
+          : atk.comboVariant === 2
+            ? 1.35
+            : 1.0;
 
+    const baseDmg = Math.round(stats.attack * baseMult);
+    const reach =
+      (atk.animStyle === 'greatsword' ? 42 : atk.comboVariant === 2 || atk.isRiposte ? 38 : 32) +
+      (tier - 1) * 4;
+    const posturePower = atk.isRiposte ? 4 : atk.animStyle === 'greatsword' ? 2 : isHeavy ? 2 : 1;
+
+    if (atk.animStyle === 'greatsword') {
+      // Ground shockwave dust on heavy cleave!
+      this.spawnDustBurst(sx, sy + 6, 0xd9cbb2, 6 + tier * 2);
+    }
+
+    let landedHeavy = false;
     for (const enemy of this.enemies) {
       if (enemy.dead) continue;
       const ex = enemy.sprite.x - this.player.x;
       const ey = enemy.sprite.y - this.player.y;
       const dist = Math.hypot(ex, ey);
       if (dist > reach) continue;
-      // Generous 140-degree front cone check
-      const dot = dist > 1 ? (ex * dx + ey * dy) / dist : 1;
-      if (dot < -0.15 && dist > 14) continue;
+      const dot = dist > 1 ? (ex * atk.dx + ey * atk.dy) / dist : 1;
+      const coneMin = atk.animStyle === 'greatsword' ? -0.35 : -0.15;
+      if (dot < coneMin && dist > 14) continue;
 
-      this.damageEnemy(enemy, baseDmg, stats.weaponRune, dx, dy, isFinisher);
-      landed = true;
+      this.damageEnemy(enemy, baseDmg, stats.weaponRune, atk.dx, atk.dy, {
+        isHeavy,
+        isRiposte: atk.isRiposte,
+        postureDamage: posturePower,
+        unblockable: atk.isRiposte,
+      });
+      if (isHeavy) landedHeavy = true;
     }
 
-    if (landed && isFinisher) {
-      this.hitStopMs = 40;
-      this.scene.cameras.main.shake(90, 0.004);
+    if (landedHeavy) {
+      this.hitStopMs = Math.max(this.hitStopMs, atk.animStyle === 'greatsword' || atk.isRiposte ? 55 : 42);
+      this.scene.cameras.main.shake(95, atk.animStyle === 'greatsword' ? 0.0055 : 0.004);
     }
-    return true;
   }
 
-  /** Direct Zelda-style Elemental Rune cast (Fire / Frost / Shadow) — works in combat & puzzles! */
+  /** Direct Zelda-style Elemental Rune cast (`Q` / Right-Click) with Tier 1 / 2 / 3 VFX hooks! */
   tryCastRune(aimWorldX?: number, aimWorldY?: number): boolean {
     if (this.runeCooldownMs > 0 || this.recoveringFromDefeat) return false;
     const st = useGameStore.getState();
@@ -326,8 +606,12 @@ export class ActionCombatSystem {
       return false;
     }
 
-    this.runeCooldownMs = element === 'shadow' ? 650 : 420;
+    const tier = st.abilityVfxTier;
+    this.runeCooldownMs = element === 'shadow' ? 620 : 420;
     const { dx, dy } = this.computeAimVector(aimWorldX, aimWorldY);
+    const dir = vecToCardinalDir(dx, dy);
+    this.setFacing?.(dir);
+
     const stats = st.getCombatStats();
     this.callbacks.onAudioEvent?.('rune', element);
 
@@ -340,29 +624,249 @@ export class ActionCombatSystem {
     });
 
     if (element === 'shadow') {
-      this.spawnShadowEcho(this.player.x, this.player.y);
+      this.castShadowRune(dx, dy, tier, stats.attack);
       return true;
     }
 
-    // Fire or Frost projectile that interacts with BOTH enemies AND dungeon puzzles!
-    const tex = element === 'fire' ? 'fx_rune_fire' : 'fx_rune_frost';
-    const speed = element === 'fire' ? 182 : 196;
-    const proj = this.scene.add
-      .image(this.player.x + dx * 10, this.player.y - 10 + dy * 10, tex)
-      .setDepth(1570)
-      .setRotation(Math.atan2(dy, dx));
+    if (element === 'fire') {
+      this.castFireRune(dx, dy, dir, tier, stats.attack);
+      return true;
+    }
 
-    this.projectiles.push({
-      sprite: proj,
-      vx: dx * speed,
-      vy: dy * speed,
-      lifeMs: 820,
-      damage: Math.max(8, Math.round(stats.attack * 0.92)),
-      element,
-      fromRune: true,
-      hitEnemyIds: new Set(),
-    });
+    this.castFrostRune(dx, dy, tier, stats.attack);
     return true;
+  }
+
+  private castFireRune(
+    dx: number,
+    dy: number,
+    dir: Direction,
+    tier: AbilityVfxTier,
+    attack: number,
+  ): void {
+    const baseAngle = Math.atan2(dy, dx);
+    // Tier 1: single bolt; Tier 2: 3-ember fan; Tier 3: 3-ember fan + Fire Crescent Wave + Ember Ring!
+    const angles = tier === 1 ? [0] : [-0.26, 0, 0.26];
+    for (const off of angles) {
+      const a = baseAngle + off;
+      const proj = this.scene.add
+        .image(
+          Math.round(this.player.x + Math.cos(a) * 10),
+          Math.round(this.player.y - 10 + Math.sin(a) * 10),
+          'fx_rune_fire',
+        )
+        .setDepth(1570)
+        .setRotation(a);
+      this.projectiles.push({
+        sprite: proj,
+        vx: Math.cos(a) * 188,
+        vy: Math.sin(a) * 188,
+        lifeMs: 820,
+        damage: Math.max(8, Math.round(attack * (0.85 + tier * 0.12))),
+        postureDamage: tier >= 2 ? 4 : 2, // Fire cracks/shatters wooden guards!
+        element: 'fire',
+        fromRune: true,
+        tier,
+        piercing: tier === 3,
+        hitEnemyIds: new Set(),
+      });
+    }
+
+    if (tier >= 2) {
+      const waveTex = ensureSmearArcTexture(this.scene, 'greatsword', 0, 'fire', tier, dir, false);
+      const wave = this.scene.add
+        .image(Math.round(this.player.x + dx * 16), Math.round(this.player.y - 10 + dy * 14), waveTex)
+        .setDepth(1568);
+      this.scene.tweens.add({
+        targets: wave,
+        x: Math.round(wave.x + dx * 22),
+        y: Math.round(wave.y + dy * 22),
+        alpha: 0,
+        duration: 240,
+        onComplete: () => wave.destroy(),
+      });
+    }
+
+    if (tier === 3) {
+      // Signature Tier 3 stepped-pixel Ember Ring bursting around the hero!
+      this.spawnPixelRingBurst(this.player.x, this.player.y - 6, 46, 0xff9436, 0xffe27a, 14);
+      this.scene.cameras.main.shake(110, 0.005);
+      for (const e of this.enemies) {
+        if (e.dead) continue;
+        if (Phaser.Math.Distance.Between(this.player.x, this.player.y, e.sprite.x, e.sprite.y) <= 54) {
+          this.damageEnemy(e, Math.round(attack * 0.9), 'fire', dx, dy, {
+            isHeavy: true,
+            postureDamage: 4,
+            unblockable: true,
+          });
+        }
+      }
+    }
+  }
+
+  private castFrostRune(dx: number, dy: number, tier: AbilityVfxTier, attack: number): void {
+    const baseAngle = Math.atan2(dy, dx);
+    // Tier 1: single cyan lance; Tier 2: triple shard fan; Tier 3: triple lance + Frost Nova Crystal Burst!
+    const angles = tier === 1 ? [0] : [-0.28, 0, 0.28];
+    for (const off of angles) {
+      const a = baseAngle + off;
+      const proj = this.scene.add
+        .image(
+          Math.round(this.player.x + Math.cos(a) * 10),
+          Math.round(this.player.y - 10 + Math.sin(a) * 10),
+          'fx_rune_frost',
+        )
+        .setDepth(1570)
+        .setRotation(a);
+      this.projectiles.push({
+        sprite: proj,
+        vx: Math.cos(a) * 204,
+        vy: Math.sin(a) * 204,
+        lifeMs: 820,
+        damage: Math.max(8, Math.round(attack * (0.8 + tier * 0.1))),
+        postureDamage: tier >= 2 ? 2 : 1,
+        element: 'frost',
+        fromRune: true,
+        tier,
+        piercing: tier === 3,
+        hitEnemyIds: new Set(),
+      });
+    }
+
+    if (tier === 3) {
+      // Signature Tier 3 stepped-pixel Frost Nova crystal burst chilling everything around hero!
+      this.spawnPixelRingBurst(this.player.x, this.player.y - 6, 52, 0x6fd6ff, 0xffffff, 16);
+      this.scene.cameras.main.shake(100, 0.0045);
+      for (const e of this.enemies) {
+        if (e.dead) continue;
+        if (Phaser.Math.Distance.Between(this.player.x, this.player.y, e.sprite.x, e.sprite.y) <= 58) {
+          this.damageEnemy(e, Math.round(attack * 0.8), 'frost', dx, dy, {
+            isHeavy: false,
+            postureDamage: 2,
+            unblockable: true,
+          });
+        }
+      }
+    }
+  }
+
+  private castShadowRune(dx: number, dy: number, tier: AbilityVfxTier, attack: number): void {
+    // Always leave a weighted Shadow Echo at origin so Vault I pressure plates ALWAYS work cleanly!
+    this.spawnShadowEcho(this.player.x, this.player.y);
+
+    // Tactical Combat Synergy: quick shadow-step / disrupt opening guarded foes to backstab crits!
+    let target: ActiveEnemy | null = null;
+    let bestDist = 104;
+    for (const e of this.enemies) {
+      if (e.dead) continue;
+      const d = Phaser.Math.Distance.Between(this.player.x, this.player.y, e.sprite.x, e.sprite.y);
+      if (d < bestDist) {
+        bestDist = d;
+        target = e;
+      }
+    }
+
+    if (!target) {
+      // Quick dark step forward even outside combat
+      if (!this.isSafeZone) {
+        this.spawnAfterimage(this.player.x, this.player.y, 0x9b5de5);
+      }
+      return;
+    }
+
+    // Leave 1–2 dark stepped pixel afterimages and expose/disrupt enemy guard!
+    this.spawnAfterimage(this.player.x, this.player.y, 0x9b5de5);
+    const toTargetX = target.sprite.x - this.player.x;
+    const toTargetY = target.sprite.y - this.player.y;
+    const len = Math.hypot(toTargetX, toTargetY) || 1;
+    const nx = toTargetX / len;
+    const ny = toTargetY / len;
+
+    // Brief i-frames + snappy shadow-step dash toward flank
+    this.playerInvulnMs = Math.max(this.playerInvulnMs, 240);
+    this.lungeVx = nx * (tier >= 2 ? 210 : 165);
+    this.lungeVy = ny * (tier >= 2 ? 210 : 165);
+    this.lungeActiveMs = 110;
+
+    if (tier >= 2) {
+      this.spawnAfterimage(
+        Math.round(this.player.x + nx * 12),
+        Math.round(this.player.y + ny * 12),
+        0xc78cff,
+      );
+    }
+
+    target.exposedTimer = 2600 + tier * 500;
+    this.damageEnemy(target, Math.round(attack * (0.65 + tier * 0.2)), 'shadow', nx, ny, {
+      isHeavy: tier >= 2,
+      postureDamage: tier >= 2 ? 3 : 2,
+      unblockable: true,
+    });
+
+    if (tier === 3) {
+      // Signature Tier 3 Shadow Cross-Blade Blink Phantom!
+      const crossTex = ensureSmearArcTexture(
+        this.scene,
+        'daggers_dual',
+        0,
+        'shadow',
+        3,
+        vecToCardinalDir(dx, dy),
+        false,
+      );
+      const cross = this.scene.add
+        .image(Math.round(target.sprite.x), Math.round(target.sprite.y - 10), crossTex)
+        .setDepth(1610);
+      this.scene.tweens.add({
+        targets: cross,
+        alpha: 0,
+        duration: 240,
+        onComplete: () => cross.destroy(),
+      });
+      this.spawnPixelRingBurst(target.sprite.x, target.sprite.y - 8, 34, 0xa864f5, 0xf2dbff, 12);
+    }
+  }
+
+  private spawnAfterimage(x: number, y: number, tint: number): void {
+    const ghost = this.scene.add
+      .image(Math.round(x), Math.round(y), this.player.texture.key, this.player.frame.name)
+      .setOrigin(0.5, 0.85)
+      .setAlpha(0.62)
+      .setTint(tint)
+      .setDepth(y - 1);
+    this.scene.tweens.add({
+      targets: ghost,
+      alpha: 0,
+      duration: 240,
+      onComplete: () => ghost.destroy(),
+    });
+  }
+
+  private spawnPixelRingBurst(
+    cx: number,
+    cy: number,
+    radius: number,
+    outerTint: number,
+    innerTint: number,
+    count: number,
+  ): void {
+    for (let i = 0; i < count; i++) {
+      const a = (Math.PI * 2 * i) / count;
+      const dot = this.scene.add
+        .image(Math.round(cx), Math.round(cy), 'fx_pixel')
+        .setScale(i % 2 === 0 ? 2 : 1.5)
+        .setTint(i % 2 === 0 ? outerTint : innerTint)
+        .setDepth(1620);
+      this.scene.tweens.add({
+        targets: dot,
+        x: Math.round(cx + Math.cos(a) * radius),
+        y: Math.round(cy + Math.sin(a) * radius),
+        alpha: 0,
+        duration: 260,
+        ease: 'Quad.easeOut',
+        onComplete: () => dot.destroy(),
+      });
+    }
   }
 
   private spawnShadowEcho(x: number, y: number): void {
@@ -371,12 +875,12 @@ export class ActionCombatSystem {
       this.shadowEcho.halo.destroy();
     }
     const halo = this.scene.add
-      .image(x, y - 6, 'fx_halo_sm')
+      .image(Math.round(x), Math.round(y - 6), 'fx_halo_sm')
       .setTint(0xa864f5)
       .setAlpha(0.75)
       .setDepth(y - 2);
     const sprite = this.scene.add
-      .image(x, y, 'fx_shadow_echo')
+      .image(Math.round(x), Math.round(y), 'fx_shadow_echo')
       .setOrigin(0.5, 0.85)
       .setAlpha(0.88)
       .setDepth(y);
@@ -411,27 +915,140 @@ export class ActionCombatSystem {
     return { dx: 0, dy: 1 };
   }
 
+  private isAttackFromEnemyFront(enemy: ActiveEnemy, hitDx: number, hitDy: number): boolean {
+    const f = enemy.facing;
+    const fx = f === 'left' ? -1 : f === 'right' ? 1 : 0;
+    const fy = f === 'up' ? -1 : f === 'down' ? 1 : 0;
+    // Attack coming opposite enemy's facing direction is a frontal hit
+    return hitDx * fx + hitDy * fy < -0.2;
+  }
+
   private damageEnemy(
     enemy: ActiveEnemy,
     rawDamage: number,
     element: RuneElement,
     knockDx: number,
     knockDy: number,
-    isCrit: boolean,
+    opts: {
+      isHeavy?: boolean;
+      isRiposte?: boolean;
+      postureDamage?: number;
+      unblockable?: boolean;
+    } = {},
   ): void {
+    const isHeavy = Boolean(opts.isHeavy);
+    const isRiposte = Boolean(opts.isRiposte);
+    const postureDmg = opts.postureDamage ?? 1;
+
+    // 1. Check Frontal Guard (punishes mindless frontal F-mashing on shielded foes!)
+    const frontalBlock =
+      enemy.hasGuard &&
+      enemy.state !== 'staggered' &&
+      enemy.exposedTimer <= 0 &&
+      !opts.unblockable &&
+      this.isAttackFromEnemyFront(enemy, knockDx, knockDy);
+
+    if (frontalBlock) {
+      enemy.posture = Math.max(0, enemy.posture - postureDmg);
+      enemy.hpBg.setVisible(true);
+      enemy.hpFill.setVisible(true);
+
+      if (enemy.posture <= 0) {
+        // GUARD BREAK! Staggers enemy cleanly and opens massive damage window
+        enemy.state = 'staggered';
+        enemy.stateTimer = 2300;
+        enemy.telegraphIcon.setVisible(false);
+        enemy.telegraphZone.setVisible(false);
+        this.hitStopMs = 55;
+        this.scene.cameras.main.shake(110, 0.005);
+        this.callbacks.onAudioEvent?.('crit');
+        this.spawnDustBurst(enemy.sprite.x, enemy.sprite.y - 12, 0xffe478, 10);
+        this.spawnFloatingText(
+          enemy.sprite.x,
+          enemy.sprite.y - 38,
+          this.callout('combat.break', 'BREAK!'),
+          '#ffe875',
+        );
+      } else {
+        // Blocked frontal chip!
+        const chip = Math.max(1, Math.round(rawDamage * 0.35));
+        enemy.hp = Math.max(1, enemy.hp - chip);
+        enemy.knockVx = knockDx * 35;
+        enemy.knockVy = knockDy * 35;
+        enemy.knockTimer = 70;
+        this.callbacks.onAudioEvent?.('hit');
+        this.spawnDustBurst(enemy.sprite.x, enemy.sprite.y - 12, 0xe3efff, 5);
+        this.spawnFloatingText(
+          enemy.sprite.x,
+          enemy.sprite.y - 32,
+          `${this.callout('combat.guard', 'GUARD')} ${chip}`,
+          '#cbd8eb',
+        );
+        return;
+      }
+    }
+
+    // 2. Frost Shatter Synergy (Chilled + Heavy/Finisher/Riposte = SHATTER!)
+    let shatterTriggered = false;
+    if (enemy.chillTimer > 0 && (isHeavy || isRiposte)) {
+      shatterTriggered = true;
+      enemy.chillTimer = 0;
+      enemy.sprite.clearTint();
+      this.hitStopMs = 60;
+      this.scene.cameras.main.shake(120, 0.006);
+      this.spawnPixelRingBurst(enemy.sprite.x, enemy.sprite.y - 10, 34, 0x8ce6ff, 0xffffff, 12);
+      this.spawnFloatingText(
+        enemy.sprite.x,
+        enemy.sprite.y - 40,
+        this.callout('combat.shatter', 'SHATTER!'),
+        '#9eeeff',
+      );
+    }
+
+    // 3. Backstab / Shadow-Exposed / Staggered / Elemental Weakness multipliers
+    const backstab =
+      enemy.exposedTimer > 0 || !this.isAttackFromEnemyFront(enemy, knockDx, knockDy);
+    const staggerMult = enemy.state === 'staggered' ? 1.55 : 1.0;
+    const backstabMult = backstab && enemy.exposedTimer > 0 ? 1.4 : 1.0;
+    const shatterMult = shatterTriggered ? 1.55 : 1.0;
     const weakBonus = element !== 'none' && enemy.def.weakElement === element ? 1.5 : 1.0;
-    const finalDmg = Math.max(2, Math.round(rawDamage * weakBonus - enemy.def.defense * 0.6));
+
+    if (enemy.exposedTimer > 0 && backstabMult > 1) {
+      enemy.exposedTimer = 0;
+    }
+
+    const totalMult = staggerMult * backstabMult * shatterMult * weakBonus;
+    const finalDmg = Math.max(2, Math.round(rawDamage * totalMult - enemy.def.defense * 0.55));
     enemy.hp = Math.max(0, enemy.hp - finalDmg);
     enemy.hpBg.setVisible(true);
     enemy.hpFill.setVisible(true);
 
-    // Elemental status reactions
+    // Posture drain on non-blocked hits too (breaks unguarded chargers!)
+    if (!frontalBlock && enemy.state !== 'staggered') {
+      enemy.posture = Math.max(0, enemy.posture - postureDmg);
+      if (enemy.posture <= 0 && enemy.hp > 0) {
+        enemy.state = 'staggered';
+        enemy.stateTimer = 2100;
+        enemy.telegraphIcon.setVisible(false);
+        enemy.telegraphZone.setVisible(false);
+        this.spawnFloatingText(
+          enemy.sprite.x,
+          enemy.sprite.y - 38,
+          this.callout('combat.break', 'BREAK!'),
+          '#ffe875',
+        );
+      }
+    }
+
+    // 4. Elemental Status Effects
+    const tier = useGameStore.getState().abilityVfxTier;
     if (element === 'fire') {
-      enemy.burnTicks = 3;
-      enemy.burnTimer = 900;
+      enemy.burnTicks = 2 + tier;
+      enemy.burnTimer = 850;
       this.spawnDustBurst(enemy.sprite.x, enemy.sprite.y - 12, 0xff8c38, 6);
-    } else if (element === 'frost') {
-      enemy.chillTimer = 3600;
+    } else if (element === 'frost' && !shatterTriggered) {
+      enemy.chillTimer = 3400 + tier * 900;
+      enemy.sprite.setTint(0x9ee8ff);
       this.spawnDustBurst(enemy.sprite.x, enemy.sprite.y - 12, 0x7ae2ff, 6);
     } else if (element === 'shadow') {
       const heal = Math.max(2, Math.round(finalDmg * 0.25));
@@ -439,38 +1056,44 @@ export class ActionCombatSystem {
       this.spawnFloatingText(this.player.x, this.player.y - 26, `+${heal}`, '#c799ff');
     }
 
-    // Crisp knockback (boss resists knockback slightly)
-    const kbForce = enemy.def.isBoss ? 52 : 110;
+    // 5. Directional Knockback & Crisp White Hit-Flash
+    const kbForce = enemy.def.isBoss ? 52 : isHeavy ? 145 : 108;
     enemy.knockVx = knockDx * kbForce;
     enemy.knockVy = knockDy * kbForce;
-    enemy.knockTimer = enemy.def.isBoss ? 90 : 140;
+    enemy.knockTimer = enemy.def.isBoss ? 90 : isHeavy ? 165 : 125;
 
-    // Brief hit flash
     enemy.sprite.setTintFill(0xffffff);
-    this.scene.time.delayedCall(70, () => {
+    this.scene.time.delayedCall(75, () => {
       if (!enemy.dead && enemy.sprite.active) {
         if (enemy.chillTimer > 0) enemy.sprite.setTint(0x9ee8ff);
         else enemy.sprite.clearTint();
       }
     });
 
-    const color =
-      weakBonus > 1
-        ? '#ffe875'
-        : isCrit
-          ? '#ffd166'
-          : element === 'fire'
-            ? '#ff9848'
-            : element === 'frost'
-              ? '#8ce6ff'
-              : '#fff5e0';
+    const isCritLike = isRiposte || shatterTriggered || weakBonus > 1 || backstabMult > 1;
+    const color = isCritLike
+      ? '#ffe875'
+      : element === 'fire'
+        ? '#ff9848'
+        : element === 'frost'
+          ? '#8ce6ff'
+          : '#fff5e0';
+
     this.spawnFloatingText(
       enemy.sprite.x,
       enemy.sprite.y - 28,
-      `${finalDmg}${weakBonus > 1 ? '!' : ''}`,
+      `${finalDmg}${isCritLike ? '!' : ''}`,
       color,
     );
-    this.callbacks.onAudioEvent?.(isCrit || weakBonus > 1 ? 'crit' : 'hit');
+    if (backstabMult > 1 && !shatterTriggered) {
+      this.spawnFloatingText(
+        enemy.sprite.x,
+        enemy.sprite.y - 40,
+        this.callout('combat.crit', 'CRIT!'),
+        '#ffd966',
+      );
+    }
+    this.callbacks.onAudioEvent?.(isCritLike || isHeavy ? 'crit' : 'hit');
 
     if (enemy.def.isBoss) {
       useGameStore.getState().setBossHud({
@@ -492,7 +1115,10 @@ export class ActionCombatSystem {
     enemy.dead = true;
     enemy.hpBg.destroy();
     enemy.hpFill.destroy();
+    enemy.guardIcon.destroy();
+    enemy.posturePips.forEach((pip) => pip.destroy());
     enemy.telegraphIcon.destroy();
+    enemy.telegraphZone.destroy();
     enemy.sprite.setVelocity(0, 0);
 
     const st = useGameStore.getState();
@@ -541,7 +1167,6 @@ export class ActionCombatSystem {
     this.scene.cameras.main.shake(110, 0.005);
     this.spawnFloatingText(this.player.x, this.player.y - 28, `-${dmg}`, '#ff7882');
 
-    // Slight flash + knock nudge
     this.player.setTint(0xff9aa2);
     this.scene.time.delayedCall(120, () => {
       if (this.player.active) this.player.clearTint();
@@ -565,7 +1190,23 @@ export class ActionCombatSystem {
     }
   }
 
-  update(delta: number, locked: boolean): void {
+  update(delta: number, locked: boolean, isWalking = false): void {
+    // Always sync decoupled weapon rig smoothly to hero's hand pivot
+    const stats = useGameStore.getState().getCombatStats();
+    this.weaponRig?.sync(
+      delta,
+      this.player.x,
+      this.player.y,
+      this.player.depth,
+      this.getFacing(),
+      stats.weaponId,
+      stats.animStyle,
+      stats.bladeProfile,
+      stats.weaponUpgrade,
+      stats.weaponRune,
+      isWalking,
+    );
+
     if (this.hitStopMs > 0) {
       this.hitStopMs = Math.max(0, this.hitStopMs - delta);
       return;
@@ -576,13 +1217,49 @@ export class ActionCombatSystem {
       this.comboResetMs = Math.max(0, this.comboResetMs - delta);
       if (this.comboResetMs === 0) this.comboStep = 0;
     }
+    if (this.lungeActiveMs > 0) this.lungeActiveMs = Math.max(0, this.lungeActiveMs - delta);
     if (this.runeCooldownMs > 0) this.runeCooldownMs = Math.max(0, this.runeCooldownMs - delta);
     if (this.rollCooldownMs > 0) this.rollCooldownMs = Math.max(0, this.rollCooldownMs - delta);
+    if (this.riposteReadyMs > 0) {
+      this.riposteReadyMs = Math.max(0, this.riposteReadyMs - delta);
+      if (this.riposteReadyMs > 0 && this.playerInvulnMs <= 0) {
+        this.player.setTint(0xfff0b3);
+      } else if (this.riposteReadyMs === 0 && this.playerInvulnMs <= 0) {
+        this.player.clearTint();
+      }
+    }
+
     if (this.playerInvulnMs > 0) {
       this.playerInvulnMs = Math.max(0, this.playerInvulnMs - delta);
-      this.player.setAlpha(this.playerInvulnMs > 0 && Math.floor(this.playerInvulnMs / 65) % 2 === 0 ? 0.58 : 1);
+      this.player.setAlpha(
+        this.playerInvulnMs > 0 && Math.floor(this.playerInvulnMs / 65) % 2 === 0 ? 0.58 : 1,
+      );
     } else if (this.player.alpha !== 1) {
       this.player.setAlpha(1);
+    }
+
+    // Advance multi-phase attack state machine (windup -> active -> follow-through)
+    if (this.pendingAttack && !locked) {
+      this.pendingAttack.timerMs -= delta;
+      if (this.pendingAttack.timerMs <= 0) {
+        if (this.pendingAttack.phase === 'windup') {
+          this.pendingAttack.phase = 'active';
+          this.pendingAttack.timerMs = this.pendingAttack.activeMs;
+          this.executeAttackActivePhase(this.pendingAttack);
+        } else if (this.pendingAttack.phase === 'active') {
+          this.pendingAttack.phase = 'follow';
+          this.pendingAttack.timerMs = this.pendingAttack.followMs;
+          this.weaponRig?.setSwingPhase(
+            'follow',
+            this.pendingAttack.followMs,
+            this.pendingAttack.animStyle,
+            this.pendingAttack.dir,
+            this.pendingAttack.comboVariant,
+          );
+        } else {
+          this.pendingAttack = null;
+        }
+      }
     }
 
     // Active Dodge-Roll timer + crisp pixel afterimage trail
@@ -591,28 +1268,24 @@ export class ActionCombatSystem {
       this.rollGhostTick += delta;
       if (this.rollGhostTick >= 55) {
         this.rollGhostTick = 0;
-        const ghost = this.scene.add
-          .image(this.player.x, this.player.y, this.player.texture.key, this.player.frame.name)
-          .setOrigin(0.5, 0.85)
-          .setAlpha(0.45)
-          .setTint(0xd9e8ff)
-          .setDepth(this.player.y - 1);
-        this.scene.tweens.add({
-          targets: ghost,
-          alpha: 0,
-          duration: 180,
-          onComplete: () => ghost.destroy(),
-        });
+        this.spawnAfterimage(
+          this.player.x,
+          this.player.y,
+          this.riposteReadyMs > 0 ? 0xffe478 : 0xd9e8ff,
+        );
       }
     }
 
-    // Update Shadow Echo (pulses shadow damage + lingers to hold down dungeon plates!)
+    // Shadow Echo pulse
     if (this.shadowEcho) {
       this.shadowEcho.remainingMs -= delta;
       this.shadowEcho.pulseTimer -= delta;
-      const pulseAlpha = this.shadowEcho.remainingMs < 1500
-        ? (Math.floor(this.shadowEcho.remainingMs / 120) % 2 === 0 ? 0.35 : 0.85)
-        : 0.85;
+      const pulseAlpha =
+        this.shadowEcho.remainingMs < 1500
+          ? Math.floor(this.shadowEcho.remainingMs / 120) % 2 === 0
+            ? 0.35
+            : 0.85
+          : 0.85;
       this.shadowEcho.sprite.setAlpha(pulseAlpha);
 
       if (this.shadowEcho.pulseTimer <= 0 && !locked) {
@@ -623,7 +1296,7 @@ export class ActionCombatSystem {
         for (const enemy of this.enemies) {
           if (enemy.dead) continue;
           if (Phaser.Math.Distance.Between(ex, ey, enemy.sprite.x, enemy.sprite.y) <= 46) {
-            this.damageEnemy(enemy, 7, 'shadow', 0, 0, false);
+            this.damageEnemy(enemy, 7, 'shadow', 0, 0, { unblockable: true });
           }
         }
       }
@@ -635,10 +1308,8 @@ export class ActionCombatSystem {
       }
     }
 
-    // Update active projectiles (arrows, arcane orbs, Fire & Frost runes!)
     this.updateProjectiles(delta);
 
-    // Update enemies
     if (locked) {
       for (const e of this.enemies) {
         if (!e.dead) e.sprite.setVelocity(0, 0);
@@ -659,14 +1330,12 @@ export class ActionCombatSystem {
 
       let destroy = p.lifeMs <= 0;
 
-      // Let PuzzleSystem react at the exact moment a Fire or Frost bolt hits a brazier/waterfall!
       if (!destroy && p.fromRune && (p.element === 'fire' || p.element === 'frost')) {
         if (this.callbacks.onRuneProjectileStep?.(p.element, p.sprite.x, p.sprite.y)) {
           destroy = true;
         }
       }
 
-      // Check enemy collision
       if (!destroy) {
         for (const enemy of this.enemies) {
           if (enemy.dead || p.hitEnemyIds.has(enemy.spawnKey)) continue;
@@ -679,9 +1348,14 @@ export class ActionCombatSystem {
           if (dist <= (enemy.def.isBoss ? 22 : 16)) {
             p.hitEnemyIds.add(enemy.spawnKey);
             const len = Math.hypot(p.vx, p.vy) || 1;
-            this.damageEnemy(enemy, p.damage, p.element, p.vx / len, p.vy / len, false);
-            destroy = true;
-            break;
+            this.damageEnemy(enemy, p.damage, p.element, p.vx / len, p.vy / len, {
+              postureDamage: p.postureDamage,
+              unblockable: p.fromRune && p.element === 'fire',
+            });
+            if (!p.piercing) {
+              destroy = true;
+              break;
+            }
           }
         }
       }
@@ -696,6 +1370,35 @@ export class ActionCombatSystem {
     }
   }
 
+  private drawEnemyTelegraphZone(e: ActiveEnemy): void {
+    const g = e.telegraphZone;
+    g.clear();
+    g.setVisible(true);
+
+    const progress = 1 - Math.max(0, e.stateTimer / Math.max(1, e.telegraphMaxMs));
+    const sx = Math.round(e.sprite.x);
+    const sy = Math.round(e.sprite.y - 2);
+    const arch = e.def.archetype ?? 'flanker';
+    const laneLen = arch === 'charger' ? 56 : arch === 'flanker' ? 44 : 28;
+    const steps = arch === 'shielded' ? 5 : 8;
+    const fillColor = progress > 0.65 ? 0xff5a4a : 0xf29f38;
+    const alpha = 0.28 + progress * 0.32;
+
+    // Crisp stepped pixel-aligned danger markers along strike vector (zero smooth blur!)
+    for (let i = 1; i <= steps; i++) {
+      const dist = Math.round((laneLen / steps) * i);
+      const px = Math.round(sx + e.lungeDx * dist);
+      const py = Math.round(sy + e.lungeDy * dist);
+      const w = arch === 'shielded' ? 12 : 8;
+      g.fillStyle(fillColor, alpha);
+      g.fillRect(px - Math.floor(w / 2), py - 3, w, 6);
+      if (i === steps) {
+        g.lineStyle(1, 0xffd275, 0.85);
+        g.strokeRect(px - Math.floor(w / 2), py - 3, w, 6);
+      }
+    }
+  }
+
   private updateEnemies(delta: number): void {
     const px = this.player.x;
     const py = this.player.y;
@@ -704,29 +1407,45 @@ export class ActionCombatSystem {
     for (const e of this.enemies) {
       if (e.dead) continue;
 
-      // Status ticks (Fire burn & Frost chill)
+      if (e.exposedTimer > 0) e.exposedTimer = Math.max(0, e.exposedTimer - delta);
+
+      // Fire Burn DoT with rising pixel ember sparks!
       if (e.burnTicks > 0) {
         e.burnTimer -= delta;
         if (e.burnTimer <= 0) {
           e.burnTicks -= 1;
-          e.burnTimer = 950;
-          this.damageEnemy(e, 5, 'none', 0, 0, false);
+          e.burnTimer = 850;
+          this.spawnDustBurst(e.sprite.x, e.sprite.y - 14, 0xff8c38, 4);
+          this.damageEnemy(e, 5, 'none', 0, 0, { unblockable: true });
           if (e.dead) continue;
         }
       }
       if (e.chillTimer > 0) {
         e.chillTimer = Math.max(0, e.chillTimer - delta);
-        if (e.chillTimer === 0) e.sprite.clearTint();
+        if (e.chillTimer === 0 && e.state !== 'telegraph') e.sprite.clearTint();
       }
 
-      // Sync overhead HP bar & telegraph
+      // Sync overhead HP bar, Guard shield icon & Posture pips
       const barW = e.def.isBoss ? 28 : 20;
-      const barY = e.sprite.y - (e.def.isBoss ? 44 : 36);
-      e.hpBg.setPosition(Math.round(e.sprite.x), Math.round(barY));
-      e.hpFill.setPosition(Math.round(e.sprite.x - barW / 2), Math.round(barY));
+      const barY = Math.round(e.sprite.y - (e.def.isBoss ? 45 : 37));
+      const ex = Math.round(e.sprite.x);
+      e.hpBg.setPosition(ex, barY);
+      e.hpFill.setPosition(ex - barW / 2, barY);
       e.hpFill.width = Math.max(1, Math.round((e.hp / e.maxHp) * barW));
-      e.telegraphIcon.setPosition(Math.round(e.sprite.x), Math.round(barY - 8));
+      e.telegraphIcon.setPosition(ex, barY - 9);
       e.sprite.setDepth(e.sprite.y);
+
+      const showPosture =
+        (e.hasGuard || e.hp < e.maxHp || e.posture < e.maxPosture) && e.state !== 'staggered';
+      e.guardIcon.setPosition(ex - barW / 2 - 5, barY + 5).setVisible(e.hasGuard && showPosture);
+      const pipSpan = e.maxPosture * 5 - 1;
+      for (let i = 0; i < e.posturePips.length; i++) {
+        const pip = e.posturePips[i]!;
+        pip
+          .setPosition(Math.round(ex - pipSpan / 2 + i * 5 + 2), barY + 5)
+          .setFillStyle(i < e.posture ? 0xf2c95c : 0x3b312d, 1)
+          .setVisible(showPosture);
+      }
 
       if (e.knockTimer > 0) {
         e.knockTimer -= delta;
@@ -735,11 +1454,13 @@ export class ActionCombatSystem {
       }
 
       const dist = Phaser.Math.Distance.Between(e.sprite.x, e.sprite.y, px, py);
-      const aggroRange = e.def.isBoss ? 148 : 108;
-      const attackRange = e.def.isBoss ? 42 : 32;
-      const baseSpeed = (e.def.speed ?? (e.def.isBoss ? 40 : 45)) * (e.chillTimer > 0 ? 0.52 : 1);
+      const arch = e.def.archetype ?? 'flanker';
+      const aggroRange = e.def.isBoss ? 152 : 114;
+      const attackRange = arch === 'charger' ? 58 : arch === 'flanker' ? 46 : 34;
+      const chillFactor = e.chillTimer > 0 ? 0.5 : 1;
+      const baseSpeed = (e.def.speed ?? (e.def.isBoss ? 42 : 46)) * chillFactor;
 
-      if (e.def.isBoss && dist < 175) {
+      if (e.def.isBoss && dist < 178) {
         bossInRange = true;
         if (!useGameStore.getState().bossHud) {
           useGameStore.getState().setBossHud({
@@ -751,8 +1472,25 @@ export class ActionCombatSystem {
         }
       }
 
+      if (e.state === 'staggered') {
+        e.stateTimer -= delta;
+        e.sprite.setVelocity(0, 0);
+        e.telegraphIcon.setVisible(false);
+        e.telegraphZone.setVisible(false);
+        // Subtle wobble tint while staggered
+        e.sprite.setTint(Math.floor(e.stateTimer / 120) % 2 === 0 ? 0xffe48f : 0xd4a957);
+        if (e.stateTimer <= 0) {
+          e.posture = e.maxPosture;
+          e.state = 'chase';
+          if (e.chillTimer > 0) e.sprite.setTint(0x9ee8ff);
+          else e.sprite.clearTint();
+        }
+        continue;
+      }
+
       if (e.state === 'patrol') {
         e.telegraphIcon.setVisible(false);
+        e.telegraphZone.setVisible(false);
         if (dist <= aggroRange) {
           e.state = 'chase';
           continue;
@@ -776,26 +1514,34 @@ export class ActionCombatSystem {
         }
       } else if (e.state === 'chase') {
         e.telegraphIcon.setVisible(false);
+        e.telegraphZone.setVisible(false);
         if (dist > aggroRange * 1.75) {
           e.state = 'patrol';
           e.sprite.setVelocity(0, 0);
           continue;
         }
         if (dist <= attackRange) {
-          // Enter unmistakable Minish Cap telegraph wind-up!
+          // Enter unmistakable duel telegraph with pulled-back windup & pixel danger zone!
           e.state = 'telegraph';
-          e.stateTimer = e.def.isBoss ? 600 : 520;
-          e.sprite.setVelocity(0, 0);
+          const rawTele = arch === 'charger' ? 680 : arch === 'shielded' ? 560 : 480;
+          e.telegraphMaxMs = Math.round(rawTele * (e.chillTimer > 0 ? 1.35 : 1));
+          e.stateTimer = e.telegraphMaxMs;
           const dx = px - e.sprite.x;
           const dy = py - e.sprite.y;
           const len = Math.hypot(dx, dy) || 1;
-          const lungeSpeed = e.def.isBoss ? 128 : 138;
-          e.lungeVx = (dx / len) * lungeSpeed;
-          e.lungeVy = (dy / len) * lungeSpeed;
+          e.lungeDx = dx / len;
+          e.lungeDy = dy / len;
+          const lungeSpeed =
+            (arch === 'charger' ? 168 : arch === 'flanker' ? 156 : 118) * chillFactor;
+          e.lungeVx = e.lungeDx * lungeSpeed;
+          e.lungeVy = e.lungeDy * lungeSpeed;
           e.lungeDealtDamage = false;
           this.updateEnemyFacing(e, dx, dy, false);
           e.telegraphIcon.setVisible(true);
-          e.sprite.setTint(0xffb5a3);
+          e.sprite.setTint(0xff9e8a);
+          // Slight pull-back windup step opposite lunge direction!
+          e.sprite.setVelocity(-e.lungeDx * 22, -e.lungeDy * 22);
+          this.drawEnemyTelegraphZone(e);
           continue;
         }
         const dx = px - e.sprite.x;
@@ -805,11 +1551,17 @@ export class ActionCombatSystem {
         this.updateEnemyFacing(e, dx, dy, true);
       } else if (e.state === 'telegraph') {
         e.stateTimer -= delta;
-        e.sprite.setVelocity(0, 0);
+        // Stop pullback halfway through windup so silhouette holds tense before lunging!
+        if (e.stateTimer < e.telegraphMaxMs * 0.65) {
+          e.sprite.setVelocity(0, 0);
+        }
+        this.drawEnemyTelegraphZone(e);
         if (e.stateTimer <= 0) {
           e.state = 'lunge';
-          e.stateTimer = 210;
+          e.stateTimer = arch === 'charger' ? 260 : 205;
           e.telegraphIcon.setVisible(false);
+          e.telegraphZone.setVisible(false);
+          this.spawnDustBurst(e.sprite.x, e.sprite.y - 2, 0xd9cbb2, 5);
           if (e.chillTimer > 0) e.sprite.setTint(0x9ee8ff);
           else e.sprite.clearTint();
         }
@@ -822,16 +1574,15 @@ export class ActionCombatSystem {
         }
         if (e.stateTimer <= 0) {
           e.sprite.setVelocity(0, 0);
-          // Boss finishes its lunge with a telegraphed floor shockwave dust ring!
           if (e.def.isBoss) {
-            this.spawnDustBurst(e.sprite.x, e.sprite.y - 4, 0xf2c25c, 10);
+            this.spawnPixelRingBurst(e.sprite.x, e.sprite.y - 4, 34, 0xf2c25c, 0xffe9a6, 10);
             if (!e.lungeDealtDamage && dist <= 38) {
               e.lungeDealtDamage = true;
               this.damagePlayer(e.def.attack, e.sprite.x, e.sprite.y);
             }
           }
           e.state = 'recover';
-          e.stateTimer = e.def.isBoss ? 780 : 680;
+          e.stateTimer = Math.round((e.def.isBoss ? 800 : 680) * (e.chillTimer > 0 ? 1.3 : 1));
           e.sprite.play(`${e.sheetKey}_idle_${e.facing}`, true);
         }
       } else if (e.state === 'recover') {
@@ -862,13 +1613,13 @@ export class ActionCombatSystem {
       const ang = (Math.PI * 2 * i) / count + Math.random() * 0.4;
       const dist = 6 + Math.random() * 10;
       const dot = this.scene.add
-        .image(x, y, 'fx_pixel')
+        .image(Math.round(x), Math.round(y), 'fx_pixel')
         .setTint(tint)
         .setDepth(1610);
       this.scene.tweens.add({
         targets: dot,
-        x: x + Math.cos(ang) * dist,
-        y: y + Math.sin(ang) * dist - 4,
+        x: Math.round(x + Math.cos(ang) * dist),
+        y: Math.round(y + Math.sin(ang) * dist - 4),
         alpha: 0,
         duration: 240 + Math.random() * 120,
         onComplete: () => dot.destroy(),
@@ -889,15 +1640,17 @@ export class ActionCombatSystem {
       .setDepth(1720);
     this.scene.tweens.add({
       targets: label,
-      y: y - 16,
+      y: Math.round(y - 16),
       alpha: 0,
-      duration: 620,
+      duration: 640,
       ease: 'Quad.easeOut',
       onComplete: () => label.destroy(),
     });
   }
 
   destroy(): void {
+    this.weaponRig?.destroy();
+    this.weaponRig = null;
     for (const p of this.projectiles) p.sprite.destroy();
     this.projectiles = [];
     if (this.shadowEcho) {
@@ -909,7 +1662,10 @@ export class ActionCombatSystem {
       if (!e.dead) {
         e.hpBg.destroy();
         e.hpFill.destroy();
+        e.guardIcon.destroy();
+        e.posturePips.forEach((pip) => pip.destroy());
         e.telegraphIcon.destroy();
+        e.telegraphZone.destroy();
       }
     }
     this.enemies = [];

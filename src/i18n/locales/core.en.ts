@@ -181,6 +181,15 @@ export const CORE_EN: LocaleDictionary = {
   'dlg.tag.oath': 'Lore',
   'dlg.tag.origin': 'Style',
 
+  // Short Combat Callouts & VFX Tier Preview (EN)
+  'combat.perfect': 'PERFECT!',
+  'combat.break': 'BREAK!',
+  'combat.shatter': 'SHATTER!',
+  'combat.crit': 'CRIT!',
+  'combat.guard': 'GUARD',
+  'combat.riposte': 'RIPOSTE!',
+  'combat.vfxTier': 'Ability VFX',
+
   // Alderbrook Gender- & Look-Reactive Dialogue Lines (EN)
   'dlg.rowan.intro': {
     m: '"Halt, sir—the tower’s sealed by Watch wax. Six years I guarded Sir Haldor, and last night no one passed these stairs."',

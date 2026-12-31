@@ -53,6 +53,25 @@ export type WeaponVisualId =
   | 'hammer'
   | 'lute';
 
+export type WeaponAnimStyle = 'longsword' | 'daggers_dual' | 'greatsword' | 'staff' | 'bow';
+export type BladeTipShape = 'straight' | 'curved' | 'katana' | 'broad' | 'focus' | 'bow';
+export type CrossguardShape = 'minimal' | 'winged' | 'wide' | 'ringed';
+export type AbilityVfxTier = 1 | 2 | 3;
+export type EnemyDuelArchetype = 'flanker' | 'shielded' | 'charger';
+
+export interface BladeProfile {
+  length: number;
+  width: number;
+  tip: BladeTipShape;
+  guard: CrossguardShape;
+  primaryHex: string;
+  edgeHex: string;
+  highlightHex: string;
+  guardHex: string;
+  glint?: boolean;
+  sheathOffset?: { x: number; y: number };
+}
+
 export type RuneElement = 'none' | 'fire' | 'frost' | 'shadow';
 
 export interface ColorRamp {
@@ -107,6 +126,8 @@ export interface ItemDefinition {
   description: string;
   rarity: 'common' | 'uncommon' | 'rare' | 'relic';
   visualWeapon?: WeaponVisualId;
+  animStyle?: WeaponAnimStyle;
+  bladeProfile?: BladeProfile;
   visualAccessory?: AccessoryId;
   visualOutfitColorIndex?: number;
   visualOutfitStyle?: OutfitStyle;
@@ -373,6 +394,9 @@ export interface EnemyDefinition {
   attack: number;
   defense: number;
   speed?: number;
+  archetype?: EnemyDuelArchetype;
+  maxPosture?: number;
+  hasFrontalGuard?: boolean;
   isBoss?: boolean;
   weakElement?: RuneElement;
   rewardGold: number;

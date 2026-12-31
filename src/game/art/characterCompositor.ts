@@ -25,6 +25,7 @@ const DIRECTIONS: Direction[] = ['down', 'left', 'right', 'up'];
 
 export interface SheetOptions {
   sheathed?: boolean;
+  hideDrawnWeapon?: boolean;
   isPlayer?: boolean;
 }
 
@@ -50,6 +51,7 @@ export function getAppearanceKey(
     appearance.weaponTier ?? 0,
     appearance.weaponRune ?? 'none',
     opts.sheathed ? 'sh1' : 'sh0',
+    opts.hideDrawnWeapon ? 'hw1' : 'hw0',
     opts.isPlayer ? 'pl1' : 'pl0',
   ].join('_');
 }
@@ -682,12 +684,12 @@ function drawCharacterFrame(
   // 11. Headgear & Accessories
   drawAccessory(p, appearance.accessory, dir, hy, ty, cloak);
 
-  // 12. Handheld or Sheathed Weapon (peaceful tucked scabbard/sling in safe towns!)
+  // 12. Handheld or Sheathed Weapon (decoupled WeaponRenderer handles live combat swings when hideDrawnWeapon=true!)
   if (appearance.weapon !== 'none') {
     const keepDrawnInTown = appearance.weapon === 'lute' || appearance.weapon === 'hammer';
     if (opts.sheathed && !keepDrawnInTown) {
       drawSheathedWeapon(p, appearance.weapon, runeGlow, dir, ty);
-    } else {
+    } else if (!opts.hideDrawnWeapon) {
       drawWeapon(p, appearance.weapon, steel, runeGlow, dir, ty, isWalkA, isWalkB);
     }
   }

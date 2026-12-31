@@ -9,8 +9,10 @@ import { DIALOGUE_REGISTRY, ITEM_REGISTRY, PACK_REGISTRY, QUEST_REGISTRY } from 
 import { gameEvents } from '@/game/events';
 import { getSavedLocale, persistLocale, type LocaleCode } from '@/i18n';
 import type {
+  AbilityVfxTier,
   ActiveModal,
   ActiveQuestState,
+  BladeProfile,
   BodyFrame,
   CharacterAppearance,
   ClueEntry,
@@ -23,6 +25,7 @@ import type {
   ScreenPhase,
   StyleTag,
   TimeOfDay,
+  WeaponAnimStyle,
 } from '@/types/game';
 
 const SAVE_KEY = 'oath_and_vault_save_v3';
@@ -60,8 +63,11 @@ export interface BossHudState {
 export interface PlayerCombatStats {
   attack: number;
   defense: number;
+  weaponId: string;
   weaponName: string;
   weaponVisual: CharacterAppearance['weapon'];
+  animStyle: WeaponAnimStyle;
+  bladeProfile: BladeProfile;
   weaponUpgrade: number;
   weaponRune: RuneElement;
   skillName: string;
@@ -89,9 +95,10 @@ export interface GameState {
   tunicDyeIndex: number;
   cloakDyeIndex: number;
 
-  /** Direct Zelda-style Rune Casting (Fire / Frost / Shadow) */
+  /** Direct Zelda-style Rune Casting (Fire / Frost / Shadow) + future-proof ability VFX tier */
   unlockedRunes: Array<Exclude<RuneElement, 'none'>>;
   activeRune: RuneElement;
+  abilityVfxTier: AbilityVfxTier;
 
   flags: Record<string, boolean>;
   quests: Record<string, ActiveQuestState>;
@@ -134,10 +141,12 @@ export interface GameState {
   toggleModal: (modal: Exclude<ActiveModal, null>) => void;
   toggleTrackQuest: (questId: string) => void;
 
-  // Direct Rune Casting & Gear Actions
+  // Direct Rune Casting, Ability VFX Tier & Gear Actions
   unlockRune: (element: Exclude<RuneElement, 'none'>) => void;
   cycleActiveRune: () => void;
   setActiveRune: (element: RuneElement) => void;
+  setAbilityVfxTier: (tier: AbilityVfxTier) => void;
+  cycleAbilityVfxTier: () => void;
   addItem: (itemId: string, qty?: number) => string;
   removeItemQty: (itemId: string, qty: number) => boolean;
   countItem: (itemId: string) => number;
@@ -371,6 +380,7 @@ export const useGameStore = create<GameState>((set, get) => ({
   cloakDyeIndex: -1,
   unlockedRunes: [],
   activeRune: 'none',
+  abilityVfxTier: 1,
 
   flags: {},
   quests: {},
@@ -612,6 +622,15 @@ export const useGameStore = create<GameState>((set, get) => ({
   },
 
   setActiveRune: (activeRune) => set({ activeRune }),
+
+  setAbilityVfxTier: (abilityVfxTier) => set({ abilityVfxTier }),
+
+  cycleAbilityVfxTier: () =>
+    set((s) => {
+      const next: AbilityVfxTier = s.abilityVfxTier === 1 ? 2 : s.abilityVfxTier === 2 ? 3 : 1;
+      get().pushToast(`Ability VFX Tier ${next}`, 'clue');
+      return { abilityVfxTier: next };
+    }),
 
   addItem: (itemId, qty = 1) => {
     const def = ITEM_REGISTRY[itemId];
@@ -870,8 +889,20 @@ export const useGameStore = create<GameState>((set, get) => ({
     const s = get();
     let attack = 5;
     let defense = 1;
+    let weaponId = 'wpn_traveler_blade';
     let weaponName = 'Bare Hands';
     let weaponVisual: CharacterAppearance['weapon'] = 'sword';
+    let animStyle: WeaponAnimStyle = 'longsword';
+    let bladeProfile: BladeProfile = {
+      length: 15,
+      width: 3,
+      tip: 'straight',
+      guard: 'minimal',
+      primaryHex: '#8c97ab',
+      edgeHex: '#c9d4e6',
+      highlightHex: '#f5f9ff',
+      guardHex: '#d9a441',
+    };
     let weaponUpgrade = 0;
     let weaponRune: RuneElement = 'none';
     let skillName = 'Heavy Strike';
@@ -887,8 +918,23 @@ export const useGameStore = create<GameState>((set, get) => ({
       if (def.defenseBonus) defense += def.defenseBonus;
       if (slot === 'weapon') {
         attack += inst.upgradeLevel * 3;
+        weaponId = def.id;
         weaponName = inst.upgradeLevel > 0 ? `${def.name} +${inst.upgradeLevel}` : def.name;
         weaponVisual = def.visualWeapon ?? 'sword';
+        animStyle =
+          def.animStyle ??
+          (weaponVisual === 'bow'
+            ? 'bow'
+            : weaponVisual === 'staff'
+              ? 'staff'
+              : weaponVisual === 'greatsword'
+                ? 'greatsword'
+                : weaponVisual === 'dagger' || weaponVisual === 'dual_daggers'
+                  ? 'daggers_dual'
+                  : 'longsword');
+        if (def.bladeProfile) {
+          bladeProfile = def.bladeProfile;
+        }
         weaponUpgrade = inst.upgradeLevel;
         weaponRune = inst.rune;
         if (def.skillName) skillName = def.skillName;
@@ -901,8 +947,11 @@ export const useGameStore = create<GameState>((set, get) => ({
     return {
       attack,
       defense,
+      weaponId,
       weaponName,
       weaponVisual,
+      animStyle,
+      bladeProfile,
       weaponUpgrade,
       weaponRune,
       skillName,
@@ -1105,6 +1154,7 @@ export const useGameStore = create<GameState>((set, get) => ({
       cloakDyeIndex: s.cloakDyeIndex,
       unlockedRunes: s.unlockedRunes,
       activeRune: s.activeRune,
+      abilityVfxTier: s.abilityVfxTier,
       flags: s.flags,
       quests: s.quests,
       trackedQuestId: s.trackedQuestId,
@@ -1170,6 +1220,8 @@ export const useGameStore = create<GameState>((set, get) => ({
         cloakDyeIndex: cloakDye,
         unlockedRunes: parsed.unlockedRunes ?? [],
         activeRune: parsed.activeRune ?? 'none',
+        abilityVfxTier:
+          parsed.abilityVfxTier === 2 || parsed.abilityVfxTier === 3 ? parsed.abilityVfxTier : 1,
         flags: parsed.flags ?? {},
         quests: parsed.quests ?? {},
         trackedQuestId:

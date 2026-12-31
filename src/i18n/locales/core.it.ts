@@ -181,6 +181,15 @@ export const CORE_IT: LocaleDictionary = {
   'dlg.tag.oath': 'Storia',
   'dlg.tag.origin': 'Stile',
 
+  // Short Combat Callouts & VFX Tier Preview (IT)
+  'combat.perfect': 'PERFETTO!',
+  'combat.break': 'ROTTURA!',
+  'combat.shatter': 'FRANTUMATO!',
+  'combat.crit': 'CRITICO!',
+  'combat.guard': 'PARATA',
+  'combat.riposte': 'CONTRATTACCO!',
+  'combat.vfxTier': 'VFX Abilità',
+
   // Alderbrook Gender- & Look-Reactive Dialogue Lines (IT — true grammatical agreement!)
   'dlg.rowan.intro': {
     m: '"Fermo, signore—la torre è sigillata. Ho vegliato Sir Haldor sei anni e stanotte nessuno ha salito le scale."',

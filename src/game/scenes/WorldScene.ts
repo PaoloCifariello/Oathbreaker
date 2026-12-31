@@ -41,6 +41,7 @@ export class WorldScene extends Phaser.Scene {
     q: Phaser.Input.Keyboard.Key;
     r: Phaser.Input.Keyboard.Key;
     h: Phaser.Input.Keyboard.Key;
+    v: Phaser.Input.Keyboard.Key;
     space: Phaser.Input.Keyboard.Key;
     enter: Phaser.Input.Keyboard.Key;
     j: Phaser.Input.Keyboard.Key;
@@ -166,13 +167,14 @@ export class WorldScene extends Phaser.Scene {
       });
     }
 
-    // 6. Spawn player with live layered chibi appearance (sheathed in safe towns, drawn in wilds!)
+    // 6. Spawn player with live layered chibi appearance (sheathed in safe towns; decoupled WeaponRig in combat!)
     const spawn =
       map.spawnPoints[store.spawnPointId] ??
       Object.values(map.spawnPoints)[0] ?? { tileX: 17, tileY: 22, facing: 'up' as Direction };
     this.facing = spawn.facing;
     this.playerSheetKey = ensureCharacterSheet(this, store.appearance, {
       sheathed: Boolean(map.isSafeZone),
+      hideDrawnWeapon: !map.isSafeZone,
       isPlayer: true,
     });
     this.player = this.physics.add.sprite(
@@ -190,14 +192,28 @@ export class WorldScene extends Phaser.Scene {
 
     this.physics.add.collider(this.player, staticColliders);
 
-    // 6b. Bind ActionCombatSystem & spawn non-respawning visible enemies
+    // 6b. Bind ActionCombatSystem & decoupled WeaponRig + spawn non-respawning visible enemies
     this.combatSystem.bindPlayer(
       this.player,
       () => this.facing,
       staticColliders,
       Boolean(map.isSafeZone),
+      (dir) => {
+        this.facing = dir;
+      },
     );
     this.combatSystem.spawnEnemies(map.enemies, map.id);
+
+    // Lightweight dev/preview console helper to inspect Tier 1/2/3 VFX & Runes cleanly
+    (window as unknown as Record<string, unknown>).__oathVault = {
+      setVfxTier: (tier: 1 | 2 | 3) => useGameStore.getState().setAbilityVfxTier(tier),
+      unlockAllRunes: () => {
+        const s = useGameStore.getState();
+        s.unlockRune('fire');
+        s.unlockRune('frost');
+        s.unlockRune('shadow');
+      },
+    };
 
     // 6c. Add subtle portal travel beacons
     for (const portal of map.portals) {
@@ -274,6 +290,7 @@ export class WorldScene extends Phaser.Scene {
       q: kb.addKey(Phaser.Input.Keyboard.KeyCodes.Q, false),
       r: kb.addKey(Phaser.Input.Keyboard.KeyCodes.R, false),
       h: kb.addKey(Phaser.Input.Keyboard.KeyCodes.H, false),
+      v: kb.addKey(Phaser.Input.Keyboard.KeyCodes.V, false),
       space: kb.addKey(Phaser.Input.Keyboard.KeyCodes.SPACE, false),
       enter: kb.addKey(Phaser.Input.Keyboard.KeyCodes.ENTER, false),
       j: kb.addKey(Phaser.Input.Keyboard.KeyCodes.J, false),
@@ -301,6 +318,7 @@ export class WorldScene extends Phaser.Scene {
         if (!this.scene.isActive()) return;
         this.playerSheetKey = ensureCharacterSheet(this, appearance, {
           sheathed: Boolean(this.mapDef.isSafeZone),
+          hideDrawnWeapon: !this.mapDef.isSafeZone,
           isPlayer: true,
         });
         this.player.play(`${this.playerSheetKey}_idle_${this.facing}`, true);
@@ -652,6 +670,9 @@ export class WorldScene extends Phaser.Scene {
       if (Phaser.Input.Keyboard.JustDown(this.keys.h) && !store.activeModal) {
         store.quickHeal();
       }
+      if (Phaser.Input.Keyboard.JustDown(this.keys.v) && !store.activeModal) {
+        store.cycleAbilityVfxTier();
+      }
       if (Phaser.Input.Keyboard.JustDown(this.keys.esc) && store.activeModal) {
         store.openModal(null);
       }
@@ -661,7 +682,18 @@ export class WorldScene extends Phaser.Scene {
     this.lighting.update(time);
     this.ambiance.update(time, delta, this.player.x, this.player.y);
     this.npcSystem.update(delta, this.player.x, this.player.y, locked);
-    this.combatSystem.update(delta, locked);
+
+    const isMovingNow =
+      !locked &&
+      (this.cursors.left.isDown ||
+        this.keys.a.isDown ||
+        this.cursors.right.isDown ||
+        this.keys.d.isDown ||
+        this.cursors.up.isDown ||
+        this.keys.w.isDown ||
+        this.cursors.down.isDown ||
+        this.keys.s.isDown);
+    this.combatSystem.update(delta, locked, isMovingNow);
     this.puzzleSystem.update(
       delta,
       this.player.x,

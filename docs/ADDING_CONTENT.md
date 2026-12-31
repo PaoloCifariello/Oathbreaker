@@ -94,8 +94,8 @@
 
 ## 6. Adding Items, Outfits, Dyes & Scarce Enemies
 
-1. **Items & Gear:** Add an `ItemDefinition` in `src/data/items.ts` (or register via your pack). Weapons set `visualWeapon` (`sword`, `dagger`, `staff`, `bow`, `hammer`), `skillName`, and `attackBonus`; armor/headgear/cloaks set `visualOutfitColorIndex`, `visualPauldrons`, `visualAccessory`, or `visualCloakColorIndex`. Stock merchant items via `TAILOR_SHOP_STOCK` (or a pack merchant list).
-2. **Scarce Intentional Enemies:** Add an `EnemyDefinition` in `src/data/enemies.ts` (registered in `ENEMY_REGISTRY`) and place spawn entries in a map's `enemies` array. Enemies are visible on the map, tuned for **~30–60s** battles, and **do not respawn** once recorded in `defeatedSpawns` unless explicitly marked repeatable.
+1. **Items & Gear:** Add an `ItemDefinition` in `src/data/items.ts` (or register via your pack). Weapons set `visualWeapon`, `animStyle` (`'longsword' | 'daggers_dual' | 'greatsword' | 'staff' | 'bow'`), and a `bladeProfile` (`length`, `width`, `tip`, `guard`, `primaryHex`, `edgeHex`, `highlightHex`, `guardHex`) so the decoupled `PlayerWeaponRig` & pixel smear arcs render a distinct silhouette and swing cadence automatically (scaling across `abilityVfxTier: 1 | 2 | 3`). Armor/headgear/cloaks set `visualOutfitColorIndex`, `visualOutfitStyle`, `visualPauldrons`, `visualAccessory`, `visualCloakColorIndex`, or `visualCloakStyle`.
+2. **Scarce Intentional Enemies & Duel Archetypes:** Add an `EnemyDefinition` in `src/data/enemies.ts` (or pack `enemies.ts`) with `archetype` (`'flanker' | 'shielded' | 'charger'`), `maxPosture`, optional `hasFrontalGuard: true`, and `weakElement`. Guarded foes render a compact shield badge + posture pips and block frontal light hits until cracked by Fire Rune (`Q`), Shadow flank-step (`Q`), Perfect Dodge Riposte (`Space` → `F`), Greatsword/3rd-hit finisher, or Frost **Shatter**; all telegraphs project crisp pixel-aligned ground strike zones. Enemies remain visible on the map and **do not respawn** once recorded in `defeatedSpawns`.
 
 ---
 
