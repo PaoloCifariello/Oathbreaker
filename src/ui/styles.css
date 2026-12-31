@@ -1485,6 +1485,11 @@ body,
   align-items: center;
 }
 
+.bond-info {
+  flex: 1;
+  min-width: 0;
+}
+
 .bond-role-line {
   font-family: 'Crimson Pro', Georgia, serif;
   font-size: 0.82rem;

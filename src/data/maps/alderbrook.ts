@@ -254,7 +254,7 @@ export const ALDERBROOK_MAP: MapDefinition = {
     { id: 'reeds_1', kind: 'reeds', tileX: 25, tileY: 7, solid: false },
     { id: 'reeds_2', kind: 'reeds', tileX: 26, tileY: 9, solid: false },
     { id: 'reeds_3', kind: 'reeds', tileX: 26, tileY: 17, solid: false },
-    { id: 'reeds_4', kind: 'reeds', tileX: 29, tileY: 20, solid: false },
+    { id: 'reeds_4', kind: 'reeds', tileX: 28, tileY: 20, solid: false },
     { id: 'reeds_5', kind: 'reeds', tileX: 26, tileY: 24, solid: false },
     { id: 'lily_1', kind: 'lilypad', tileX: 26, tileY: 5, solid: false },
     { id: 'lily_2', kind: 'lilypad', tileX: 25, tileY: 10, solid: false },

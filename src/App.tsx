@@ -1,3 +1,4 @@
+import { useEffect } from 'react';
 import { PhaserGame } from '@/game/PhaserGame';
 import { useGameStore } from '@/store/gameStore';
 import { CharacterCreator } from '@/ui/CharacterCreator';
@@ -11,6 +12,21 @@ import { TailorModal } from '@/ui/TailorModal';
 
 export function App() {
   const screen = useGameStore((s) => s.screen);
+  const activeModal = useGameStore((s) => s.activeModal);
+  const openModal = useGameStore((s) => s.openModal);
+
+  // Ensure Escape reliably closes any open modal even when a React button inside has focus
+  useEffect(() => {
+    if (!activeModal) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        openModal(null);
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [activeModal, openModal]);
 
   return (
     <div className="app-root">
