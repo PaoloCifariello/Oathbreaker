@@ -13,10 +13,11 @@ The engine owns **only reusable mechanics** and never hardcodes region IDs, NPC 
 - **Time / Weather & Lighting** (`LightingSystem.ts`, `AmbianceSystem.ts`)
 - **Player Movement & Sprites** (`WorldScene.ts`, `characterCompositor.ts`)
 - **Map Transitions & Portals** (`WorldScene.ts`)
-- **Interaction & Spatial Puzzles** (`WorldScene.ts`, future `PuzzleSystem.ts`)
+- **Interaction & Spatial Puzzles** (`WorldScene.ts`, `PuzzleSystem.ts`)
 - **Inventory, Visible Gear, Dyes & Forging** (`gameStore.ts`, `InventoryModal.tsx`, `TailorModal.tsx`, `ForgeModal.tsx`)
-- **Seamless On-Map Timed-Hit Combat** (`CombatSystem.ts`, `CombatOverlay.tsx`)
-- **Save / Load & Hydration** (`gameStore.ts`)
+- **Real-Time Action Combat & Direct Rune Casting** (`ActionCombatSystem.ts`, `HudOverlay.tsx`)
+- **Procedural Web Audio / SFX** (`AudioSystem.ts`)
+- **Save / Load & Hydration** (`gameStore.ts`, `schemaVersion: 3`)
 - **UI Shell** (`HudOverlay.tsx`, `DialogueOverlay.tsx`, `JournalModal.tsx`)
 
 ### Content & Expansion Packs Layer (Pluggable)
@@ -40,30 +41,31 @@ src/
     dialogues/           # Base branching dialogue scripts with condition/effect DSL
     quests/              # Base main & side quest definitions + stage objectives
     maps/                # Data-driven region maps (alderbrook.ts, alderbrookHills.ts, etc.)
-    packs/               # Self-contained future DLC packs (e.g., fishing/, mapleCottage/, vault1/)
-    registries.ts        # Central typed lookup tables merging base content + registered DLC packs
+    packs/               # Self-contained DLC packs (e.g., region1Vault1/)
+    registries.ts        # Central typed lookup tables merging base content + PACK_REGISTRY
   store/
-    gameStore.ts         # Zustand state: player, HP, gear/dyes, combat, quests, pack slices, versioned saves
+    gameStore.ts         # Zustand state: player, HP, gear/dyes, runes, quests, pack slices, v3 saves
   game/
-    events.ts            # Typed event bus (appearance, travel, time, combat actions & timing taps)
+    events.ts            # Typed event bus (appearance, travel, time, direct rune casts & shadow echo)
     art/
       pixelCanvas.ts     # Low-level crisp pixel drawing helpers (shading, outlines, palettes)
       characterCompositor.ts  # High-detail 32x40 layered chibi spritesheet + portrait generator
       tilesetBuilder.ts  # Hand-crafted 16x16 terrain tiles, roofs, walls, animated water, windows
-      propBuilder.ts     # Hand-crafted props (trees, forge, fountain, chests, cat, lanterns, signs)
+      propBuilder.ts     # Hand-crafted props (trees, forge, fountain, chests, puzzle & Vault props, FX)
     systems/
       AmbianceSystem.ts  # Footstep dust, rustling grass, startling birds, butterflies, smoke, sparks
       LightingSystem.ts  # Time-of-day tint + pixel-aligned stepped light halos/masks
       NpcSystem.ts       # Y-sorted NPCs, idle micro-behaviors, head-turning, ambient chatter
-      CombatSystem.ts    # Seamless on-map Chrono Trigger / Sea of Stars turn-based + timed-hit combat
+      ActionCombatSystem.ts # Minish Cap-style real-time melee/ranged combat, dodge-roll & Fire/Frost/Shadow casts
+      PuzzleSystem.ts    # Reusable Fire braziers, Frost freeze-gates, water-level sluices, Shadow plates & pedestals
+      AudioSystem.ts     # Procedural Web Audio synthesizer (surface footsteps, doors, combat, runes, puzzles, mute)
     scenes/
       BootScene.ts       # Generates core tileset/prop atlases once and boots into WorldScene
-      WorldScene.ts      # Data-driven map loader, seamless portals, chests, smooth movement & systems
+      WorldScene.ts      # Data-driven map loader, seamless portals/interiors, chests, movement & systems
     PhaserGame.tsx       # React wrapper that mounts/destroys Phaser cleanly
   ui/
     CharacterCreator.tsx # Streamlined classless traveler creator (Name + Look)
-    HudOverlay.tsx       # Minimal HP/location plaque, tuckable 1-line objective, quick save/pause
-    CombatOverlay.tsx    # Snappy 4-action battle bar + golden Timed Crit & cyan Timed Parry gauge
+    HudOverlay.tsx       # Minimal HP/location plaque, tuckable 1-line objective, action/rune strip, Boss HP, mute & save
     DialogueOverlay.tsx  # Punchy dialogue box with pixel portrait & 2–3 choices max
     InventoryModal.tsx   # Gear & Satchel with live paper-doll preview and visible equipment swapping
     TailorModal.tsx      # Corin's Outfitter & Dye Vat (buy weapons/outfits/hats/cloaks + re-dye gear)
@@ -124,10 +126,10 @@ Because new DLC packs will be added iteratively over time, **saves must never br
 
 ---
 
-## 6. Planned Expansion Plug-In Points
+## 6. Implemented & Planned Expansion Plug-In Points
 
-- **Milestone 3 (Vault I — The Sunken Cistern Pack):**
-  - Core `src/game/systems/PuzzleSystem.ts` (reusable Fire/Frost/Shadow rune triggers, switches, gates) + self-contained pack `src/data/packs/vault1/` (dungeon map, visual clues, mini-boss, Chapter 1 quests).
+- **Milestone 3 (Implemented — `pack-region1-vault1`):**
+  - Core `src/game/systems/PuzzleSystem.ts` (Fire braziers, Frost freeze-gates, water-level sluices, Shadow Echo plates, Rune pedestals) + `src/game/systems/ActionCombatSystem.ts` + `src/game/systems/AudioSystem.ts` + self-contained pack `src/data/packs/region1Vault1/` (`Old Mill Woods` + `Vault I: The Sunken Cistern`, boss guardian, Chapter 1 Watchtower tunnel twist).
 - **Milestone 4 (Maple Lane Cottage & Sporadic Companions Packs):**
   - Core `src/game/systems/FollowerSystem.ts` (temporary mission companions + Dual-Tech combos) + `src/data/packs/mapleCottage/` (modest *Fable*-style house purchase, furnishings, partner cohabitation).
 - **Optional Life-Sim Hobby Packs (Pluggable Anytime):**

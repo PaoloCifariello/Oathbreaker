@@ -77,7 +77,7 @@
    - **~18–25 words max** per node `text` (supports `{playerName}` interpolation).
    - **2–3 choices max** per node, each with an optional subtle RPG tone tag (`'quest' | 'insight' | 'flirt' | 'blunt' | 'oath'`).
    - Portrait renders automatically from `speakerNpcId` via the `32×40` compositor.
-   - Supported `effects`: `setFlag`, `startQuest`, `advanceQuest`, `completeQuest`, `changeAffinity`, `addGold`, `giveItem`, `openModal`, `addClue`, `petCat`.
+   - Supported `effects`: `setFlag`, `startQuest`, `advanceQuest`, `completeQuest`, `changeAffinity`, `addGold`, `giveItem`, `unlockRune`, `openModal`, `addClue`, `petCat`.
 3. Register in `DIALOGUE_REGISTRY` (`src/data/registries.ts`).
 
 ---
@@ -86,8 +86,8 @@
 
 1. Create a `MapDefinition` in `src/data/maps/` or `src/data/packs/<packId>/map.ts`:
    - `width`, `height` (in `16×16` tiles), `lightingPreset`, `spawnPoints`, and `ground` (`GroundTileType[][]`).
-   - `buildings`, `props` (supports `examineText`, `openModal`, `onExamineFlag`, and stepped pixel-aligned `lightRadius`), `chests`, `wildlife`, `npcs`, optional scarce `enemies`, and `portals`.
-2. Register in `MAP_REGISTRY` (`src/data/registries.ts`).
+   - `buildings`, `props` (supports `examineText`, `openModal`, `onExamineFlag`, `onExamineEffects`, and stepped pixel-aligned `lightRadius`), `chests`, `puzzles` (`MapPuzzleConfig` for Fire braziers, Frost freeze-gates, water-level sluices, Shadow Echo pressure plates, and Rune pedestals), `wildlife`, `npcs`, optional scarce `enemies`, and `portals`.
+2. Register the pack in `REGISTERED_PACKS` (`PACK_REGISTRY`) inside `src/data/registries.ts` (merges `maps`, `npcs`, `dialogues`, `quests`, `enemies`, and `items` automatically, and hydrates `defaultSaveState()` on load).
 3. Connect it to an existing map via a declarative `PortalDef` (`{ targetMapId, targetSpawnId }`).
 
 ---

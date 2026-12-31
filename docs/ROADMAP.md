@@ -13,10 +13,10 @@ This document tracks the core build milestones and the **Parked Future DLC Backl
 | :--- | :--- | :--- |
 | **Milestone 1** | Core engine scaffold, agent docs, classless Character Creator, Alderbrook village slice & Chapter 1 opening hook | Complete |
 | **Milestone 2** | `32×40` high-detail chibi art, seamless on-map timed-hit combat, Alderbrook Hills, Inventory/Visible Gear, Corin’s Outfitter & Dye Vat, Bram’s `+1..+5` Forge & Elemental Runes | Complete |
-| **Milestone 2.5** | Alderbrook Visual & HUD Craft Overhaul (strict pixel grid, stepped pixel light halos, true Golden Hour palette & SE cast shadows, autotiled terrain, winding river & crafted bridge, rich buildings/smithy/trees, sheathed town stances, viewport-safe pixel HUD) | In Progress |
-| **Milestone 3** | Vault I (*The Sunken Cistern*) Zelda-style dungeon, `PuzzleSystem` (Fire/Frost/Shadow rune puzzles), mini-boss & Chapter 1 morally grey quests | Planned |
-| **Milestone 4** | Sporadic recurring companions (`FollowerSystem` + Dual-Tech combos) & modest *Fable*-style Maple Lane Cottage purchase/furnishing | Planned |
-| **Milestone 5** | Region 2 expansion, fantasy audio/SFX, minimap & polish | Planned |
+| **Milestone 2.5** | Alderbrook Visual & HUD Craft Overhaul, unified modal suite, enterable interiors, stateful dialogues & Alderbrook Hills trailhead storytelling | Complete |
+| **Milestone 3** | Real-time *Minish Cap*-style action combat & direct Rune casting (`ActionCombatSystem`), reusable `PuzzleSystem`, self-contained `pack-region1-vault1` (`Old Mill Woods` + `Vault I: The Sunken Cistern` + Chapter 1 Watchtower tunnel twist) & procedural Web Audio SFX (`AudioSystem`) | Complete |
+| **Milestone 4** | Sporadic recurring companions (`FollowerSystem`), Region I morally grey side quests & modest *Fable*-style Maple Lane Cottage purchase/furnishing | Planned |
+| **Milestone 5** | Region 2 expansion, minimap & polish | Planned |
 
 ---
 
