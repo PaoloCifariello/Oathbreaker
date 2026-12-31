@@ -14,8 +14,8 @@
       "plannedSeam": "Extract prop/chest builders and input/portal routing into src/game/scene/ helpers."
     },
     "src/game/systems/ActionCombatSystem.ts": {
-      "maxLines": 3185,
-      "plannedSeam": "Extract stealth AI/cones, Rune casts, discipline technique handlers, and projectile loops into src/game/combat/ modules."
+      "maxLines": 2725,
+      "plannedSeam": "Extract stealth AI/cones, Rune casts, future Arcane techniques, and projectile loops into src/game/combat/ modules."
     },
     "src/game/systems/AudioSystem.ts": {
       "maxLines": 1034,
