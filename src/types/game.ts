@@ -236,6 +236,8 @@ export interface BuildingDef {
 export type PropKind =
   | 'oak_tree'
   | 'cypress_tree'
+  | 'pine_tree'
+  | 'birch_tree'
   | 'lantern'
   | 'fountain'
   | 'notice_board'
@@ -244,6 +246,13 @@ export type PropKind =
   | 'crate'
   | 'flower_cart'
   | 'anvil_forge'
+  | 'quench_bucket'
+  | 'woodpile'
+  | 'weapon_rack'
+  | 'planter'
+  | 'reeds'
+  | 'lilypad'
+  | 'river_rock'
   | 'bench'
   | 'for_sale_sign'
   | 'well'
@@ -329,6 +338,7 @@ export interface MapDefinition {
   name: string;
   subtitle: string;
   region: string;
+  isSafeZone?: boolean;
   width: number;
   height: number;
   lightingPreset: LightingPreset;

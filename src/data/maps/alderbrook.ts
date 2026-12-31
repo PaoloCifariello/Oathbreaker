@@ -16,37 +16,47 @@ function buildAlderbrookGround(): GroundTileType[][] {
     }
   };
 
-  // Sparkling eastern brook curving gently down from the north hills
+  // Winding, varied-width Alderbrook stream curving organically from north hills to southeast
+  const riverProfile: Array<[number, number]> = [
+    [25, 3], [25, 3], [25, 4], [26, 3], [26, 3], [26, 3],
+    [25, 4], [25, 3], [24, 4], [24, 3], [24, 3], [24, 3],
+    [25, 3], [25, 3], [25, 3], [25, 3], [25, 4], [26, 4],
+    [26, 3], [26, 4], [27, 3], [27, 3], [27, 4], [26, 4],
+    [26, 3], [25, 4], [25, 4], [25, 4],
+  ];
   for (let y = 0; y < H; y++) {
-    const cx = y < 10 ? 26 : y < 19 ? 25 : 26;
-    fill(cx, y, 3, 1, 'water');
+    const [rx, rw] = riverProfile[y] ?? [25, 3];
+    fill(rx, y, rw, 1, 'water');
   }
 
-  // Sunlit central stone market plaza around the fountain
+  // Sunlit central limestone market plaza around the fountain (autotiler rounds every edge!)
   fill(12, 10, 10, 9, 'stone_plaza');
-  // Main cobble roads: North (to Arch), South (entrance), West (to Smithy), East (to Bridge)
+  // Main village cobble avenues: North (to Arch), South (entrance), East (to Bridge)
   fill(16, 2, 3, 25, 'cobble');
-  fill(6, 13, 20, 3, 'cobble');
-  // Wooden footbridge spanning the eastern brook toward Maple Lane
-  fill(25, 13, 3, 3, 'bridge');
-  // Winding dirt lane on Maple Lane (east side of brook) leading to the modest cottage
-  fill(28, 13, 6, 2, 'dirt');
-  fill(30, 10, 2, 5, 'dirt');
-  // Cobble apron in front of the Inn & Watchtower
-  fill(6, 9, 7, 2, 'cobble');
-  fill(19, 9, 6, 2, 'cobble');
-  // Dirt smithy yard
-  fill(4, 15, 7, 5, 'dirt');
+  fill(11, 13, 14, 3, 'cobble');
 
-  // Wildflower meadows & rustling tall grass pockets (RDR2-style tactile foliage!)
-  fill(2, 20, 8, 5, 'tall_grass');
-  fill(11, 21, 4, 4, 'flowers');
+  // Organic packed-dirt wear paths leading cleanly up to every building doorway!
+  fill(7, 9, 5, 2, 'dirt'); // Copper Kettle Inn threshold
+  fill(11, 10, 2, 3, 'dirt'); // Inn side path into square
+  fill(19, 9, 5, 2, 'dirt'); // Sir Haldor's Watchtower threshold
+  fill(5, 18, 8, 3, 'dirt'); // Bram's Smithy workyard & approach
+  fill(10, 15, 3, 4, 'dirt'); // Smithy connecting path to square
+
+  // Crafted wooden bridge spanning the brook toward Maple Lane
+  fill(25, 13, 3, 3, 'bridge');
+  // Winding dirt country lane on Maple Lane up to the modest cottage doorstep
+  fill(28, 13, 5, 2, 'dirt');
+  fill(31, 10, 2, 4, 'dirt');
+
+  // Lush meadow pockets (flowers & rustling tall grass)
+  fill(2, 20, 7, 5, 'tall_grass');
+  fill(10, 21, 5, 4, 'flowers');
   fill(20, 20, 4, 5, 'tall_grass');
-  fill(29, 17, 7, 6, 'flowers');
-  fill(29, 22, 6, 4, 'tall_grass');
-  fill(29, 3, 6, 4, 'tall_grass');
-  fill(2, 3, 4, 5, 'tall_grass');
-  fill(20, 3, 4, 3, 'flowers');
+  fill(29, 17, 7, 5, 'flowers');
+  fill(30, 22, 6, 4, 'tall_grass');
+  fill(30, 2, 5, 3, 'tall_grass');
+  fill(2, 3, 3, 5, 'tall_grass');
+  fill(20, 2, 4, 2, 'flowers');
 
   return grid;
 }
@@ -56,6 +66,7 @@ export const ALDERBROOK_MAP: MapDefinition = {
   name: 'Alderbrook',
   subtitle: 'Sunlit Crossroads of the First Oath',
   region: 'Region I — Alderbrook Valley',
+  isSafeZone: true,
   width: W,
   height: H,
   lightingPreset: 'golden_hour',
@@ -76,7 +87,7 @@ export const ALDERBROOK_MAP: MapDefinition = {
       roofTone: 'terracotta',
       chimney: true,
       doorExamineText:
-        'Warm laughter, clinking tankards, and the rich scent of roasted rosemary drift through the timber door of The Copper Kettle.',
+        'Warm laughter, clinking tankards, and roasted rosemary drift from The Copper Kettle.',
     },
     {
       id: 'haldor_tower',
@@ -89,20 +100,20 @@ export const ALDERBROOK_MAP: MapDefinition = {
       roofTone: 'slate',
       chimney: false,
       doorExamineText:
-        'Crimson watch-wax seals the iron-bound oak door. Beneath the cool scent of rain-washed stone, you catch a faint trace of burnt cedar.',
+        'Crimson watch-wax seals the iron-bound oak door. A faint trace of burnt cedar lingers in the air.',
     },
     {
       id: 'bram_smithy',
       kind: 'smithy',
       name: 'Ironfoot’s Hearth & Anvil',
       tileX: 4,
-      tileY: 14,
+      tileY: 13,
       tileW: 6,
       tileH: 5,
       roofTone: 'moss',
       chimney: true,
       doorExamineText:
-        'Racks of half-tempered blades gleam inside. A chalk note reads: "Runeshard reforging opens once the Cistern road clears."',
+        'Heat rolls from the hearth. Forged blades and tongs line the timber wall beneath Bram’s awning.',
     },
     {
       id: 'maple_cottage',
@@ -115,11 +126,11 @@ export const ALDERBROOK_MAP: MapDefinition = {
       roofTone: 'terracotta',
       chimney: true,
       doorExamineText:
-        'Through the dusty glass you glimpse a modest stone hearth, solid oak floorboards, and room enough for a weapon rack and two chairs by the fire.',
+        'Inside sits a modest stone hearth, solid oak floorboards, and room for two chairs by the fire.',
     },
   ],
   props: [
-    // Northern Trail Archway toward Vault I Hills
+    // Northern Trail Archway toward Alderbrook Hills & Vault I
     {
       id: 'north_stone_arch',
       kind: 'stone_arch',
@@ -128,10 +139,10 @@ export const ALDERBROOK_MAP: MapDefinition = {
       solid: false,
       examineTitle: 'Ancient Northern Archway',
       examineText:
-        'Pressing your palm to the mossy keystone, you feel a surprising, steady warmth—like sun-baked iron pulsing to a slow heartbeat. Something north in the hills is awake.',
+        'The mossy keystone feels faintly warm—pulsing like sun-baked iron to a slow heartbeat.',
       onExamineFlag: 'inspected_arch_keystone',
     },
-    // Central Village Stone Fountain
+    // Larger Crafted Central Fountain
     {
       id: 'square_fountain',
       kind: 'fountain',
@@ -140,7 +151,7 @@ export const ALDERBROOK_MAP: MapDefinition = {
       solid: true,
       examineTitle: 'Fountain of the Five Oaths',
       examineText:
-        'Clear mountain water spills over worn limestone. Five bronze stars ring the rim—though one star has been deliberately scratched almost smooth.',
+        'Five bronze stars ring the weathered limestone basin—yet the fifth star has been scratched smooth.',
     },
     // Notice Board
     {
@@ -151,19 +162,48 @@ export const ALDERBROOK_MAP: MapDefinition = {
       solid: true,
       examineTitle: 'Alderbrook Notice Board',
       examineText:
-        'Fresh parchment flutters beneath red wax seals: "BOUNTY: Strange constructs sighted near Old Mill Woods." — "MAGISTRATE DECREE: Sir Haldor’s Tower remains sealed pending inquiry." — "COTTAGE FOR SALE: Maple Lane, inquire with Mirella."',
+        'BOUNTY: Hill road prowlers • DECREE: Haldor’s Tower sealed • FOR SALE: Maple Lane Cottage (ask Mirella).',
     },
-    // Blacksmith glowing forge + anvil
+
+    // Unmistakable Blacksmith Exterior Yard (forge, anvil, quench bucket, firewood & weapon rack!)
     {
       id: 'bram_forge',
       kind: 'anvil_forge',
-      tileX: 10,
+      tileX: 11,
       tileY: 17,
       solid: true,
-      lightRadius: 72,
+      lightRadius: 64,
       examineTitle: 'Bram’s Forge & Rune Anvil',
       openModal: 'forge',
     },
+    {
+      id: 'smith_quench',
+      kind: 'quench_bucket',
+      tileX: 12,
+      tileY: 19,
+      solid: true,
+      examineTitle: 'Quench Bucket',
+      examineText: 'Cool water slick with forge scale—tongs rest across the iron-banded rim.',
+    },
+    {
+      id: 'smith_woodpile',
+      kind: 'woodpile',
+      tileX: 5,
+      tileY: 19,
+      solid: true,
+      examineTitle: 'Split Oak Firewood',
+      examineText: 'Dry seasoned oak stacked neatly to feed Bram’s hearth through the evening.',
+    },
+    {
+      id: 'smith_rack',
+      kind: 'weapon_rack',
+      tileX: 7,
+      tileY: 19,
+      solid: true,
+      examineTitle: 'Forged Blade Rack',
+      examineText: 'Freshly quenched longswords gleam in the golden light, awaiting final balance.',
+    },
+
     // Modest Fable-style For Sale Sign outside Maple Lane Cottage
     {
       id: 'cottage_sign',
@@ -173,77 +213,104 @@ export const ALDERBROOK_MAP: MapDefinition = {
       solid: true,
       examineTitle: 'Cottage For Sale — Maple Lane',
       examineText:
-        'Painted neatly on weathered pine: "MODEST HEARTH & GARDEN — 200 Gold (or town service). Speak to Mirella at The Copper Kettle." A quiet life—or a home to return to between delves.',
+        'Painted on weathered pine: "MODEST HEARTH & GARDEN — Ask Mirella at The Copper Kettle."',
     },
-    // Town entrance signpost
     {
       id: 'south_signpost',
       kind: 'signpost',
       tileX: 15,
       tileY: 22,
       solid: true,
-      examineTitle: 'Weathered Crossroads Sign',
+      examineTitle: 'Crossroads Signpost',
       examineText:
-        'NORTH: The Sunken Cistern & Alderbrook Hills • WEST: Ironfoot Smithy • EAST: Maple Lane & Brookside.',
+        'NORTH: Alderbrook Hills • WEST: Ironfoot Smithy • EAST: Maple Lane Bridge.',
     },
-    // Flower cart & benches & barrels
+
+    // Organic Asymmetric Square & Storefront Clusters (no sterile mirroring!)
     {
       id: 'flower_cart',
       kind: 'flower_cart',
-      tileX: 20,
+      tileX: 21,
       tileY: 17,
       solid: true,
-      examineTitle: 'Sunlit Flower Cart',
-      examineText:
-        'Baskets of golden marigold, lavender, and wild thyme perfume the entire southern edge of the square.',
+      examineTitle: 'Corin’s Flower & Dye Cart',
+      examineText: 'Golden marigolds, indigo dye pots, and bolts of fresh wool scent the breeze.',
     },
-    { id: 'bench_west', kind: 'bench', tileX: 13, tileY: 17, solid: true, examineTitle: 'Sun-Warmed Bench', examineText: 'Carved initials line the armrest—generations of travelers resting their boots.' },
-    { id: 'bench_east', kind: 'bench', tileX: 20, tileY: 11, solid: true },
-    { id: 'barrel_inn1', kind: 'barrel', tileX: 12, tileY: 8, solid: true, examineTitle: 'Spiced Cider Cask', examineText: 'Smells of crisp autumn apples and clove. Mirella keeps a sharp eye on the tap.' },
+    { id: 'planter_square', kind: 'planter', tileX: 13, tileY: 17, solid: true, examineTitle: 'Marigold Planter', examineText: 'Warm thyme and marigolds planted beside the plaza stones.' },
+    { id: 'bench_east', kind: 'bench', tileX: 20, tileY: 11, solid: true, examineTitle: 'Sun-Warmed Bench', examineText: 'Generations of carved initials line the weathered oak armrest.' },
+    { id: 'bench_brook', kind: 'bench', tileX: 23, tileY: 16, solid: true, examineTitle: 'Brookside Bench', examineText: 'A quiet spot to watch reeds sway along the bend of the river.' },
+    { id: 'barrel_inn1', kind: 'barrel', tileX: 12, tileY: 8, solid: true, examineTitle: 'Spiced Cider Cask', examineText: 'Smells of crisp autumn apples and clove.' },
+    { id: 'barrel_inn2', kind: 'barrel', tileX: 13, tileY: 9, solid: true },
     { id: 'crate_inn1', kind: 'crate', tileX: 4, tileY: 8, solid: true },
-    { id: 'barrel_smith', kind: 'barrel', tileX: 3, tileY: 18, solid: true, examineTitle: 'Quench Barrel', examineText: 'Oily water slick with soot and tiny cooled flecks of hammered iron.' },
+    { id: 'planter_cottage', kind: 'planter', tileX: 33, tileY: 10, solid: true, examineTitle: 'Cottage Herb Box', examineText: 'Wild rosemary still grows bravely beside the empty doorstep.' },
 
-    // Warm wrought-iron street lanterns (cast flickering golden light!)
-    { id: 'lantern_inn', kind: 'lantern', tileX: 12, tileY: 10, solid: true, lightRadius: 76 },
-    { id: 'lantern_tower', kind: 'lantern', tileX: 19, tileY: 10, solid: true, lightRadius: 76 },
-    { id: 'lantern_south_w', kind: 'lantern', tileX: 15, tileY: 19, solid: true, lightRadius: 70 },
-    { id: 'lantern_bridge', kind: 'lantern', tileX: 24, tileY: 12, solid: true, lightRadius: 72 },
-    { id: 'lantern_cottage', kind: 'lantern', tileX: 34, tileY: 10, solid: true, lightRadius: 68 },
+    // Winding Brook Reeds, Cattails, Lilypads & River Rocks
+    { id: 'reeds_1', kind: 'reeds', tileX: 24, tileY: 7, solid: false },
+    { id: 'reeds_2', kind: 'reeds', tileX: 28, tileY: 9, solid: false },
+    { id: 'reeds_3', kind: 'reeds', tileX: 24, tileY: 17, solid: false },
+    { id: 'reeds_4', kind: 'reeds', tileX: 29, tileY: 20, solid: false },
+    { id: 'reeds_5', kind: 'reeds', tileX: 25, tileY: 24, solid: false },
+    { id: 'lily_1', kind: 'lilypad', tileX: 26, tileY: 5, solid: false },
+    { id: 'lily_2', kind: 'lilypad', tileX: 25, tileY: 10, solid: false },
+    { id: 'lily_3', kind: 'lilypad', tileX: 27, tileY: 18, solid: false },
+    { id: 'lily_4', kind: 'lilypad', tileX: 27, tileY: 23, solid: false },
+    { id: 'rock_river_1', kind: 'river_rock', tileX: 27, tileY: 6, solid: false },
+    { id: 'rock_river_2', kind: 'river_rock', tileX: 26, tileY: 19, solid: false },
 
-    // Lush Mediterranean Cypress & Oak framing the village perimeter
-    { id: 'oak_nw1', kind: 'oak_tree', tileX: 1, tileY: 2, solid: true },
-    { id: 'oak_nw2', kind: 'oak_tree', tileX: 2, tileY: 9, solid: true },
+    // Warm Wrought-Iron Street Lanterns (stepped pixel light halos!)
+    { id: 'lantern_inn', kind: 'lantern', tileX: 12, tileY: 10, solid: true, lightRadius: 68 },
+    { id: 'lantern_tower', kind: 'lantern', tileX: 19, tileY: 10, solid: true, lightRadius: 68 },
+    { id: 'lantern_south_w', kind: 'lantern', tileX: 15, tileY: 19, solid: true, lightRadius: 64 },
+    { id: 'lantern_bridge', kind: 'lantern', tileX: 24, tileY: 12, solid: true, lightRadius: 68 },
+    { id: 'lantern_cottage', kind: 'lantern', tileX: 34, tileY: 11, solid: true, lightRadius: 64 },
+
+    // Natural Uneven Perimeter Clumps Mixing All 4 Organic Tree Silhouettes!
+    // Northwest grove (Oak + Pine + Birch clump)
+    { id: 'oak_nw1', kind: 'oak_tree', tileX: 2, tileY: 2, solid: true },
+    { id: 'pine_nw1', kind: 'pine_tree', tileX: 1, tileY: 6, solid: true },
+    { id: 'birch_nw1', kind: 'birch_tree', tileX: 3, tileY: 10, solid: true },
+    // North ridge framing the Stone Arch (Cypress + Birch)
     { id: 'cypress_1', kind: 'cypress_tree', tileX: 13, tileY: 3, solid: true },
     { id: 'cypress_2', kind: 'cypress_tree', tileX: 14, tileY: 6, solid: true },
-    { id: 'cypress_3', kind: 'cypress_tree', tileX: 24, tileY: 4, solid: true },
+    { id: 'birch_n1', kind: 'birch_tree', tileX: 23, tileY: 3, solid: true },
+    // Southwest wooded meadow clump (Oak + Pine + Shrubs)
     { id: 'oak_sw1', kind: 'oak_tree', tileX: 2, tileY: 23, solid: true },
-    { id: 'oak_sw2', kind: 'oak_tree', tileX: 8, tileY: 23, solid: true },
+    { id: 'pine_sw1', kind: 'pine_tree', tileX: 5, tileY: 25, solid: true },
+    { id: 'birch_sw1', kind: 'birch_tree', tileX: 9, tileY: 24, solid: true },
+    // South-center brook bend clump
     { id: 'oak_se1', kind: 'oak_tree', tileX: 21, tileY: 23, solid: true },
-    { id: 'oak_ne1', kind: 'oak_tree', tileX: 34, tileY: 2, solid: true },
-    { id: 'cypress_e1', kind: 'cypress_tree', tileX: 35, tileY: 8, solid: true },
-    { id: 'oak_e2', kind: 'oak_tree', tileX: 34, tileY: 19, solid: true },
-    { id: 'oak_e3', kind: 'oak_tree', tileX: 29, tileY: 23, solid: true },
+    { id: 'cypress_s1', kind: 'cypress_tree', tileX: 23, tileY: 25, solid: true },
+    // Northeast Maple Lane grove (Oak + Birch + Cypress)
+    { id: 'oak_ne1', kind: 'oak_tree', tileX: 35, tileY: 3, solid: true },
+    { id: 'birch_ne1', kind: 'birch_tree', tileX: 30, tileY: 2, solid: true },
+    { id: 'cypress_e1', kind: 'cypress_tree', tileX: 36, tileY: 9, solid: true },
+    // Southeast wildflower woods clump (Pine + Oak + Birch)
+    { id: 'pine_e1', kind: 'pine_tree', tileX: 35, tileY: 18, solid: true },
+    { id: 'oak_e2', kind: 'oak_tree', tileX: 32, tileY: 22, solid: true },
+    { id: 'birch_e2', kind: 'birch_tree', tileX: 35, tileY: 24, solid: true },
 
-    // Flowering shrubs
+    // Clustered Flowering Shrubs tucked near walls & trees
     { id: 'shrub_1', kind: 'shrub', tileX: 5, tileY: 10, solid: false },
     { id: 'shrub_2', kind: 'shrub', tileX: 23, tileY: 9, solid: false },
     { id: 'shrub_3', kind: 'shrub', tileX: 31, tileY: 16, solid: false },
     { id: 'shrub_4', kind: 'shrub', tileX: 12, tileY: 23, solid: false },
+    { id: 'shrub_5', kind: 'shrub', tileX: 4, tileY: 21, solid: false },
+    { id: 'shrub_6', kind: 'shrub', tileX: 30, tileY: 19, solid: false },
   ],
   npcs: [
-    { npcId: 'npc_sera', tileX: 15, tileY: 15, facing: 'right' },
-    { npcId: 'npc_rowan', tileX: 21, tileY: 9, facing: 'down' },
-    { npcId: 'npc_maren', tileX: 29, tileY: 16, facing: 'left' },
-    { npcId: 'npc_bram', tileX: 9, tileY: 18, facing: 'right' },
-    { npcId: 'npc_mirella', tileX: 8, tileY: 9, facing: 'down' },
-    { npcId: 'npc_pip', tileX: 10, tileY: 9, facing: 'down' },
+    { npcId: 'npc_sera', tileX: 14, tileY: 15, facing: 'right' },
+    { npcId: 'npc_rowan', tileX: 21, tileY: 10, facing: 'down' },
+    { npcId: 'npc_maren', tileX: 30, tileY: 16, facing: 'left' },
+    { npcId: 'npc_bram', tileX: 10, tileY: 19, facing: 'up' },
+    { npcId: 'npc_mirella', tileX: 8, tileY: 10, facing: 'down' },
+    { npcId: 'npc_pip', tileX: 10, tileY: 10, facing: 'right' },
     { npcId: 'npc_corin', tileX: 20, tileY: 16, facing: 'left' },
   ],
   wildlife: [
-    { kind: 'cat', tileX: 6, tileY: 9, name: 'Cinder' },
+    { kind: 'cat', tileX: 6, tileY: 10, name: 'Cinder' },
     { kind: 'bird', tileX: 18, tileY: 11 },
     { kind: 'bird', tileX: 25, tileY: 15 },
-    { kind: 'bird', tileX: 14, tileY: 20 },
+    { kind: 'bird', tileX: 13, tileY: 20 },
     { kind: 'butterfly', tileX: 31, tileY: 19 },
     { kind: 'butterfly', tileX: 12, tileY: 22 },
     { kind: 'butterfly', tileX: 21, tileY: 4 },

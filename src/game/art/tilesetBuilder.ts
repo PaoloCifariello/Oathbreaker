@@ -1,13 +1,13 @@
 import Phaser from 'phaser';
 import { INK_DARK, WORLD_PALETTE } from '@/data/palettes';
-import type { BuildingDef, GroundTileType } from '@/types/game';
+import type { BuildingDef, GroundTileType, MapDefinition } from '@/types/game';
 import { hash2D, PixelCanvas } from './pixelCanvas';
 
 export const TILE_SIZE = 16;
 
 /**
- * Generates hand-crafted, organic 16x16 pixel tiles with seeded variants
- * so grass, cobbles, water, and plaza stone feel rich and lived-in.
+ * Generates calm, low-noise, clustered 16x16 pixel terrain tiles
+ * (zero harsh salt-and-pepper noise so characters read crisply over the ground).
  */
 export function buildWorldTileTextures(scene: Phaser.Scene): void {
   const types: GroundTileType[] = [
@@ -38,65 +38,80 @@ function paintGroundTile(p: PixelCanvas, type: GroundTileType, v: number): void 
   const W = WORLD_PALETTE;
 
   if (type === 'grass' || type === 'flowers' || type === 'tall_grass') {
+    // Calm velvety meadow base with soft organic 3x2 brushstroke patches (no static speckle)
     p.rect(0, 0, 16, 16, W.grassMid);
-    for (let y = 0; y < 16; y++) {
-      for (let x = 0; x < 16; x++) {
-        const r = hash2D(x, y, 100 + v * 31);
-        if (r < 0.14) p.px(x, y, W.grassDark);
-        else if (r > 0.84) p.px(x, y, W.grassLight);
-      }
+    const patchX = (v * 5 + 2) % 11;
+    const patchY = (v * 7 + 1) % 11;
+    p.rect(patchX, patchY, 4, 2, W.grassLight);
+    p.rect(patchX + 1, patchY + 1, 3, 2, W.grassLight);
+    const shadeX = (v * 9 + 7) % 11;
+    const shadeY = (v * 3 + 9) % 12;
+    p.rect(shadeX, shadeY, 4, 2, W.grassDark);
+
+    // Sparse intentional clover / sunlit grass tuft
+    if (v === 0 || v === 2) {
+      const tx = 3 + v * 3;
+      const ty = 5 + v * 2;
+      p.px(tx, ty + 1, W.grassDark);
+      p.px(tx + 1, ty, W.grassSun);
+      p.px(tx + 2, ty + 1, W.grassLight);
+    } else if (v === 3) {
+      // Tiny sunlit clover cluster
+      p.px(10, 10, W.grassDark);
+      p.px(10, 9, W.grassLight);
+      p.px(11, 10, W.grassSun);
     }
-    // Hand-placed grass blade tufts
-    const tuftX = 2 + ((v * 5) % 10);
-    const tuftY = 3 + ((v * 7) % 9);
-    p.px(tuftX, tuftY, W.grassDark);
-    p.px(tuftX + 1, tuftY - 1, W.grassSun);
-    p.px(tuftX + 2, tuftY, W.grassLight);
 
     if (type === 'flowers') {
-      const petalColors = ['#f5e169', '#f28c7d', '#fff8e8', '#99c4f5'];
-      for (let i = 0; i < 3; i++) {
-        const fx = 2 + Math.floor(hash2D(i, v, 501) * 11);
-        const fy = 2 + Math.floor(hash2D(v, i, 709) * 11);
+      const petalColors = ['#f5e076', '#f29580', '#fff7e0', '#b8d4f2'];
+      for (let i = 0; i < 2; i++) {
+        const fx = 3 + Math.floor(hash2D(i, v, 501) * 9);
+        const fy = 3 + Math.floor(hash2D(v, i, 709) * 9);
         const c = petalColors[(v + i) % petalColors.length]!;
         p.px(fx, fy + 1, W.grassDark);
+        p.px(fx + 1, fy + 1, W.grassDark);
         p.px(fx, fy, c);
-        p.px(fx + 1, fy, '#fff7d6');
+        p.px(fx + 1, fy, '#fffbe6');
       }
     }
 
     if (type === 'tall_grass') {
-      // Richer layered wild grass blades (rustles when the player walks through!)
-      for (let i = 0; i < 5; i++) {
-        const bx = 2 + i * 3 + (v % 2);
-        const by = 4 + ((i * 5 + v * 3) % 8);
-        p.vline(bx, by, 4, W.grassDark);
-        p.vline(bx + 1, by - 1, 4, W.grassLight);
-        p.px(bx + 1, by - 1, W.grassSun);
-      }
+      // Clustered swaying meadow grass clumps (rustles when walked through)
+      const clumps: Array<[number, number]> = [
+        [2, 5],
+        [8, 3],
+        [12, 8],
+        [4, 11],
+      ];
+      clumps.forEach(([bx, by], i) => {
+        const oy = (i + v) % 2;
+        p.vline(bx, by + oy, 4, W.grassDark);
+        p.vline(bx + 1, by - 1 + oy, 4, W.grassLight);
+        p.px(bx + 1, by - 1 + oy, W.grassSun);
+        p.vline(bx + 2, by + oy, 3, W.grassDark);
+      });
     }
     return;
   }
 
   if (type === 'dirt') {
+    // Calm warm packed earth with gentle organic wear streaks
     p.rect(0, 0, 16, 16, W.dirtMid);
-    for (let y = 0; y < 16; y++) {
-      for (let x = 0; x < 16; x++) {
-        const r = hash2D(x, y, 220 + v * 17);
-        if (r < 0.16) p.px(x, y, W.dirtDark);
-        else if (r > 0.85) p.px(x, y, W.dirtLight);
-      }
+    const sx = (v * 5 + 1) % 10;
+    const sy = (v * 3 + 2) % 11;
+    p.rect(sx, sy, 5, 2, W.dirtLight);
+    p.rect((sx + 6) % 11, (sy + 7) % 12, 4, 2, W.dirtDark);
+    if (v === 1 || v === 3) {
+      const px1 = 4 + ((v * 3) % 8);
+      const py1 = 6 + ((v * 5) % 6);
+      p.rect(px1, py1, 2, 1, W.dirtSun);
+      p.px(px1 + 1, py1 + 1, W.dirtDark);
     }
-    // Tiny sunlit pebbles
-    const px1 = 3 + ((v * 4) % 9);
-    const py1 = 5 + ((v * 3) % 8);
-    p.rect(px1, py1, 2, 1, W.dirtLight);
-    p.px(px1, py1 + 1, W.dirtDark);
     return;
   }
 
   if (type === 'cobble') {
-    // Warm sunlit village cobblestones inspired by the tavern floor!
+    // Quiet, warm sunlit village cobblestones with LOW-CONTRAST mortar
     p.rect(0, 0, 16, 16, W.cobbleMortar);
     const stones: Array<[number, number, number, number]> = [
       [1, 1, 6, 4],
@@ -109,222 +124,481 @@ function paintGroundTile(p: PixelCanvas, type: GroundTileType, v: number): void 
     ];
     stones.forEach(([sx, sy, sw, sh], idx) => {
       const r = hash2D(idx, v, 333);
-      const body = r < 0.3 ? W.cobbleDark : r > 0.72 ? W.cobbleLight : W.cobbleMid;
+      const body = r < 0.25 ? W.cobbleDark : r > 0.78 ? W.cobbleLight : W.cobbleMid;
       p.rect(sx, sy, sw, sh, body);
-      p.hline(sx, sy, sw, W.cobbleLight);
+      // Soft warm sunlit top-left bevel & quiet shadow base
+      p.hline(sx, sy, Math.max(1, sw - 1), W.cobbleLight);
+      if (r > 0.7) p.px(sx, sy, W.cobbleSun);
       p.hline(sx, sy + sh - 1, sw, W.cobbleDark);
     });
-    // Occasional mossy crack
+    // Subtle occasional moss speck
     if (v === 2) {
       p.px(7, 5, W.grassMid);
-      p.px(8, 5, W.grassDark);
     }
     return;
   }
 
   if (type === 'stone_plaza') {
-    p.rect(0, 0, 16, 16, W.cobbleMortar);
+    // Warm sunlit limestone village square slabs with gentle low-contrast joints
+    p.rect(0, 0, 16, 16, W.plazaMortar);
     p.rect(1, 1, 14, 14, W.plazaMid);
-    p.hline(1, 1, 14, W.plazaLight);
-    p.vline(1, 1, 14, W.plazaLight);
-    p.hline(1, 14, 14, W.plazaDark);
-    p.vline(14, 1, 14, W.plazaDark);
+    p.hline(1, 1, 13, W.plazaLight);
+    p.vline(1, 1, 13, W.plazaLight);
+    p.px(1, 1, W.plazaSun);
+    p.hline(2, 14, 13, W.plazaDark);
+    p.vline(14, 2, 13, W.plazaDark);
     if (v === 1) {
-      p.px(5, 6, W.plazaDark);
-      p.px(6, 7, W.plazaDark);
+      p.rect(5, 6, 2, 1, W.plazaDark);
     } else if (v === 3) {
-      p.px(11, 12, W.grassMid);
+      p.px(12, 13, W.grassMid);
+      p.px(13, 13, W.grassDark);
     }
     return;
   }
 
   if (type === 'water') {
+    // Rich river teal with subtle golden-hour shimmer ripples
     p.rect(0, 0, 16, 16, W.waterMid);
-    // Depth banding + animated shimmer crest per frame v (0..2)
-    for (let y = 0; y < 16; y++) {
-      for (let x = 0; x < 16; x++) {
-        const r = hash2D(x, y, 800);
-        if (r < 0.14) p.px(x, y, W.waterDeep);
-      }
-    }
-    const shift = v * 4;
-    p.hline((2 + shift) % 13, 3, 4, W.waterLight);
-    p.px((3 + shift) % 13, 3, W.waterFoam);
-    p.hline((8 + shift) % 12, 9, 5, W.waterLight);
-    p.px((10 + shift) % 12, 9, W.waterFoam);
-    p.hline((4 + shift) % 13, 13, 3, W.waterDeep);
+    // Calm horizontal water depth bands
+    p.hline(0, 0, 16, W.waterDeep);
+    p.hline(0, 1, 16, W.waterDeep);
+    p.hline(0, 7, 16, W.waterDeep);
+    const shift = v * 5;
+    p.hline((2 + shift) % 12, 4, 4, W.waterLight);
+    p.px((3 + shift) % 12, 4, W.waterSun); // Golden hour sun sparkle!
+    p.hline((8 + shift) % 11, 10, 5, W.waterLight);
+    p.px((10 + shift) % 11, 10, W.waterFoam);
+    p.hline((4 + shift) % 12, 14, 3, W.waterLight);
     return;
   }
 
   if (type === 'bridge') {
+    // Base bridge plank tile (railings, posts, abutments & water shadow are layered by autotiler!)
     p.rect(0, 0, 16, 16, W.woodDark);
-    for (let y = 1; y < 15; y += 3) {
-      p.rect(0, y, 16, 2, W.woodMid);
-      p.hline(0, y, 16, W.woodLight);
-      p.px(2, y + 1, W.woodDark);
-      p.px(13, y + 1, W.woodDark);
+    for (let x = 1; x < 16; x += 4) {
+      p.rect(x, 0, 3, 16, W.woodMid);
+      p.vline(x, 0, 16, W.woodLight);
+      p.px(x + 1, 2, W.woodDark); // nail
+      p.px(x + 1, 13, W.woodDark); // nail
     }
-    // Side rail posts
-    p.hline(0, 0, 16, W.woodTrim);
-    p.hline(0, 15, 16, W.woodDark);
   }
 }
 
+function isGrassFamily(t: GroundTileType | undefined): boolean {
+  return t === 'grass' || t === 'flowers' || t === 'tall_grass';
+}
+
+function isPathFamily(t: GroundTileType | undefined): boolean {
+  return t === 'cobble' || t === 'dirt' || t === 'stone_plaza';
+}
+
 /**
- * Generates a richly detailed timber-and-stone village building sprite
- * (walls, stone foundations, flower boxes, glowing shuttered windows, pitched shingled roof, chimney).
+ * Bakes the entire static ground layer onto a single crisp NEAREST canvas with
+ * true 8-neighbor organic autotiling:
+ * - Soft rounded, worn grass-to-cobble and grass-to-dirt transitions (zero harsh 90° strips!)
+ * - Layered riverbanks (grass lip, damp dark mud, bank stones & shoreline highlight)
+ * - Crafted wooden bridge planks, side rail posts, bank abutments & cast water shadow
+ */
+export function bakeAutotiledGround(scene: Phaser.Scene, map: MapDefinition): string {
+  const groundKey = `baked_ground_v2_${map.id}`;
+  if (scene.textures.exists(groundKey)) return groundKey;
+
+  const canvasW = map.width * TILE_SIZE;
+  const canvasH = map.height * TILE_SIZE;
+  const p = new PixelCanvas(canvasW, canvasH);
+  const W = WORLD_PALETTE;
+
+  const tileAt = (x: number, y: number): GroundTileType => {
+    if (y < 0 || y >= map.height || x < 0 || x >= map.width) return 'grass';
+    return map.ground[y]?.[x] ?? 'grass';
+  };
+
+  // Pass 1: Blit base tiles (water is animated live on top, so leave water transparent/under-painted)
+  for (let y = 0; y < map.height; y++) {
+    for (let x = 0; x < map.width; x++) {
+      const t = tileAt(x, y);
+      if (t === 'water') continue;
+      const v = Math.floor(hash2D(x, y, 77) * 4);
+      const tileImg = scene.textures.get(`tile_${t}_${v}`).getSourceImage() as HTMLCanvasElement;
+      p.ctx.drawImage(tileImg, x * TILE_SIZE, y * TILE_SIZE);
+    }
+  }
+
+  // Pass 2: Organic autotile edge blending & rounded worn corners between paths & grass
+  for (let y = 0; y < map.height; y++) {
+    for (let x = 0; x < map.width; x++) {
+      const t = tileAt(x, y);
+      const px = x * TILE_SIZE;
+      const py = y * TILE_SIZE;
+
+      if (isPathFamily(t)) {
+        const nGrass = isGrassFamily(tileAt(x, y - 1));
+        const sGrass = isGrassFamily(tileAt(x, y + 1));
+        const wGrass = isGrassFamily(tileAt(x - 1, y));
+        const eGrass = isGrassFamily(tileAt(x + 1, y));
+        const seed = hash2D(x, y, 911);
+
+        // Soft scalloped grass blades creeping gently onto path edges
+        if (nGrass) {
+          p.hline(px, py, 16, W.grassDark);
+          for (let i = 0; i < 16; i += 2) {
+            const reach = (i + Math.floor(seed * 7)) % 3 === 0 ? 3 : 2;
+            p.vline(px + i, py, reach, i % 4 === 0 ? W.grassMid : W.grassLight);
+          }
+        }
+        if (sGrass) {
+          p.hline(px, py + 15, 16, W.grassDark);
+          for (let i = 1; i < 16; i += 2) {
+            const reach = (i + Math.floor(seed * 5)) % 3 === 0 ? 3 : 2;
+            p.vline(px + i, py + 16 - reach, reach, W.grassMid);
+          }
+        }
+        if (wGrass) {
+          p.vline(px, py, 16, W.grassDark);
+          for (let i = 0; i < 16; i += 2) {
+            const reach = (i + Math.floor(seed * 9)) % 3 === 0 ? 3 : 2;
+            p.hline(px, py + i, reach, i % 4 === 0 ? W.grassLight : W.grassMid);
+          }
+        }
+        if (eGrass) {
+          p.vline(px + 15, py, 16, W.grassDark);
+          for (let i = 1; i < 16; i += 2) {
+            const reach = (i + Math.floor(seed * 11)) % 3 === 0 ? 3 : 2;
+            p.hline(px + 16 - reach, py + i, reach, W.grassMid);
+          }
+        }
+
+        // Rounded outer corners (kills boxy 90° brick corners!)
+        const roundCorner = (cx: number, cy: number, dx: number, dy: number) => {
+          for (let r = 0; r < 5; r++) {
+            for (let c = 0; c < 5 - r; c++) {
+              p.px(cx + dx * c, cy + dy * r, r + c === 4 ? W.grassDark : W.grassMid);
+            }
+          }
+        };
+        if (nGrass && wGrass) roundCorner(px, py, 1, 1);
+        if (nGrass && eGrass) roundCorner(px + 15, py, -1, 1);
+        if (sGrass && wGrass) roundCorner(px, py + 15, 1, -1);
+        if (sGrass && eGrass) roundCorner(px + 15, py + 15, -1, -1);
+      }
+
+      // Crafted wooden bridge railings, posts & bank abutments!
+      if (t === 'bridge') {
+        const nWater = tileAt(x, y - 1) === 'water';
+        const sWater = tileAt(x, y + 1) === 'water';
+        const wLand = tileAt(x - 1, y) !== 'bridge' && tileAt(x - 1, y) !== 'water';
+        const eLand = tileAt(x + 1, y) !== 'bridge' && tileAt(x + 1, y) !== 'water';
+
+        // Horizontal timber deck edge & side handrails along water edges
+        if (nWater) {
+          p.rect(px, py, 16, 3, W.woodTrim);
+          p.hline(px, py, 16, W.woodLight);
+          p.hline(px, py + 3, 16, W.woodDark);
+          // Sturdy vertical rail posts
+          p.rect(px + 2, py - 2, 3, 5, W.woodMid);
+          p.vline(px + 2, py - 2, 5, W.woodTrim);
+          p.rect(px + 11, py - 2, 3, 5, W.woodMid);
+          p.vline(px + 11, py - 2, 5, W.woodTrim);
+        }
+        if (sWater) {
+          p.rect(px, py + 12, 16, 4, W.woodMid);
+          p.hline(px, py + 12, 16, W.woodTrim);
+          p.hline(px, py + 15, 16, INK_DARK);
+          p.rect(px + 2, py + 11, 3, 5, W.woodMid);
+          p.vline(px + 2, py + 11, 5, W.woodTrim);
+          p.rect(px + 11, py + 11, 3, 5, W.woodMid);
+          p.vline(px + 11, py + 11, 5, W.woodTrim);
+        }
+        // Stone/timber abutments anchoring bridge ends onto the road
+        if (wLand) {
+          p.rect(px, py, 3, 16, W.stoneWallMid);
+          p.vline(px, py, 16, W.stoneWallLight);
+          p.vline(px + 3, py, 16, W.woodDark);
+        }
+        if (eLand) {
+          p.rect(px + 13, py, 3, 16, W.stoneWallMid);
+          p.vline(px + 15, py, 16, W.stoneWallDark);
+          p.vline(px + 12, py, 16, W.woodDark);
+        }
+      }
+    }
+  }
+
+  // Pass 3: Layered riverbanks & bridge cast shadow drawn right into water edges
+  for (let y = 0; y < map.height; y++) {
+    for (let x = 0; x < map.width; x++) {
+      if (tileAt(x, y) !== 'water') continue;
+      const px = x * TILE_SIZE;
+      const py = y * TILE_SIZE;
+
+      const nLand = tileAt(x, y - 1) !== 'water' && tileAt(x, y - 1) !== 'bridge';
+      const sLand = tileAt(x, y + 1) !== 'water' && tileAt(x, y + 1) !== 'bridge';
+      const wLand = tileAt(x - 1, y) !== 'water' && tileAt(x - 1, y) !== 'bridge';
+      const eLand = tileAt(x + 1, y) !== 'water' && tileAt(x + 1, y) !== 'bridge';
+      const nBridge = tileAt(x, y - 1) === 'bridge';
+
+      // Crisp southeast shadow cast onto the water beneath the wooden bridge!
+      if (nBridge) {
+        p.rect(px, py, 16, 6, W.shadowCast);
+        p.rect(px + 2, py + 6, 14, 2, W.shadowSoft);
+      }
+
+      // Layered damp mud + stone lip + shoreline foam along organic banks
+      if (nLand) {
+        p.rect(px, py, 16, 3, W.grassDark);
+        p.rect(px, py + 3, 16, 3, W.bankMud);
+        p.hline(px, py + 6, 16, W.shadowCast);
+        p.hline(px + 2, py + 7, 12, W.waterFoam);
+      }
+      if (sLand) {
+        p.rect(px, py + 13, 16, 3, W.bankMud);
+        p.hline(px, py + 12, 16, W.bankStone);
+        p.hline(px + 3, py + 11, 10, W.waterFoam);
+      }
+      if (wLand) {
+        p.rect(px, py, 2, 16, W.grassDark);
+        p.rect(px + 2, py, 3, 16, W.bankMud);
+        p.vline(px + 5, py, 16, W.shadowCast);
+        p.vline(px + 6, py + 2, 12, W.waterFoam);
+        // Occasional bank stones
+        if ((x + y) % 2 === 0) {
+          p.rect(px + 2, py + 5, 3, 3, W.bankStone);
+          p.px(px + 2, py + 5, W.plazaLight);
+        }
+      }
+      if (eLand) {
+        p.rect(px + 14, py, 2, 16, W.grassDark);
+        p.rect(px + 11, py, 3, 16, W.bankMud);
+        p.vline(px + 10, py + 2, 12, W.waterFoam);
+        if ((x + y) % 2 === 1) {
+          p.rect(px + 11, py + 9, 3, 3, W.bankStone);
+          p.px(px + 11, py + 9, W.plazaLight);
+        }
+      }
+    }
+  }
+
+  const tex = scene.textures.addCanvas(groundKey, p.canvas);
+  tex?.setFilter(Phaser.Textures.FilterMode.NEAREST);
+  return groundKey;
+}
+
+/**
+ * Generates a handcrafted timber-and-stone village building with:
+ * - True southeast Golden Hour cast shadow + grounded wall-to-dirt contact shadow
+ * - Deep eave overhang shadows, half-timber bracing, multi-tone stone foundation plinth
+ * - Sunlit west rim vs cooler shaded east side
+ * - Unmistakable Blacksmith lean-to awning for smithy buildings!
  */
 export function ensureBuildingTexture(scene: Phaser.Scene, b: BuildingDef): string {
-  const key = `bldg_${b.id}`;
+  const key = `bldg_v2_${b.id}`;
   if (scene.textures.exists(key)) return key;
 
-  const w = b.tileW * TILE_SIZE;
-  const h = b.tileH * TILE_SIZE;
-  const p = new PixelCanvas(w, h);
+  const baseW = b.tileW * TILE_SIZE;
+  const baseH = b.tileH * TILE_SIZE;
+  // Extra canvas padding on east/south for crisp southeast cast shadow (and smithy lean-to!)
+  const extraE = b.kind === 'smithy' ? 30 : 10;
+  const extraS = 8;
+  const p = new PixelCanvas(baseW + extraE, baseH + extraS);
   const W = WORLD_PALETTE;
   const roof = W.roofs[b.roofTone];
 
-  const roofH = Math.floor(h * 0.48);
+  const roofH = Math.floor(baseH * 0.47);
   const wallY = roofH;
-  const wallH = h - roofH - 4;
+  const wallH = baseH - roofH - 4;
 
-  // Ground drop shadow under building
-  p.rect(3, h - 5, w - 4, 5, 'rgba(24, 15, 18, 0.34)');
+  // 1. Hue-shifted cool slate-violet Southeast Cast Shadow + Wall Contact Shadow
+  p.rect(10, wallY + 6, baseW - 2, wallH + 4, W.shadowCast);
+  p.rect(6, baseH - 4, baseW + 3, 6, W.shadowSoft);
+  p.rect(3, baseH - 5, baseW - 5, 3, W.shadowContact);
 
-  // 1. Stone foundation & timber-framed plaster walls
-  p.rect(3, wallY, w - 6, wallH, W.plasterMid);
-  p.rect(3, wallY, w - 6, 4, W.plasterShade); // shadow under eaves
-  // Lower stone foundation
-  const foundY = wallY + wallH - 11;
-  p.rect(3, foundY, w - 6, 11, W.stoneWallMid);
-  for (let x = 4; x < w - 5; x += 6) {
-    p.rect(x, foundY + 1, 5, 4, W.stoneWallLight);
-    p.rect(x + 2, foundY + 6, 5, 4, W.stoneWallDark);
+  // Build crisp building body onto scratch canvas so outer ink outline wraps only structure
+  const s = new PixelCanvas(baseW + extraE, baseH + extraS);
+
+  // 2. Plaster & Stone Foundation Walls with directional Golden Hour shading
+  s.rect(3, wallY, baseW - 6, wallH, W.plasterMid);
+  // Warm sunlit west wall accent & cool shaded east side
+  s.rect(3, wallY, 8, wallH, W.plasterSun);
+  s.rect(baseW - 14, wallY, 11, wallH, W.plasterShade);
+  // Deep cool eave overhang shadow cast by roof
+  s.rect(3, wallY, baseW - 6, 5, W.plasterDeep);
+  s.hline(3, wallY + 5, baseW - 6, W.plasterShade);
+
+  // Multi-tone stone foundation plinth
+  const foundY = wallY + wallH - 12;
+  s.rect(3, foundY, baseW - 6, 12, W.stoneWallMid);
+  for (let x = 4; x < baseW - 6; x += 7) {
+    s.rect(x, foundY + 1, 6, 4, x < baseW / 2 ? W.stoneWallLight : W.stoneWallMid);
+    s.rect(x + 2, foundY + 6, 6, 5, x > baseW * 0.65 ? W.stoneWallShadow : W.stoneWallDark);
   }
-  p.hline(3, foundY, w - 6, W.stoneWallDark);
+  s.hline(3, foundY, baseW - 6, W.stoneWallDark);
+  s.hline(3, foundY + 11, baseW - 6, W.stoneWallShadow);
 
-  // Heavy oak corner timbers & crossbeams
-  p.rect(3, wallY, 3, wallH, W.woodMid);
-  p.vline(3, wallY, wallH, W.woodDark);
-  p.rect(w - 6, wallY, 3, wallH, W.woodMid);
-  p.vline(w - 4, wallY, wallH, W.woodDark);
-  p.rect(3, foundY - 2, w - 6, 2, W.woodMid);
+  // Heavy oak corner timbers, horizontal beam & subtle diagonal half-timber bracing
+  s.rect(3, wallY, 4, wallH, W.woodMid);
+  s.vline(3, wallY, wallH, W.woodTrim);
+  s.vline(6, wallY, wallH, W.woodDark);
+  s.rect(baseW - 7, wallY, 4, wallH, W.woodDark);
+  s.vline(baseW - 7, wallY, wallH, W.woodMid);
+  s.rect(3, foundY - 2, baseW - 6, 3, W.woodMid);
+  s.hline(3, foundY - 2, baseW - 6, W.woodTrim);
 
-  // Center door (arched timber with iron hinges & warm threshold)
-  const doorW = 14;
-  const doorH = 18;
-  const doorX = Math.floor(w / 2 - doorW / 2);
+  // Center arched oak door with stepped flagstone threshold
+  const doorW = 16;
+  const doorH = 20;
+  const doorX = Math.floor(baseW / 2 - doorW / 2);
   const doorY = wallY + wallH - doorH;
-  p.rect(doorX - 1, doorY - 1, doorW + 2, doorH + 1, W.stoneWallDark);
-  p.rect(doorX, doorY, doorW, doorH, W.woodMid);
-  p.hline(doorX + 2, doorY - 1, doorW - 4, W.stoneWallLight);
+  s.rect(doorX - 2, doorY - 2, doorW + 4, doorH + 2, W.stoneWallDark);
+  s.hline(doorX + 1, doorY - 2, doorW - 2, W.stoneWallLight);
+  s.rect(doorX, doorY, doorW, doorH, W.woodMid);
   for (let dx = doorX + 3; dx < doorX + doorW - 1; dx += 3) {
-    p.vline(dx, doorY + 1, doorH - 1, W.woodDark);
+    s.vline(dx, doorY + 1, doorH - 1, W.woodDark);
   }
-  // Iron strap hinges & brass handle
-  p.hline(doorX + 1, doorY + 4, 4, '#3a404f');
-  p.hline(doorX + 1, doorY + 12, 4, '#3a404f');
-  p.rect(doorX + doorW - 4, doorY + 9, 2, 2, '#f2ca5c');
-  // Cobble doorstep
-  p.rect(doorX - 2, doorY + doorH, doorW + 4, 3, W.plazaLight);
+  s.hline(doorX + 1, doorY + 5, 5, '#3b4252');
+  s.hline(doorX + 1, doorY + 13, 5, '#3b4252');
+  s.rect(doorX + doorW - 4, doorY + 10, 2, 2, '#f5ce62');
+  // Stepped stone threshold slab
+  s.rect(doorX - 3, doorY + doorH, doorW + 6, 3, W.plazaLight);
+  s.hline(doorX - 3, doorY + doorH, doorW + 6, W.plazaSun);
+  s.hline(doorX - 3, doorY + doorH + 3, doorW + 6, W.stoneWallShadow);
 
-  // Warm glowing shuttered windows + flower boxes!
+  // Warm shuttered windows + lush flower boxes
   const drawWindow = (wx: number, wy: number) => {
-    // Shutters
-    p.rect(wx - 3, wy, 3, 11, roof.dark);
-    p.rect(wx + 10, wy, 3, 11, roof.dark);
-    // Frame
-    p.rect(wx, wy, 10, 11, W.woodDark);
-    // Warm sunlit/candlelit glass panes
-    p.rect(wx + 1, wy + 1, 8, 9, '#f2b857');
-    p.rect(wx + 2, wy + 2, 6, 6, '#ffe58f');
-    p.px(wx + 2, wy + 2, '#fffbe0');
-    // Mullions
-    p.vline(wx + 5, wy + 1, 9, W.woodDark);
-    p.hline(wx + 1, wy + 5, 8, W.woodDark);
-    // Wooden flower box + blooms
-    p.rect(wx - 1, wy + 11, 12, 3, W.woodMid);
-    p.hline(wx - 1, wy + 11, 12, W.grassMid);
-    p.px(wx + 1, wy + 10, '#f2726f');
-    p.px(wx + 4, wy + 10, '#ffe36e');
-    p.px(wx + 8, wy + 10, '#f2726f');
+    s.rect(wx - 3, wy, 3, 12, roof.dark);
+    s.vline(wx - 3, wy, 12, roof.mid);
+    s.rect(wx + 10, wy, 3, 12, roof.dark);
+    s.rect(wx, wy, 10, 12, W.woodDark);
+    s.rect(wx + 1, wy + 1, 8, 10, '#e8a646');
+    s.rect(wx + 2, wy + 2, 6, 7, '#ffdf85');
+    s.px(wx + 2, wy + 2, '#fff9db');
+    s.vline(wx + 5, wy + 1, 10, W.woodDark);
+    s.hline(wx + 1, wy + 6, 8, W.woodDark);
+    // Flower box with foliage & blooms
+    s.rect(wx - 2, wy + 12, 14, 3, W.woodMid);
+    s.hline(wx - 2, wy + 12, 14, W.grassDark);
+    s.px(wx, wy + 11, '#f07167');
+    s.px(wx + 3, wy + 11, '#ffe066');
+    s.px(wx + 6, wy + 11, W.grassLight);
+    s.px(wx + 9, wy + 11, '#f07167');
   };
 
-  if (w >= 64) {
+  if (baseW >= 68) {
     drawWindow(10, wallY + 7);
-    drawWindow(w - 20, wallY + 7);
+    if (b.kind !== 'smithy') {
+      drawWindow(baseW - 20, wallY + 7);
+    }
   }
 
-  // Special details by building kind
+  // Building-specific environmental storytelling!
   if (b.kind === 'tavern') {
-    // Hanging painted inn sign (copper kettle!)
-    p.rect(doorX + doorW + 5, wallY + 3, 12, 2, '#3a404f');
-    p.rect(doorX + doorW + 6, wallY + 5, 10, 9, W.woodMid);
-    p.rect(doorX + doorW + 7, wallY + 6, 8, 7, '#f0d6a8');
-    p.rect(doorX + doorW + 9, wallY + 8, 4, 3, '#c96b38');
-    p.px(doorX + doorW + 10, wallY + 7, '#ffe082');
+    // Hanging wrought-iron bracket & painted Copper Kettle inn sign
+    s.rect(doorX + doorW + 4, wallY + 4, 14, 2, '#343a47');
+    s.rect(doorX + doorW + 5, wallY + 6, 12, 10, W.woodMid);
+    s.rect(doorX + doorW + 6, wallY + 7, 10, 8, '#f5e4c3');
+    s.rect(doorX + doorW + 8, wallY + 9, 5, 4, '#c76434');
+    s.px(doorX + doorW + 9, wallY + 8, '#ffe082');
   } else if (b.kind === 'tower') {
-    // Weathered stone tower battlement look (Sir Haldor's locked watchtower)
-    p.rect(3, wallY, w - 6, wallH, W.stoneWallMid);
-    for (let ry = wallY + 2; ry < wallY + wallH - 3; ry += 5) {
-      for (let rx = 5 + ((ry % 2) * 3); rx < w - 9; rx += 8) {
-        p.rect(rx, ry, 6, 4, W.stoneWallLight);
-        p.hline(rx, ry + 3, 6, W.stoneWallDark);
+    // Weathered ashlar stone Watchtower (Sir Haldor's sealed tower)
+    s.rect(3, wallY, baseW - 6, wallH, W.stoneWallMid);
+    s.rect(3, wallY, 9, wallH, W.stoneWallLight);
+    s.rect(baseW - 12, wallY, 9, wallH, W.stoneWallShadow);
+    s.rect(3, wallY, baseW - 6, 5, W.stoneWallShadow);
+    for (let ry = wallY + 6; ry < wallY + wallH - 3; ry += 5) {
+      for (let rx = 5 + ((ry % 2) * 3); rx < baseW - 9; rx += 8) {
+        s.rect(rx, ry, 6, 4, rx < baseW * 0.6 ? W.stoneWallLight : W.stoneWallMid);
+        s.hline(rx, ry + 3, 6, W.stoneWallDark);
       }
     }
-    // Re-draw heavy iron-bound tower door
-    p.rect(doorX - 1, doorY - 1, doorW + 2, doorH + 1, '#2d313d');
-    p.rect(doorX, doorY, doorW, doorH, '#4f3b31');
-    p.hline(doorX + 1, doorY + 5, doorW - 2, '#5a6375');
-    p.hline(doorX + 1, doorY + 12, doorW - 2, '#5a6375');
-    // Watch seal wax ribbon across door!
-    p.hline(doorX + 2, doorY + 8, doorW - 4, '#b8323e');
-    p.rect(doorX + 6, doorY + 7, 3, 3, '#e34f5b');
+    // Re-draw heavy iron-bound tower door with crimson watch-wax seal
+    s.rect(doorX - 2, doorY - 2, doorW + 4, doorH + 2, '#2d313d');
+    s.rect(doorX, doorY, doorW, doorH, '#4f3a31');
+    s.hline(doorX + 1, doorY + 5, doorW - 2, '#626b7d');
+    s.hline(doorX + 1, doorY + 13, doorW - 2, '#626b7d');
+    s.hline(doorX + 2, doorY + 9, doorW - 4, '#b8323e');
+    s.rect(doorX + 6, doorY + 8, 4, 3, '#eb5460');
   } else if (b.kind === 'smithy') {
-    // Open forge canopy & hanging horseshoe sign
-    p.rect(doorX + doorW + 4, wallY + 4, 10, 8, '#383d4a');
-    p.rect(doorX + doorW + 6, wallY + 6, 6, 4, '#f29a44');
+    // Unmistakable Blacksmith Exterior: wooden lean-to awning projecting east + forged hanging sign!
+    const lx = baseW - 4;
+    const ly = wallY + 4;
+    const lw = 28;
+    // Cast shadow beneath awning
+    p.rect(lx + 3, ly + 18, lw + 2, 16, W.shadowCast);
+    // Support timber posts
+    s.rect(lx + lw - 4, ly + 10, 4, wallH - 12, W.woodDark);
+    s.vline(lx + lw - 4, ly + 10, wallH - 12, W.woodMid);
+    s.rect(lx + 10, ly + 10, 3, wallH - 14, W.woodDark);
+    // Slanted shingled lean-to canopy roof
+    for (let ry = 0; ry < 14; ry++) {
+      const span = lw - Math.floor((14 - ry) * 0.4);
+      s.hline(lx, ly + ry, span, ry % 4 === 0 ? roof.dark : roof.mid);
+      if (ry % 4 === 1) s.hline(lx, ly + ry, Math.max(2, span - 4), roof.light);
+    }
+    s.hline(lx, ly + 14, lw, roof.outline);
+    // Hanging forged iron anvil/horseshoe sign under the awning!
+    s.rect(lx + 13, ly + 15, 9, 8, '#2d3240');
+    s.rect(lx + 15, ly + 17, 5, 4, '#f09c42');
+    s.px(lx + 16, ly + 18, '#ffe699');
   } else if (b.kind === 'cottage_forsale') {
-    // Charming slightly ivy-draped modest cottage
-    for (let i = 0; i < 6; i++) {
-      p.rect(4 + i * 2, wallY + 2 + i * 3, 3, 3, W.grassDark);
-      p.px(5 + i * 2, wallY + 2 + i * 3, W.grassLight);
+    // Charming trailing ivy creeping up the sunlit west stonework
+    const ivySpots: Array<[number, number]> = [
+      [5, wallY + 4],
+      [7, wallY + 8],
+      [5, wallY + 12],
+      [9, wallY + 15],
+      [6, wallY + 19],
+      [11, wallY + 22],
+    ];
+    for (const [ix, iy] of ivySpots) {
+      s.rect(ix, iy, 4, 3, W.grassDark);
+      s.px(ix + 1, iy, W.grassLight);
+      s.px(ix + 2, iy + 1, W.grassSun);
     }
   }
 
-  // 2. Pitched Shingled Roof with overhang & ridge cap
+  // 3. Pitched Multi-Tone Shingled Roof (sunlit west slope -> cooler shaded east slope!)
   for (let ry = 0; ry < roofH + 2; ry++) {
     const progress = ry / (roofH + 1);
     const inset = Math.floor((1 - progress) * 8);
     const rx = Math.max(0, inset);
-    const rw = w - rx * 2;
-    p.hline(rx, ry, rw, roof.mid);
-    // Shingle courses
+    const rw = baseW - rx * 2;
+    const midSplit = rx + Math.floor(rw * 0.56);
+
+    s.hline(rx, ry, midSplit - rx, roof.mid);
+    s.hline(midSplit, ry, rx + rw - midSplit, roof.dark);
+
+    // Clustered shingle rows (less rigid grid, warmer west highlights)
     if (ry % 4 === 0) {
-      p.hline(rx, ry, rw, roof.dark);
+      s.hline(rx, ry, rw, roof.dark);
     } else if (ry % 4 === 1) {
-      for (let sx = rx + ((ry % 8) === 1 ? 0 : 3); sx < rx + rw - 2; sx += 6) {
-        p.hline(sx, ry, 4, roof.light);
+      for (let sx = rx + ((ry % 8) === 1 ? 1 : 4); sx < rx + rw - 3; sx += 7) {
+        const tone = sx < midSplit ? roof.light : roof.mid;
+        s.hline(sx, ry, 5, tone);
+        if (sx < rx + rw * 0.35 && ry < roofH * 0.65) {
+          s.hline(sx, ry, 2, roof.sun);
+        }
       }
     }
   }
-  // Roof ridge beam & eaves trim
-  p.rect(7, 0, w - 14, 3, roof.light);
-  p.hline(7, 0, w - 14, roof.outline);
-  p.hline(0, roofH + 1, w, roof.outline);
-  p.hline(1, roofH, w - 2, roof.dark);
+  // Roof ridge cap & crisp eaves trim
+  s.rect(7, 0, baseW - 14, 3, roof.light);
+  s.hline(7, 1, Math.floor((baseW - 14) * 0.6), roof.sun);
+  s.hline(7, 0, baseW - 14, roof.outline);
+  s.hline(0, roofH + 1, baseW, roof.outline);
+  s.hline(1, roofH, baseW - 2, roof.dark);
 
-  // 3. Stone Chimney (smoke emitter hooks onto this position in WorldScene!)
+  // 4. Stone Chimney with soot cap & Golden Hour sunlit side
   if (b.chimney) {
-    const cx = w - 18;
-    p.rect(cx, 1, 9, 14, W.stoneWallMid);
-    p.rect(cx + 1, 2, 3, 12, W.stoneWallLight);
-    p.rect(cx - 1, 0, 11, 3, W.stoneWallDark);
-    p.hline(cx, 0, 9, W.stoneWallLight);
+    const cx = baseW - 19;
+    s.rect(cx, 1, 10, 15, W.stoneWallMid);
+    s.rect(cx + 1, 2, 4, 13, W.stoneWallLight);
+    s.rect(cx + 7, 2, 2, 13, W.stoneWallShadow);
+    s.rect(cx - 1, 0, 12, 3, W.stoneWallDark);
+    s.hline(cx, 0, 7, W.stoneWallLight);
   }
 
-  // Crisp outer ink outline around entire building silhouette
-  p.outlineRegion(0, 0, w, h - 4, INK_DARK);
+  // Crisp 1px warm ink outline around building silhouette, then blit over SE shadow
+  s.outlineRegion(0, 0, baseW + extraE, baseH + extraS, INK_DARK);
+  p.blitFrom(s, 0, 0, baseW + extraE, baseH + extraS, 0, 0);
 
   const tex = scene.textures.addCanvas(key, p.canvas);
   tex?.setFilter(Phaser.Textures.FilterMode.NEAREST);
