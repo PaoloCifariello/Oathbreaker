@@ -7,6 +7,7 @@ import { AmbianceSystem } from '@/game/systems/AmbianceSystem';
 import { ActionCombatSystem } from '@/game/systems/ActionCombatSystem';
 import { LightingSystem } from '@/game/systems/LightingSystem';
 import { NpcSystem } from '@/game/systems/NpcSystem';
+import { PuzzleSystem } from '@/game/systems/PuzzleSystem';
 import { useGameStore } from '@/store/gameStore';
 import type { Direction, GroundTileType, MapDefinition } from '@/types/game';
 
@@ -56,6 +57,7 @@ export class WorldScene extends Phaser.Scene {
   private lighting!: LightingSystem;
   private npcSystem!: NpcSystem;
   private combatSystem!: ActionCombatSystem;
+  private puzzleSystem!: PuzzleSystem;
   private interactables: InteractableTarget[] = [];
   private currentTarget: InteractableTarget | null = null;
   private focusMarker!: Phaser.GameObjects.Text;
@@ -89,11 +91,19 @@ export class WorldScene extends Phaser.Scene {
       this,
       worldW,
       worldH,
-      map.isInterior ? 'golden_hour' : store.timeOfDay,
+      map.isInterior
+        ? 'golden_hour'
+        : map.lightingPreset === 'dusk'
+          ? 'dusk'
+          : store.timeOfDay,
       Boolean(map.isInterior),
     );
     this.npcSystem = new NpcSystem(this, this.ambiance);
-    this.combatSystem = new ActionCombatSystem(this);
+    this.puzzleSystem = new PuzzleSystem(this, this.lighting);
+    this.combatSystem = new ActionCombatSystem(this, {
+      onRuneProjectileStep: (element, x, y) =>
+        this.puzzleSystem.handleRuneProjectileStep(element, x, y),
+    });
 
     // 1. Render organic multi-variant ground tiles & water colliders
     this.renderGround(map, staticColliders);
@@ -104,8 +114,10 @@ export class WorldScene extends Phaser.Scene {
     // 3. Render hand-crafted props, foliage, lights & interactive points
     this.renderProps(map, staticColliders);
 
-    // 3b. Render lootable Treasure Chests
+    // 3b. Render lootable Treasure Chests & spatial dungeon puzzles
     this.renderChests(map, staticColliders);
+    const puzzleInteractables = this.puzzleSystem.build(map.puzzles, staticColliders);
+    this.interactables.push(...puzzleInteractables);
 
     // 4. Spawn living wildlife (pettable cat, startling birds, butterflies)
     this.ambiance.spawnWildlife(map.wildlife);
@@ -513,11 +525,11 @@ export class WorldScene extends Phaser.Scene {
 
       if (pr.solid) {
         const cw =
-          pr.kind === 'fountain'
+          pr.kind === 'fountain' || pr.kind === 'oath_relief'
             ? 42
-            : pr.kind === 'anvil_forge' || pr.kind === 'flower_cart'
+            : pr.kind === 'anvil_forge' || pr.kind === 'flower_cart' || pr.kind === 'mill_wheel'
               ? 30
-              : pr.kind === 'notice_board' || pr.kind === 'bench' || pr.kind === 'planter'
+              : pr.kind === 'notice_board' || pr.kind === 'bench' || pr.kind === 'planter' || pr.kind === 'tunnel_grille'
                 ? 22
                 : pr.kind === 'woodpile' || pr.kind === 'weapon_rack'
                   ? 18
@@ -549,7 +561,9 @@ export class WorldScene extends Phaser.Scene {
             pr.kind === 'fountain' ||
             pr.kind === 'stone_arch' ||
             pr.kind === 'sealed_gate' ||
-            pr.kind === 'broken_cart'
+            pr.kind === 'broken_cart' ||
+            pr.kind === 'oath_relief' ||
+            pr.kind === 'tunnel_grille'
               ? 36
               : 26,
           label: pr.examineTitle ?? 'Inspect',
@@ -632,6 +646,12 @@ export class WorldScene extends Phaser.Scene {
     this.ambiance.update(time, delta, this.player.x, this.player.y);
     this.npcSystem.update(delta, this.player.x, this.player.y, locked);
     this.combatSystem.update(delta, locked);
+    this.puzzleSystem.update(
+      delta,
+      this.player.x,
+      this.player.y,
+      this.combatSystem.getShadowEchoPosition(),
+    );
 
     if (this.portalCooldown > 0) {
       this.portalCooldown = Math.max(0, this.portalCooldown - delta);
