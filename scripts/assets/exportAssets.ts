@@ -6,6 +6,7 @@ import {
 } from './bakers/characterBaker';
 import { bakeShadowCellarFx } from './bakers/shadowFxBaker';
 import { bakeAllWeaponsAndSmears } from './bakers/weaponBaker';
+import { bakeWorldMapParchment } from './bakers/worldMapBaker';
 
 const rootDir = process.cwd();
 const force = process.argv.includes('--force');
@@ -17,6 +18,7 @@ const results = [
   ...bakeAllEnemies(rootDir, force),
   ...bakeAllWeaponsAndSmears(rootDir, force),
   ...bakeShadowCellarFx(rootDir, force),
+  ...bakeWorldMapParchment(rootDir, force),
 ];
 
 const written = results.filter((r) => r.status === 'written').length;

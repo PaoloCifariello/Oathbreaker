@@ -1,0 +1,20 @@
+{
+  "animations": {
+    "static": {
+      "fps": 1,
+      "frames": [
+        0
+      ],
+      "loop": false
+    }
+  },
+  "category": "ui_map",
+  "columns": 1,
+  "frameHeight": 180,
+  "frameWidth": 320,
+  "id": "aurelia_parchment",
+  "packId": "pack-world-map-signposts",
+  "rows": 1,
+  "sheet": "maps/aurelia_parchment.png",
+  "source": "generated"
+}

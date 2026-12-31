@@ -176,25 +176,27 @@ for (const pack of packs) {
       }
     }
 
-    // Anchors validation (required on characters, NPCs, enemies, weapons, smears)
-    if (!manifest.anchors) {
-      err(`[MISSING_ANCHORS] ${ctx}: anchors map is required.`);
-    } else {
-      for (const dir of DIRECTIONS) {
-        const a = manifest.anchors[dir];
-        if (!a) {
-          err(`[MISSING_ANCHOR_DIR] ${ctx}: missing anchors.${dir}.`);
-          continue;
-        }
-        if (
-          !a.handPivot ||
-          !a.headPivot ||
-          !a.backSheathPivot ||
-          !a.smearOffset ||
-          !a.vfxTierAnchor ||
-          typeof a.zOrder !== 'number'
-        ) {
-          err(`[INCOMPLETE_ANCHOR] ${ctx}: anchors.${dir} missing handPivot/headPivot/backSheathPivot/smearOffset/zOrder/vfxTierAnchor.`);
+    // Anchors validation (required on characters, NPCs, enemies, weapons, smears, fx; omitted on ui_map)
+    if (manifest.category !== 'ui_map') {
+      if (!manifest.anchors) {
+        err(`[MISSING_ANCHORS] ${ctx}: anchors map is required.`);
+      } else {
+        for (const dir of DIRECTIONS) {
+          const a = manifest.anchors[dir];
+          if (!a) {
+            err(`[MISSING_ANCHOR_DIR] ${ctx}: missing anchors.${dir}.`);
+            continue;
+          }
+          if (
+            !a.handPivot ||
+            !a.headPivot ||
+            !a.backSheathPivot ||
+            !a.smearOffset ||
+            !a.vfxTierAnchor ||
+            typeof a.zOrder !== 'number'
+          ) {
+            err(`[INCOMPLETE_ANCHOR] ${ctx}: anchors.${dir} missing handPivot/headPivot/backSheathPivot/smearOffset/zOrder/vfxTierAnchor.`);
+          }
         }
       }
     }

@@ -1,4 +1,5 @@
 import { registerLocaleSlice } from '@/i18n';
+import { registerAssetPack } from '@/systems/assets';
 import {
   createDefaultWorldMapSaveState,
   registerRoadVignette,
@@ -11,8 +12,9 @@ import { WORLD_MAP_LOCALES } from './locales';
 import { SIGNPOST_BINDINGS, WORLD_MAP_NODES } from './nodes';
 import { ROAD_VIGNETTES } from './vignettes';
 
-// Register EN + IT locales, World Map nodes, verified signpost bindings, and optional vignettes
+// Register EN + IT locales, World Map parchment PNG/JSON manifest, nodes, bindings, and vignettes
 registerLocaleSlice(WORLD_MAP_PACK_ID, WORLD_MAP_LOCALES);
+registerAssetPack(WORLD_MAP_PACK_ID, ['manifests/aurelia_parchment.json'], 'worldMapSignposts');
 for (const node of WORLD_MAP_NODES) {
   registerWorldMapNode(WORLD_MAP_PACK_ID, node);
 }

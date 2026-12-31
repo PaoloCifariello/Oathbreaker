@@ -8,7 +8,8 @@ export type AssetCategory =
   | 'enemy'
   | 'weapon'
   | 'smear'
-  | 'fx';
+  | 'fx'
+  | 'ui_map';
 
 export type PaletteKeySlot =
   | 'skin'
