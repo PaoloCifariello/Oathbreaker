@@ -53,3 +53,14 @@ Every entry below is designed as a self-contained **Personal DLC Pack** under `s
   - Subtle town gossip reactions when choices ripple around Alderbrook.
   - Isolated `relationships` save slice (`packs.dlc_hearts_and_flings` / namespaced relationships record) with safe default migration.
   - Zero grindy HUD meters—surface only a subtle pixel-heart icon on flirt dialogue options.
+
+---
+
+### 3. `feature-levelup-abilities` — Organic Ability & Technique Upgrades (TBD Style)
+- **STATUS: PLANNED / DO NOT BUILD YET**
+- **Design Intent:** Reward leveling up and exploring Vaults with meaningful new moves/upgrades while keeping the game **strictly classless** (every move/technique learnable and swappable regardless of starter silhouette).
+- **Open Design Options (To Pick When Ready):**
+  - ***Witcher 3* style:** Modular slot-based upgrades across melee, rune signs, and alchemy/utility with a small set of active equipped perks to prevent menu bloat.
+  - ***Ghost of Tsushima* style:** Unlockable combat **stances / technique forms** plus exploration utility moves earned through Vault milestones and shrines across Aurelia.
+- **Technical Contract:**
+  - Isolated progression save slice with safe default hydration so existing saves transition smoothly without resetting gear, gold, or quests.

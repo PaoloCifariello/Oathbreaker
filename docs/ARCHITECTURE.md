@@ -17,8 +17,9 @@ The engine owns **only reusable mechanics** and never hardcodes region IDs, NPC 
 - **Inventory, Visible Gear, Dyes & Forging** (`gameStore.ts`, `InventoryModal.tsx`, `TailorModal.tsx`, `ForgeModal.tsx`)
 - **Real-Time Action Combat & Direct Rune Casting** (`ActionCombatSystem.ts`, `HudOverlay.tsx`)
 - **Procedural Web Audio / SFX** (`AudioSystem.ts`)
-- **Save / Load & Hydration** (`gameStore.ts`, `schemaVersion: 3`)
-- **UI Shell** (`HudOverlay.tsx`, `DialogueOverlay.tsx`, `JournalModal.tsx`)
+- **Modular Multi-Language (`i18n`) Layer** (`src/i18n/`, `registerLocaleSlice()`, gender-agreement `{m|f}` + EN/IT dictionaries)
+- **Save / Load & Hydration** (`gameStore.ts`, `schemaVersion: 4`)
+- **UI Shell** (`HudOverlay.tsx`, `DialogueOverlay.tsx`, `JournalModal.tsx` People Directory, `VisualShopModal.tsx`)
 
 ### Content & Expansion Packs Layer (Pluggable)
 - Existing base content lives under `src/data/` (`maps/`, `npcs/`, `dialogues/`, `quests/`, `items.ts`, `enemies.ts`) and wires into the engine solely via **`src/data/registries.ts`**.
@@ -43,8 +44,9 @@ src/
     maps/                # Data-driven region maps (alderbrook.ts, alderbrookHills.ts, etc.)
     packs/               # Self-contained DLC packs (e.g., region1Vault1/)
     registries.ts        # Central typed lookup tables merging base content + PACK_REGISTRY
+  i18n/                  # Modular EN/IT localization engine (registerLocaleSlice, gender agreement, fallback)
   store/
-    gameStore.ts         # Zustand state: player, HP, gear/dyes, runes, quests, pack slices, v3 saves
+    gameStore.ts         # Zustand state: player, bodyFrame, locale, pins, gear/dyes, runes, quests, pack slices, v4 saves
   game/
     events.ts            # Typed event bus (appearance, travel, time, direct rune casts & shadow echo)
     art/
@@ -64,13 +66,14 @@ src/
       WorldScene.ts      # Data-driven map loader, seamless portals/interiors, chests, movement & systems
     PhaserGame.tsx       # React wrapper that mounts/destroys Phaser cleanly
   ui/
-    CharacterCreator.tsx # Streamlined classless traveler creator (Name + Look)
-    HudOverlay.tsx       # Minimal HP/location plaque, tuckable 1-line objective, action/rune strip, Boss HP, mute & save
-    DialogueOverlay.tsx  # Punchy dialogue box with pixel portrait & 2–3 choices max
+    CharacterCreator.tsx # Classless traveler creator (Name, Male/Female, Shinobi/Warrior/Hunter silhouettes, EN/IT)
+    HudOverlay.tsx       # Minimal HP/location plaque, tuckable 1-line objective, action/rune strip, Boss HP, settings/EN-IT popover
+    DialogueOverlay.tsx  # Punchy EN/IT gender- & look-reactive dialogue box with pixel portrait & 2–3 choices max
     InventoryModal.tsx   # Gear & Satchel with live paper-doll preview and visible equipment swapping
-    TailorModal.tsx      # Corin's Outfitter & Dye Vat (buy weapons/outfits/hats/cloaks + re-dye gear)
+    VisualShopModal.tsx  # Reusable visual try-on shop shell (live Front/Side/Back + Idle/Drawn mirror, real pixel icons, stat deltas)
+    TailorModal.tsx      # Corin's Outfitter & Dye Vat (thin data-driven wrapper over VisualShopModal)
     ForgeModal.tsx       # Bram's Hearth & Anvil (+1 to +5 visual reforging & Fire/Frost/Shadow runes)
-    JournalModal.tsx     # Quests, visual/environmental clues, and People/Bonds sheet
+    JournalModal.tsx     # Quests, visual clues, and scalable People Directory (filters, region, focus-safe search, pins, detail card)
     styles.css           # Warm parchment & iron pixel-fantasy styling
 ```
 

@@ -21,9 +21,10 @@
 ## 2. Character Layer Stack & Town Stances (`characterCompositor.ts`)
 
 - **Canvas:** `32×40` per frame (`4` columns × `4` rows: `down`, `left`, `right`, `up`; frames `idle A`, `walk A`, `idle B/blink`, `walk B`).
-- **Proportions:** Sculpted `16×13` head (eyebrows, `3×3` eyes with white sclera + colored iris + pupil + glint, clean natural chin/expression), layered torso with collar, folds, leather belt & pouch, cuffed sleeves & boots, optional steel pauldrons, cloaks, and headgear.
+- **Proportions & Framing (`bodyFrame`):** Sculpted `16×13` head (eyebrows, `3×3` eyes with `calm` / `sharp` / glowing amber `hunter` styles + optional `faceScar`), tailored `male` / `female` framing (subtle waist taper & lash accent so every shared apparel item adapts cleanly to either frame).
+- **Bold Silhouette Apparel Layers:** Supports distinct `outfitStyle` (`tunic`, `shinobi_wrap` cross-straps + waist sash, `brigandine` riveted plates + pauldrons, `hunter_coat` high-collar studded longcoat + silver medallion), `cloakStyle` (`cape`, fluttering `long_scarf`, `fur_mantle`, asymmetric `shoulder_cape`), headgear (`shinobi_mask`, `half_helm`, `headband`, `hunter_cowl`, `wanderer_hat`, `hood`, `scarf`, `circlet`), and weapons (`sword`, `dagger`, `dual_daggers`, `greatsword`, `silver_sword`, `staff`, `bow`, `hammer`, `lute`).
 - **Sheathed Town Stances (`isSafeZone: true`):**
-  - On safe village maps, combat weapons (`sword`, `dagger`, `staff`, `bow`) are **peacefully sheathed** (tucked hip scabbard / slung back) while trade props (`lute`, `hammer`) remain held. Weapons automatically draw on wild/combat maps and in Gear/Forge/Tailor previews.
+  - On safe village maps, combat weapons are **peacefully sheathed** (hip scabbards, or **diagonal back-slung hilt peeking cleanly over the shoulder** for `silver_sword` / `greatsword`) while trade props (`lute`, `hammer`) remain held. Weapons automatically draw on wild/combat maps and via the `Drawn` stance toggle in Character Creator and `VisualShopModal`.
   - The player receives a subtle pixel-aligned warm ground highlight beneath their shadow for crisp figure-ground readability.
 - **Living Idles:** NPCs gently glance around periodically when idle and turn naturally toward the player when approached.
 

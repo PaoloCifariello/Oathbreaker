@@ -58,5 +58,5 @@ npm run build      # Typecheck + production bundle
    - **Strict pixel-art lighting consistency:** Never layer smooth blurred vector glows over pixel art; use **stepped, pixel-aligned lighting masks/halos** matching the virtual pixel resolution.
 7. **Keep Docs & Git Hygiene Clean:**
    - Update `docs/ARCHITECTURE.md` and `docs/ADDING_CONTENT.md` whenever adding a core system or DLC pack contract. Commit changes in small, atomic feature commits.
-8. **Respect the Parked Future DLC Backlog:**
-   - **Never pull items from the Parked Future DLC Backlog in [docs/ROADMAP.md](docs/ROADMAP.md) into current tasks unless explicitly asked.**
+8. **Respect the Parked Future Backlog:**
+   - **Never pull items from the Parked Future DLC & Feature Backlog in [docs/ROADMAP.md](docs/ROADMAP.md) (`dlc-living-world-basics`, `dlc-hearts-and-flings`, `feature-levelup-abilities`) into current tasks unless explicitly asked.**
