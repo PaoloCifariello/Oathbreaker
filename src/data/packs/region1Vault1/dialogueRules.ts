@@ -1,9 +1,8 @@
-import { registerDialogueRules, type DialogueRule } from '@/systems/narrative';
-import { VAULT1_PACK_ID } from './maps';
+import type { DialogueRule } from '@/systems/narrative';
 
 /**
- * Self-contained Vault I epilogue dialogue rules.
- * Plugged cleanly into the central narrative engine without editing base Alderbrook rules!
+ * Pure declarative Vault I epilogue dialogue rules.
+ * Registered inside src/data/packs/region1Vault1/index.ts without editing Alderbrook.
  */
 export const VAULT1_DIALOGUE_RULES: DialogueRule[] = [
   {
@@ -51,7 +50,3 @@ export const VAULT1_DIALOGUE_RULES: DialogueRule[] = [
     ],
   },
 ];
-
-export function registerVault1DialogueRules(): void {
-  registerDialogueRules(VAULT1_PACK_ID, VAULT1_DIALOGUE_RULES);
-}

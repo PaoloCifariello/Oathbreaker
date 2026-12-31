@@ -1,6 +1,6 @@
 import type { EnemyDefinition } from '@/types/game';
 
-export const ENEMIES: EnemyDefinition[] = [
+export const ALDERBROOK_ENEMIES: EnemyDefinition[] = [
   {
     id: 'enemy_moss_goblin',
     name: 'Briar Goblin Scout',
@@ -84,7 +84,3 @@ export const ENEMIES: EnemyDefinition[] = [
     },
   },
 ];
-
-export const ENEMY_BY_ID: Record<string, EnemyDefinition> = Object.fromEntries(
-  ENEMIES.map((e) => [e.id, e]),
-);

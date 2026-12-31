@@ -35,7 +35,7 @@ function buildRoomGrid(
  */
 export const HALDOR_TOWER_INTERIOR: MapDefinition = {
   id: 'alderbrook_tower_int',
-  name: 'Sir Haldor’s Watchtower',
+  name: 'Sir Haldor\'s Watchtower',
   subtitle: 'Lower Study Chamber',
   region: 'Region I — Alderbrook',
   isSafeZone: true,
@@ -67,7 +67,7 @@ export const HALDOR_TOWER_INTERIOR: MapDefinition = {
       tileX: 3,
       tileY: 4,
       solid: true,
-      examineTitle: 'Haldor’s Study Table',
+      examineTitle: 'Haldor\'s Study Table',
       examineText:
         'Fresh red wax bears the crisp imprint of an unmarked coin—its royal crest chiselled clean off.',
       onExamineFlag: 'clue_tower_coin_wax',
@@ -141,7 +141,7 @@ export const HALDOR_TOWER_INTERIOR: MapDefinition = {
  */
 export const SMITHY_INTERIOR: MapDefinition = {
   id: 'alderbrook_smithy_int',
-  name: 'Ironfoot’s Workshop',
+  name: 'Ironfoot\'s Workshop',
   subtitle: 'Forge & Rune Bench',
   region: 'Region I — Alderbrook',
   isSafeZone: true,
@@ -164,7 +164,7 @@ export const SMITHY_INTERIOR: MapDefinition = {
       solid: true,
       lightRadius: 68,
       examineTitle: 'Roaring Smithy Hearth',
-      examineText: 'White-hot oak coals keep Bram’s quenching oil warm day and night.',
+      examineText: 'White-hot oak coals keep Bram\'s quenching oil warm day and night.',
     },
     {
       id: 'smithy_int_anvil',
@@ -173,7 +173,7 @@ export const SMITHY_INTERIOR: MapDefinition = {
       tileY: 4,
       solid: true,
       lightRadius: 48,
-      examineTitle: 'Bram’s Rune & Reforging Bench',
+      examineTitle: 'Bram\'s Rune & Reforging Bench',
       openModal: 'forge',
     },
     {
@@ -183,7 +183,7 @@ export const SMITHY_INTERIOR: MapDefinition = {
       tileY: 3,
       solid: true,
       examineTitle: 'Tempered Blades',
-      examineText: 'Bram’s finest Vault-steel work—every fuller etched to hold a rune cleanly.',
+      examineText: 'Bram\'s finest Vault-steel work—every fuller etched to hold a rune cleanly.',
     },
     { id: 'smithy_int_quench', kind: 'quench_bucket', tileX: 10, tileY: 6, solid: true },
     { id: 'smithy_int_wood', kind: 'woodpile', tileX: 2, tileY: 6, solid: true },
@@ -241,9 +241,9 @@ export const INN_INTERIOR: MapDefinition = {
       tileX: 11,
       tileY: 3,
       solid: true,
-      examineTitle: 'Mirella’s Guest Ledger',
+      examineTitle: 'Mirella\'s Guest Ledger',
       examineText:
-        'Last night’s entry: "Cloaked guest — Room 2. Paid copper. Left before dawn, asked about the cedar ridge."',
+        'Last night\'s entry: "Cloaked guest — Room 2. Paid copper. Left before dawn, asked about the cedar ridge."',
       onExamineFlag: 'mirella_ledger_seen',
       onExamineEffects: [{ type: 'unlockClue', clueId: 'clue_inn_ledger', region: 'Alderbrook' }],
     },

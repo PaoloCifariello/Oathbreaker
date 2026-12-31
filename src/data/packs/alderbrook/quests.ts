@@ -11,11 +11,11 @@ export const REGION1_QUESTS: QuestDefinition[] = [
     stages: [
       {
         id: 'gather_threads',
-        text: 'Ask Rowan to unbar Haldor’s tower',
+        text: 'Ask Rowan to unbar Haldor\'s tower',
       },
       {
         id: 'inspect_tower',
-        text: 'Search inside Sir Haldor’s watchtower',
+        text: 'Search inside Sir Haldor\'s watchtower',
       },
       {
         id: 'follow_north_trail',
@@ -23,7 +23,7 @@ export const REGION1_QUESTS: QuestDefinition[] = [
       },
       {
         id: 'uncover_sanctum',
-        text: 'Drain Vault I’s atrium and search its Sanctum',
+        text: 'Drain Vault I\'s atrium and search its Sanctum',
       },
     ],
   },

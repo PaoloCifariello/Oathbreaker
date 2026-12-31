@@ -1,0 +1,78 @@
+import type { DialogueRule, DialogueRuleChoice } from '@/systems/narrative';
+
+const OPEN_FORGE_CHOICE: DialogueRuleChoice = {
+  labelKey: 'dlg.bram.open_forge',
+  tag: 'forge',
+  nextNodeId: null,
+  effects: [{ type: 'openForge' }],
+};
+
+export const BRAM_DIALOGUE_RULES: DialogueRule[] = [
+  {
+    id: 'bram_return_discount',
+    speaker: 'npc_bram',
+    priority: 25,
+    when: [{ fact: 'flag.bram_discount', op: 'eq', value: true }],
+    textKey: 'dlg.bram.return_discount',
+    choices: [
+      OPEN_FORGE_CHOICE,
+      { labelKey: 'dlg.bram.return_discount.c1', tag: 'leave', nextNodeId: null },
+    ],
+  },
+  {
+    id: 'bram_intro',
+    speaker: 'npc_bram',
+    priority: 35,
+    once: true,
+    when: [{ fact: 'npc.npc_bram.met', op: 'neq', value: true }],
+    textKey: 'dlg.bram.intro',
+    choices: [
+      {
+        labelKey: 'dlg.bram.intro.c0',
+        tag: 'forge',
+        nextNodeId: null,
+        effects: [
+          { type: 'set', fact: 'npc.npc_bram.met', value: true },
+          { type: 'openForge' },
+        ],
+      },
+      {
+        labelKey: 'dlg.bram.intro.c1',
+        tag: 'insight',
+        nextNodeId: 'bram_grant_discount',
+        effects: [
+          { type: 'set', fact: 'npc.npc_bram.met', value: true },
+          { type: 'set', fact: 'flag.bram_discount', value: true },
+          { type: 'adjustBond', npcId: 'npc_bram', delta: 2 },
+        ],
+      },
+      { labelKey: 'dlg.bram.intro.c2', tag: 'leave', nextNodeId: null },
+    ],
+  },
+  {
+    id: 'bram_return_plain',
+    speaker: 'npc_bram',
+    priority: 10,
+    textKey: 'dlg.bram.return_plain',
+    choices: [
+      OPEN_FORGE_CHOICE,
+      { labelKey: 'dlg.bram.return_plain.c1', tag: 'leave', nextNodeId: null },
+    ],
+  },
+  {
+    id: 'bram_grant_discount',
+    speaker: 'npc_bram',
+    priority: 0,
+    isFollowupNode: true,
+    textKey: 'dlg.bram.grant_discount',
+    choices: [
+      {
+        labelKey: 'dlg.bram.grant_discount.c0',
+        tag: 'forge',
+        nextNodeId: null,
+        effects: [{ type: 'openForge' }],
+      },
+      { labelKey: 'dlg.bram.grant_discount.c1', tag: 'leave', nextNodeId: null },
+    ],
+  },
+];

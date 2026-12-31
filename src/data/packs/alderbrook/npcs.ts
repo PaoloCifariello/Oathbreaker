@@ -41,7 +41,7 @@ export const ALDERBROOK_NPCS: NpcDefinition[] = [
     isRomanceable: true,
     region: 'Alderbrook',
     lastKnownLocation: 'Alderbrook · Watchtower Steps',
-    bio: 'Sir Haldor’s steadfast squire for six years. Torn between loyalty to his fallen mentor and the tower’s secret.',
+    bio: 'Sir Haldor\'s steadfast squire for six years. Torn between loyalty to his fallen mentor and the tower\'s secret.',
     appearance: {
       ancestry: 'human',
       skinIndex: 1,
@@ -119,9 +119,9 @@ export const ALDERBROOK_NPCS: NpcDefinition[] = [
     behavior: 'smith',
     defaultDialogueId: 'dlg_bram',
     ambientLines: [
-      'Bring Runeshards—I’ll make steel sing.',
+      'Bring Runeshards—I\'ll make steel sing.',
       'Honest fire keeps runes tame.',
-      'Good blade’s balanced when it counts.',
+      'Good blade\'s balanced when it counts.',
     ],
   },
   {
@@ -147,9 +147,9 @@ export const ALDERBROOK_NPCS: NpcDefinition[] = [
     behavior: 'idle',
     defaultDialogueId: 'dlg_mirella',
     ambientLines: [
-      'Stew’s hot, rumors are free.',
+      'Stew\'s hot, rumors are free.',
       'Clean boots, dirty secrets today.',
-      'Scratch Cinder’s chin for luck.',
+      'Scratch Cinder\'s chin for luck.',
     ],
   },
   {

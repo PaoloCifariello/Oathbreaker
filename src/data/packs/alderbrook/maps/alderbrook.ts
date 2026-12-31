@@ -103,7 +103,7 @@ export const ALDERBROOK_MAP: MapDefinition = {
     {
       id: 'haldor_tower',
       kind: 'tower',
-      name: 'Sir Haldor’s Watchtower',
+      name: 'Sir Haldor\'s Watchtower',
       tileX: 19,
       tileY: 3,
       tileW: 5,
@@ -121,7 +121,7 @@ export const ALDERBROOK_MAP: MapDefinition = {
     {
       id: 'bram_smithy',
       kind: 'smithy',
-      name: 'Ironfoot’s Hearth & Anvil',
+      name: 'Ironfoot\'s Hearth & Anvil',
       tileX: 4,
       tileY: 13,
       tileW: 6,
@@ -207,7 +207,7 @@ export const ALDERBROOK_MAP: MapDefinition = {
       solid: true,
       examineTitle: 'Alderbrook Notice Board',
       examineText:
-        'BOUNTY: Hill road prowlers • DECREE: Haldor’s Tower sealed • FOR SALE: Maple Lane Cottage (ask Mirella).',
+        'BOUNTY: Hill road prowlers • DECREE: Haldor\'s Tower sealed • FOR SALE: Maple Lane Cottage (ask Mirella).',
     },
 
     // Unmistakable Blacksmith Exterior Yard (tightly grouped beside/under Bram's lean-to!)
@@ -218,7 +218,7 @@ export const ALDERBROOK_MAP: MapDefinition = {
       tileY: 16,
       solid: true,
       lightRadius: 44,
-      examineTitle: 'Bram’s Forge & Rune Anvil',
+      examineTitle: 'Bram\'s Forge & Rune Anvil',
       openModal: 'forge',
     },
     {
@@ -237,7 +237,7 @@ export const ALDERBROOK_MAP: MapDefinition = {
       tileY: 18,
       solid: true,
       examineTitle: 'Split Oak Firewood',
-      examineText: 'Dry seasoned oak stacked neatly under the eaves to feed Bram’s hearth.',
+      examineText: 'Dry seasoned oak stacked neatly under the eaves to feed Bram\'s hearth.',
     },
     {
       id: 'smith_rack',
@@ -278,7 +278,7 @@ export const ALDERBROOK_MAP: MapDefinition = {
       tileX: 21,
       tileY: 17,
       solid: true,
-      examineTitle: 'Corin’s Flower & Dye Cart',
+      examineTitle: 'Corin\'s Flower & Dye Cart',
       examineText: 'Golden marigolds, indigo dye pots, and bolts of fresh wool scent the breeze.',
     },
     { id: 'planter_square', kind: 'planter', tileX: 13, tileY: 17, solid: true, examineTitle: 'Marigold Planter', examineText: 'Warm thyme and marigolds planted beside the plaza stones.' },

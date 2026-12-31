@@ -1,18 +1,16 @@
-import { registerLocaleSlice } from '@/i18n';
+import type { LocaleSlice } from '@/i18n';
 
 /**
- * Complete EN + idiomatic IT localization slice for base Alderbrook, Alderbrook Hills,
- * Alderbrook Interiors, all 7 NPCs (roles, bios, barks, dialogue lines, choices),
- * and every inspectable building, prop, and chest.
+ * Pure declarative EN + IT localization dictionary for the Alderbrook pack
+ * (Alderbrook Village, Alderbrook Hills, Interiors, 7 NPCs, barks, dialogues, and props).
  */
-export function registerAlderbrookLocales(): void {
-  registerLocaleSlice('core-alderbrook', {
+export const ALDERBROOK_LOCALES = {
     en: {
       // Maps
       'map.alderbrook.name': 'Alderbrook',
       'map.alderbrook_hills.name': 'Alderbrook Hills',
-      'map.alderbrook_tower_int.name': 'Sir Haldor’s Watchtower',
-      'map.alderbrook_smithy_int.name': 'Ironfoot’s Workshop',
+      'map.alderbrook_tower_int.name': 'Sir Haldor\'s Watchtower',
+      'map.alderbrook_smithy_int.name': 'Ironfoot\'s Workshop',
       'map.alderbrook_inn_int.name': 'The Copper Kettle Inn',
 
       // NPC Role Subtitles, Locations & Bios
@@ -23,7 +21,7 @@ export function registerAlderbrookLocales(): void {
       'npc.npc_rowan.title': 'Oathsworn Squire',
       'npc.npc_rowan.loc': 'Alderbrook · Watchtower Steps',
       'npc.npc_rowan.bio':
-        'Sir Haldor’s steadfast squire for six years. Torn between loyalty to his fallen mentor and the tower’s secret.',
+        'Sir Haldor\'s steadfast squire for six years. Torn between loyalty to his fallen mentor and the tower\'s secret.',
       'npc.npc_maren.title': 'Wandering Runesmith',
       'npc.npc_maren.loc': 'Alderbrook · East Brook',
       'npc.npc_maren.bio':
@@ -55,12 +53,12 @@ export function registerAlderbrookLocales(): void {
       'npc.npc_maren.bark.0': 'Hear that? The riverbed is humming.',
       'npc.npc_maren.bark.1': 'Old runes never lie.',
       'npc.npc_maren.bark.2': 'Frost binds, fire wakes...',
-      'npc.npc_bram.bark.0': 'Bring Runeshards—I’ll make steel sing.',
+      'npc.npc_bram.bark.0': 'Bring Runeshards—I\'ll make steel sing.',
       'npc.npc_bram.bark.1': 'Honest fire keeps runes tame.',
-      'npc.npc_bram.bark.2': 'Good blade’s balanced when it counts.',
-      'npc.npc_mirella.bark.0': 'Stew’s hot, rumors are free.',
+      'npc.npc_bram.bark.2': 'Good blade\'s balanced when it counts.',
+      'npc.npc_mirella.bark.0': 'Stew\'s hot, rumors are free.',
       'npc.npc_mirella.bark.1': 'Clean boots, dirty secrets today.',
-      'npc.npc_mirella.bark.2': 'Scratch Cinder’s chin for luck.',
+      'npc.npc_mirella.bark.2': 'Scratch Cinder\'s chin for luck.',
       'npc.npc_pip.bark.0': '♪ Five heroes marched in silver light... ♪',
       'npc.npc_pip.bark.1': '♪ Four keys left when dusk turns bright... ♪',
       'npc.npc_pip.bark.2': 'Rhyming "murder" is tricky...',
@@ -72,100 +70,100 @@ export function registerAlderbrookLocales(): void {
       // DIALOGUES — ROWAN HALE
       // -----------------------------------------------------------------------
       'dlg.rowan.intro': {
-        m: '"Halt, sir—the tower’s sealed by Watch wax. Six years I guarded Sir Haldor, and last night no one passed these stairs."',
-        f: '"Halt, lady—the tower’s sealed by Watch wax. Six years I guarded Sir Haldor, and last night no one passed these stairs."',
+        m: '"Halt, sir—the tower\'s sealed by Watch wax. Six years I guarded Sir Haldor, and last night no one passed these stairs."',
+        f: '"Halt, lady—the tower\'s sealed by Watch wax. Six years I guarded Sir Haldor, and last night no one passed these stairs."',
       },
       'dlg.rowan.intro.c0': 'Unbar the door, Rowan. If no one used the stairs, the truth is inside.',
-      'dlg.rowan.intro.c1': 'You haven’t slept since dawn. Let me look inside so you don’t carry this alone.',
-      'dlg.rowan.intro.c2': 'I’ll leave you to your vigil for now.',
+      'dlg.rowan.intro.c1': 'You haven\'t slept since dawn. Let me look inside so you don\'t carry this alone.',
+      'dlg.rowan.intro.c2': 'I\'ll leave you to your vigil for now.',
       'dlg.rowan.intro_shinobi':
         '"Easy with that face-wrap, {playerName}—folk are jumpy since Haldor died behind a barred door. No one passed these stairs."',
       'dlg.rowan.intro_shinobi.c0': 'Unbar the door, Rowan. A stealthy eye might spot what guards missed.',
-      'dlg.rowan.intro_shinobi.c1': 'You haven’t slept since dawn. Let me help carry this.',
+      'dlg.rowan.intro_shinobi.c1': 'You haven\'t slept since dawn. Let me help carry this.',
       'dlg.rowan.intro_spellsword':
-        '"Silvered steel and a hunter’s harness—good. Sir Haldor died behind this barred door, and no one passed these stairs."',
+        '"Silvered steel and a hunter\'s harness—good. Sir Haldor died behind this barred door, and no one passed these stairs."',
       'dlg.rowan.intro_spellsword.c0': 'Unbar the door, Rowan. Let a tracker read the room.',
       'dlg.rowan.unbar_door':
         'He breaks the wax seal grimly. "I heard Haldor whisper about broken Oaths and smelled cedar ash. Go inside—look closely."',
-      'dlg.rowan.unbar_door.c0': 'I’ll check the study right now.',
+      'dlg.rowan.unbar_door.c0': 'I\'ll check the study right now.',
       'dlg.rowan.unbar_soft':
         'His tense shoulders drop as he pulls the bar free. "Thank you, {playerName}. Cedar ash hung in the air—check the study."',
-      'dlg.rowan.unbar_soft.c0': 'Wait here. I’ll tell you what I find.',
+      'dlg.rowan.unbar_soft.c0': 'Wait here. I\'ll tell you what I find.',
       'dlg.rowan.waiting_tower':
-        '"The tower door’s unbarred, {playerName}. Check Haldor’s study table and the floor by the north slit."',
+        '"The tower door\'s unbarred, {playerName}. Check Haldor\'s study table and the floor by the north slit."',
       'dlg.rowan.waiting_tower.c0': 'Heading inside now.',
       'dlg.rowan.react_prints':
         '"Wet river-clay prints inside a locked tower? That mud only comes from Alderbrook Hills—north through the Stone Arch."',
-      'dlg.rowan.react_prints.c0': 'I’m heading north to Alderbrook Hills next.',
+      'dlg.rowan.react_prints.c0': 'I\'m heading north to Alderbrook Hills next.',
       'dlg.rowan.after_prints':
-        '"Stay sharp past the Northern Arch, {playerName}. Once the magistrate arrives, I’ll catch up on the Cistern trail."',
+        '"Stay sharp past the Northern Arch, {playerName}. Once the magistrate arrives, I\'ll catch up on the Cistern trail."',
       'dlg.rowan.after_prints.c0': 'See you on the ridge, Rowan.',
 
       // -----------------------------------------------------------------------
       // DIALOGUES — SERA VANCE
       // -----------------------------------------------------------------------
       'dlg.sera.first_meet': {
-        m: 'She flips a tarnished silver coin. "New boots, sharp gaze—you’re not just passing through Alderbrook, {playerName}, are you, lad?"',
-        f: 'She flips a tarnished silver coin. "New boots, sharp gaze—you’re not just passing through Alderbrook, {playerName}, are you, girl?"',
+        m: 'She flips a tarnished silver coin. "New boots, sharp gaze—you\'re not just passing through Alderbrook, {playerName}, are you, lad?"',
+        f: 'She flips a tarnished silver coin. "New boots, sharp gaze—you\'re not just passing through Alderbrook, {playerName}, are you, girl?"',
       },
       'dlg.sera.first_meet.c0': 'The crest on that silver coin has been chiselled clean off.',
       'dlg.sera.first_meet.c1': 'Careful—flattery like that might make me think you want company.',
-      'dlg.sera.first_meet.c2': 'Skip the banter. What do you know about Haldor’s tower?',
+      'dlg.sera.first_meet.c2': 'Skip the banter. What do you know about Haldor\'s tower?',
       'dlg.sera.coin_caught':
         'Her fingers freeze. "Sharp eyes. Keep quiet—talk to Rowan by the tower, then check the overturned cart north in Alderbrook Hills."',
-      'dlg.sera.coin_caught.c0': 'Deal. Don’t vanish before we compare notes.',
+      'dlg.sera.coin_caught.c0': 'Deal. Don\'t vanish before we compare notes.',
       'dlg.sera.flirt_reply':
-        'A real laugh slips past her guard. "Bold, {playerName}. Get Rowan to unbar Haldor’s tower first—then buy me a cider."',
-      'dlg.sera.flirt_reply.c0': 'You’ve got a deal, Sera.',
+        'A real laugh slips past her guard. "Bold, {playerName}. Get Rowan to unbar Haldor\'s tower first—then buy me a cider."',
+      'dlg.sera.flirt_reply.c0': 'You\'ve got a deal, Sera.',
       'dlg.sera.blunt_reply':
-        '"Vault-Key stolen, unmarked silver coin left on his tongue. Talk to his squire Rowan—he’s guarding the door."',
-      'dlg.sera.blunt_reply.c0': 'I’ll speak with Rowan.',
+        '"Vault-Key stolen, unmarked silver coin left on his tongue. Talk to his squire Rowan—he\'s guarding the door."',
+      'dlg.sera.blunt_reply.c0': 'I\'ll speak with Rowan.',
       'dlg.sera.after_tower':
         '"Found muddy tracks in the tower? Told you the real mess sits north past the Stone Arch. Try not to die first."',
       'dlg.sera.after_tower.c0': 'See you in Alderbrook Hills.',
       'dlg.sera.return_flirt':
-        '"Still owing me that cider, {playerName}. Check Haldor’s tower before dusk—I’ll be heading north soon."',
-      'dlg.sera.return_flirt.c0': 'Don’t spend all my luck.',
+        '"Still owing me that cider, {playerName}. Check Haldor\'s tower before dusk—I\'ll be heading north soon."',
+      'dlg.sera.return_flirt.c0': 'Don\'t spend all my luck.',
       'dlg.sera.return_chat':
-        '"Rowan’s still hovering by Haldor’s steps. Get inside that tower, then we’ll see who reaches the Hills first."',
+        '"Rowan\'s still hovering by Haldor\'s steps. Get inside that tower, then we\'ll see who reaches the Hills first."',
       'dlg.sera.return_chat.c0': 'Later, Sera.',
 
       // -----------------------------------------------------------------------
       // DIALOGUES — MAREN KAEL
       // -----------------------------------------------------------------------
       'dlg.maren.intro':
-        'Frost light glints on her staff. "Hear the riverbed humming? Touch the Northern Arch keystone for me—tell me if it’s warm."',
-      'dlg.maren.intro.c0': 'I’ll check the Northern Arch keystone and report back.',
+        'Frost light glints on her staff. "Hear the riverbed humming? Touch the Northern Arch keystone for me—tell me if it\'s warm."',
+      'dlg.maren.intro.c0': 'I\'ll check the Northern Arch keystone and report back.',
       'dlg.maren.intro.c1': 'Hard to listen to rocks when a charming runesmith is smiling at me.',
       'dlg.maren.flirt_reply':
-        'Her tail flicks with delight. "Flattery *and* fieldwork? Check that north keystone, {playerName}, and I’ll owe you a shard."',
+        'Her tail flicks with delight. "Flattery *and* fieldwork? Check that north keystone, {playerName}, and I\'ll owe you a shard."',
       'dlg.maren.flirt_reply.c0': 'On my way, Maren.',
       'dlg.maren.waiting_arch':
-        '"The Northern Arch sits between the inn and Haldor’s tower. Touch the keystone and let me know."',
-      'dlg.maren.waiting_arch.c0': 'I’ll go check it.',
+        '"The Northern Arch sits between the inn and Haldor\'s tower. Touch the keystone and let me know."',
+      'dlg.maren.waiting_arch.c0': 'I\'ll go check it.',
       'dlg.maren.arch_report':
-        '"Pulsing warm?! Ha—Vault I isn’t a broken cage, it’s a waking beacon! Take this gold and Runeshard for Bram’s forge."',
+        '"Pulsing warm?! Ha—Vault I isn\'t a broken cage, it\'s a waking beacon! Take this gold and Runeshard for Bram\'s forge."',
       'dlg.maren.arch_report.c0': 'Appreciate it, Maren. Save a Frost rune for Vault I.',
       'dlg.maren.after_reward':
-        '"The Oath Stone north in Alderbrook Hills is humming even louder. Check the fissure up there when you’re ready."',
+        '"The Oath Stone north in Alderbrook Hills is humming even louder. Check the fissure up there when you\'re ready."',
       'dlg.maren.after_reward.c0': 'Will do, Maren.',
 
       // -----------------------------------------------------------------------
       // DIALOGUES — BRAM IRONFOOT
       // -----------------------------------------------------------------------
       'dlg.bram.intro': {
-        m: '"Good shoulders for ironwork, lad! Bring Runeshards from the hills—I’ll reforge steel up to +5 and bind elemental runes."',
-        f: '"Steady eyes for ironwork, lass! Bring Runeshards from the hills—I’ll reforge steel up to +5 and bind elemental runes."',
+        m: '"Good shoulders for ironwork, lad! Bring Runeshards from the hills—I\'ll reforge steel up to +5 and bind elemental runes."',
+        f: '"Steady eyes for ironwork, lass! Bring Runeshards from the hills—I\'ll reforge steel up to +5 and bind elemental runes."',
       },
-      'dlg.bram.intro.c0': 'Let’s use the forge now.',
+      'dlg.bram.intro.c0': 'Let\'s use the forge now.',
       'dlg.bram.intro.c1': 'Honest forge-work—mind teaching me how Vault-shards temper steel?',
-      'dlg.bram.intro.c2': 'I’ll be back with shards.',
+      'dlg.bram.intro.c2': 'I\'ll be back with shards.',
       'dlg.bram.grant_discount':
         'He grins beneath his copper beard. "Finally someone who respects steel! Step inside my workshop anytime—20% off your reforging."',
       'dlg.bram.grant_discount.c0': 'Open Forge (20% discount active)',
       'dlg.bram.grant_discount.c1': 'Much obliged, Bram.',
       'dlg.bram.return_discount':
-        '"Forge is hot and your 20% discount’s on the slate, {playerName}. Need steel tempered?"',
+        '"Forge is hot and your 20% discount\'s on the slate, {playerName}. Need steel tempered?"',
       'dlg.bram.return_discount.c1': 'Not just yet.',
       'dlg.bram.return_plain': '"Got fresh Runeshards from the hills? Step up to the anvil."',
       'dlg.bram.return_plain.c1': 'Later, Bram.',
@@ -175,41 +173,41 @@ export function registerAlderbrookLocales(): void {
       // DIALOGUES — MIRELLA
       // -----------------------------------------------------------------------
       'dlg.mirella.intro': {
-        m: '"Welcome in, handsome—door to The Copper Kettle’s open. Stew’s hot inside, and rumors are free if you ask right."',
-        f: '"Welcome in, darling—door to The Copper Kettle’s open. Stew’s hot inside, and rumors are free if you ask right."',
+        m: '"Welcome in, handsome—door to The Copper Kettle\'s open. Stew\'s hot inside, and rumors are free if you ask right."',
+        f: '"Welcome in, darling—door to The Copper Kettle\'s open. Stew\'s hot inside, and rumors are free if you ask right."',
       },
       'dlg.mirella.intro.c0': 'Who checked in right before Sir Haldor died?',
       'dlg.mirella.intro.c1': 'Who holds the deed to the empty cottage on Maple Lane?',
       'dlg.mirella.intro.c2': 'Never mind rumors—what time does the innkeeper get off work?',
       'dlg.mirella.ledger_tip':
         '"A cloaked stranger took Room 2 and vanished before dawn. Step inside and read my Guest Ledger on the counter."',
-      'dlg.mirella.ledger_tip.c0': 'I’ll head inside and check the ledger.',
+      'dlg.mirella.ledger_tip.c0': 'I\'ll head inside and check the ledger.',
       'dlg.mirella.cottage_reply':
-        '"Old Miller’s place! 200 gold—or less once you help Alderbrook through this mess. Fine hearth to share someday."',
-      'dlg.mirella.cottage_reply.c0': 'I’ll earn that deed.',
+        '"Old Miller\'s place! 200 gold—or less once you help Alderbrook through this mess. Fine hearth to share someday."',
+      'dlg.mirella.cottage_reply.c0': 'I\'ll earn that deed.',
       'dlg.mirella.flirt_reply':
         'Her emerald eyes gleam. "Bold and charming. Take a spiced cider on the house—and check my Guest Ledger inside."',
-      'dlg.mirella.flirt_reply.c0': 'Thanks, Mirella. I’ll stop inside.',
+      'dlg.mirella.flirt_reply.c0': 'Thanks, Mirella. I\'ll stop inside.',
       'dlg.mirella.after_ledger':
-        '"Saw Room 2’s entry, did you? Cedar ridge lies north past the Stone Arch—watch your boots."',
+        '"Saw Room 2\'s entry, did you? Cedar ridge lies north past the Stone Arch—watch your boots."',
       'dlg.mirella.after_ledger.c0': 'Good eye, Mirella.',
       'dlg.mirella.after_flirt':
-        '"Back lantern stays lit after dusk, sweetheart. Help yourself to the cider cask inside if you’re bruised."',
-      'dlg.mirella.after_flirt.c0': 'I’ll remember that.',
+        '"Back lantern stays lit after dusk, sweetheart. Help yourself to the cider cask inside if you\'re bruised."',
+      'dlg.mirella.after_flirt.c0': 'I\'ll remember that.',
       'dlg.mirella.return_plain':
-        '"Door’s unlocked—step inside the Inn for warm cider or a look at my Guest Ledger."',
+        '"Door\'s unlocked—step inside the Inn for warm cider or a look at my Guest Ledger."',
       'dlg.mirella.return_plain.c0': 'Thanks, Mirella.',
 
       // -----------------------------------------------------------------------
       // DIALOGUES — PIP OF WILLOWFEN
       // -----------------------------------------------------------------------
       'dlg.pip.intro':
-        'He strums a minor chord. "Everyone sings of the Five Oathkeepers—nobody sings my grandmother’s quiet sixth verse."',
+        'He strums a minor chord. "Everyone sings of the Five Oathkeepers—nobody sings my grandmother\'s quiet sixth verse."',
       'dlg.pip.intro.c0': 'Play me the sixth verse.',
       'dlg.pip.intro.c1': 'Keep playing—it lifts the square.',
       'dlg.pip.sixth_verse':
         '"Five went down with blades of bright, / Six came back in borrowed light— / One they buried under stone." Chilly, right?',
-      'dlg.pip.sixth_verse.c0': '"Six came back..." I’ll remember that.',
+      'dlg.pip.sixth_verse.c0': '"Six came back..." I\'ll remember that.',
       'dlg.pip.after_verse':
         '"♪ If you find the sixth name north of the arch, save me a rhyme for it! ♪"',
       'dlg.pip.after_verse.c0': 'Will do, Pip.',
@@ -221,18 +219,18 @@ export function registerAlderbrookLocales(): void {
         '"Need a shinobi cowl, fur mantle, silvered blade, or a fresh dye bath? Try anything on right here!"',
       'dlg.corin.intro.c0': 'Show me your gear and dye vat.',
       'dlg.corin.intro_shinobi':
-        '"Ooh, masked and light-footed! Step up—I’ve got fluttering scarves, shadow wraps, and midnight dyes to finish that silhouette."',
-      'dlg.corin.intro_shinobi.c0': 'Let’s try on your shadow gear and dyes.',
+        '"Ooh, masked and light-footed! Step up—I\'ve got fluttering scarves, shadow wraps, and midnight dyes to finish that silhouette."',
+      'dlg.corin.intro_shinobi.c0': 'Let\'s try on your shadow gear and dyes.',
       'dlg.corin.intro_spellsword':
-        '"Now that’s a proper monster-hunter’s coat! Care to test a dark shoulder cape or fresh dye on the mirror?"',
+        '"Now that\'s a proper monster-hunter\'s coat! Care to test a dark shoulder cape or fresh dye on the mirror?"',
       'dlg.corin.intro_spellsword.c0': 'Open the mirror and show me what you stock.',
       'dlg.corin.ask_north': 'Any word on the relic-hunters heading north?',
       'dlg.corin.tip':
         '"Bunch of rough sorts camped west in Alderbrook Hills—even cracked a cart wheel hurrying off the road. Pack cider!"',
-      'dlg.corin.tip.c0': 'Let’s see your gear and cider.',
+      'dlg.corin.tip.c0': 'Let\'s see your gear and cider.',
       'dlg.corin.tip.c1': 'Good to know, Corin.',
       'dlg.corin.return_shop':
-        '"Dye vat’s warm and shelves are stocked, {playerName}. Care to browse?"',
+        '"Dye vat\'s warm and shelves are stocked, {playerName}. Care to browse?"',
       'dlg.corin.open_shop': 'Open Outfitter & Dye Vat',
       'dlg.corin.return_shop.c1': 'Just passing through.',
 
@@ -240,10 +238,10 @@ export function registerAlderbrookLocales(): void {
       // BUILDINGS, PROPS & CHESTS — ALDERBROOK + HILLS + INTERIORS
       // -----------------------------------------------------------------------
       'bldg.copper_kettle_inn.name': 'The Copper Kettle Inn',
-      'bldg.haldor_tower.name': 'Sir Haldor’s Watchtower',
+      'bldg.haldor_tower.name': 'Sir Haldor\'s Watchtower',
       'bldg.haldor_tower.locked':
         'Sealed by crimson Watch wax. Speak with Rowan Hale by the steps to get inside.',
-      'bldg.bram_smithy.name': 'Ironfoot’s Hearth & Anvil',
+      'bldg.bram_smithy.name': 'Ironfoot\'s Hearth & Anvil',
       'bldg.maple_cottage.name': 'Maple Lane Cottage',
       'bldg.maple_cottage.examine':
         'Locked and shuttered. Ask Mirella at The Copper Kettle about the cottage deed.',
@@ -262,14 +260,14 @@ export function registerAlderbrookLocales(): void {
         'Five bronze stars ring the weathered limestone basin—yet the fifth star has been scratched smooth.',
       'prop.notice_board.title': 'Alderbrook Notice Board',
       'prop.notice_board.text':
-        'BOUNTY: Hill road prowlers • DECREE: Haldor’s Tower sealed • FOR SALE: Maple Lane Cottage (ask Mirella).',
-      'prop.bram_forge.title': 'Bram’s Forge & Rune Anvil',
+        'BOUNTY: Hill road prowlers • DECREE: Haldor\'s Tower sealed • FOR SALE: Maple Lane Cottage (ask Mirella).',
+      'prop.bram_forge.title': 'Bram\'s Forge & Rune Anvil',
       'prop.smith_quench.title': 'Quench Bucket',
       'prop.smith_quench.text':
         'Cool water slick with forge scale—tongs rest across the iron-banded rim.',
       'prop.smith_woodpile.title': 'Split Oak Firewood',
       'prop.smith_woodpile.text':
-        'Dry seasoned oak stacked neatly under the eaves to feed Bram’s hearth.',
+        'Dry seasoned oak stacked neatly under the eaves to feed Bram\'s hearth.',
       'prop.smith_rack.title': 'Forged Blade Rack',
       'prop.smith_rack.text':
         'Freshly quenched longswords rest snugly against the smithy timber wall.',
@@ -279,7 +277,7 @@ export function registerAlderbrookLocales(): void {
       'prop.south_signpost.title': 'Crossroads Signpost',
       'prop.south_signpost.text':
         'NORTH: Alderbrook Hills • WEST: Ironfoot Smithy • EAST: Maple Lane Bridge.',
-      'prop.flower_cart.title': 'Corin’s Flower & Dye Cart',
+      'prop.flower_cart.title': 'Corin\'s Flower & Dye Cart',
       'prop.flower_cart.text':
         'Golden marigolds, indigo dye pots, and bolts of fresh wool scent the breeze.',
       'prop.planter_square.title': 'Marigold Planter',
@@ -325,7 +323,7 @@ export function registerAlderbrookLocales(): void {
       'prop.tower_hearth.title': 'Cold Cedar-Ash Hearth',
       'prop.tower_hearth.text':
         'Grey cedar ash still smells sharp and resinous—burned fresh around midnight.',
-      'prop.tower_study_table.title': 'Haldor’s Study Table',
+      'prop.tower_study_table.title': 'Haldor\'s Study Table',
       'prop.tower_study_table.text':
         'Fresh red wax bears the crisp imprint of an unmarked coin—its royal crest chiselled clean off.',
       'prop.tower_tipped_chair.title': 'Overturned Oak Chair',
@@ -337,16 +335,16 @@ export function registerAlderbrookLocales(): void {
       'prop.tower_vault_trapdoor.title': 'Hidden Cistern Trapdoor',
       'prop.smithy_int_hearth.title': 'Roaring Smithy Hearth',
       'prop.smithy_int_hearth.text':
-        'White-hot oak coals keep Bram’s quenching oil warm day and night.',
-      'prop.smithy_int_anvil.title': 'Bram’s Rune & Reforging Bench',
+        'White-hot oak coals keep Bram\'s quenching oil warm day and night.',
+      'prop.smithy_int_anvil.title': 'Bram\'s Rune & Reforging Bench',
       'prop.smithy_int_rack.title': 'Tempered Blades',
       'prop.smithy_int_rack.text':
-        'Bram’s finest Vault-steel work—every fuller etched to hold a rune cleanly.',
+        'Bram\'s finest Vault-steel work—every fuller etched to hold a rune cleanly.',
       'prop.inn_hearth.title': 'The Copper Kettle Hearth',
       'prop.inn_hearth.text': 'Rosemary stew simmers over crackling applewood.',
-      'prop.inn_ledger.title': 'Mirella’s Guest Ledger',
+      'prop.inn_ledger.title': 'Mirella\'s Guest Ledger',
       'prop.inn_ledger.text':
-        'Last night’s entry: "Cloaked guest — Room 2. Paid copper. Left before dawn, asked about the cedar ridge."',
+        'Last night\'s entry: "Cloaked guest — Room 2. Paid copper. Left before dawn, asked about the cedar ridge."',
       'prop.inn_cask.title': 'Spiced Apple Cider Cask',
       'prop.inn_cask.text':
         'You pour a warm mug of clove-spiced cider—steady warmth returns to your limbs.',
@@ -370,7 +368,7 @@ export function registerAlderbrookLocales(): void {
       'npc.npc_sera.title': 'Cacciatrice di Reliquie',
       'npc.npc_sera.loc': 'Alderbrook · Piazza del Villaggio',
       'npc.npc_sera.bio':
-        'Arguta cacciatrice elfica con una moneta d’argento raschiata. Dice di essere qui solo per l’oro.',
+        'Arguta cacciatrice elfica con una moneta d\'argento raschiata. Dice di essere qui solo per l\'oro.',
       'npc.npc_rowan.title': 'Scudiero Giurato',
       'npc.npc_rowan.loc': 'Alderbrook · Gradini della Torre',
       'npc.npc_rowan.bio':
@@ -382,7 +380,7 @@ export function registerAlderbrookLocales(): void {
       'npc.npc_bram.title': 'Maestro Fabbro',
       'npc.npc_bram.loc': 'Alderbrook · Fucina e Incudine',
       'npc.npc_bram.bio':
-        'Burbero maestro fabbro nano. Riforgia l’acciaio fino a +5 e salda rune elementali sulle lame.',
+        'Burbero maestro fabbro nano. Riforgia l\'acciaio fino a +5 e salda rune elementali sulle lame.',
       'npc.npc_mirella.title': 'Ostessa del Paiolo di Rame',
       'npc.npc_mirella.loc': 'Alderbrook · Il Paiolo di Rame',
       'npc.npc_mirella.bio':
@@ -398,21 +396,21 @@ export function registerAlderbrookLocales(): void {
 
       // NPC Ambient Overhead Barks
       'npc.npc_sera.bark.0': 'Una torre chiusa da dentro... bel trucco.',
-      'npc.npc_sera.bark.1': 'Occhio alla borsa nella corsa all’oro.',
+      'npc.npc_sera.bark.1': 'Occhio alla borsa nella corsa all\'oro.',
       'npc.npc_sera.bark.2': 'Le vecchie reliquie sanno di vecchie bugie.',
       'npc.npc_rowan.bark.0': 'Stanotte nessuno ha salito quelle scale.',
-      'npc.npc_rowan.bark.1': 'Quarant’anni di pace, scossi.',
+      'npc.npc_rowan.bark.1': 'Quarant\'anni di pace, scossi.',
       'npc.npc_rowan.bark.2': 'Sir Haldor ha tenuto fede ai Giuramenti.',
       'npc.npc_maren.bark.0': 'Senti? Il letto del fiume vibra.',
       'npc.npc_maren.bark.1': 'Le vecchie rune non mentono mai.',
       'npc.npc_maren.bark.2': 'Il gelo lega, il fuoco risveglia...',
-      'npc.npc_bram.bark.0': 'Portami Schegge: farò cantare l’acciaio.',
+      'npc.npc_bram.bark.0': 'Portami Schegge: farò cantare l\'acciaio.',
       'npc.npc_bram.bark.1': 'Il fuoco onesto doma le rune.',
       'npc.npc_bram.bark.2': 'Una buona lama è equilibrata quando serve.',
       'npc.npc_mirella.bark.0': 'Stufato caldo, dicerie gratis.',
       'npc.npc_mirella.bark.1': 'Stivali puliti, segreti sporchi oggi.',
       'npc.npc_mirella.bark.2': 'Gratta il mento a Cenere per fortuna.',
-      'npc.npc_pip.bark.0': '♪ Cinque eroi marciarono in luce d’argento... ♪',
+      'npc.npc_pip.bark.0': '♪ Cinque eroi marciarono in luce d\'argento... ♪',
       'npc.npc_pip.bark.1': '♪ Quattro chiavi restano al calar della sera... ♪',
       'npc.npc_pip.bark.2': 'Fare rima con "delitto" è dura...',
       'npc.npc_corin.bark.0': 'Mantelli nuovi e tinta indaco!',
@@ -427,17 +425,17 @@ export function registerAlderbrookLocales(): void {
         f: '"Ferma, signora—la torre è sigillata. Ho vegliato Sir Haldor sei anni e stanotte nessuno ha salito le scale."',
       },
       'dlg.rowan.intro.c0': 'Apri la porta, Rowan. Se nessuno ha usato le scale, la verità è dentro.',
-      'dlg.rowan.intro.c1': 'Non dormi dall’alba. Lasciami guardare dentro, non devi reggere tutto da solo.',
+      'dlg.rowan.intro.c1': 'Non dormi dall\'alba. Lasciami guardare dentro, non devi reggere tutto da solo.',
       'dlg.rowan.intro.c2': 'Ti lascio alla tua veglia per ora.',
       'dlg.rowan.intro_shinobi': {
         m: '"Calma con quel volto coperto, {playerName}—siamo tesi dopo la morte di Haldor. Nessuno è passato di qui."',
         f: '"Calma con quel volto coperto, {playerName}—siamo tesi dopo la morte di Haldor. Nessuno è passato di qui."',
       },
       'dlg.rowan.intro_shinobi.c0': 'Togli la sbarra, Rowan. Un occhio furtivo nota ciò che sfugge alle guardie.',
-      'dlg.rowan.intro_shinobi.c1': 'Non dormi dall’alba. Lascia che ti aiuti a portare questo peso.',
+      'dlg.rowan.intro_shinobi.c1': 'Non dormi dall\'alba. Lascia che ti aiuti a portare questo peso.',
       'dlg.rowan.intro_spellsword': {
-        m: '"Lama d’argento e imbrago da cacciatore—bene. Sir Haldor è morto dietro questa porta sbarrata, senza intrusi."',
-        f: '"Lama d’argento e imbrago da cacciatrice—bene. Sir Haldor è morto dietro questa porta sbarrata, senza intrusi."',
+        m: '"Lama d\'argento e imbrago da cacciatore—bene. Sir Haldor è morto dietro questa porta sbarrata, senza intrusi."',
+        f: '"Lama d\'argento e imbrago da cacciatrice—bene. Sir Haldor è morto dietro questa porta sbarrata, senza intrusi."',
       },
       'dlg.rowan.intro_spellsword.c0': {
         m: 'Apri la porta, Rowan. Lascia che un segugio legga la stanza.',
@@ -447,17 +445,17 @@ export function registerAlderbrookLocales(): void {
         'Spezza il sigillo di cera con volto cupo. "Ho udito Haldor sussurrare di Giuramenti infranti e sentito cenere di cedro. Entra."',
       'dlg.rowan.unbar_door.c0': 'Controllo subito lo studio.',
       'dlg.rowan.unbar_soft':
-        'Le spalle tese si rilassano mentre sfila la sbarra. "Grazie, {playerName}. C’era odore di cenere di cedro—controlla lo studio."',
+        'Le spalle tese si rilassano mentre sfila la sbarra. "Grazie, {playerName}. C\'era odore di cenere di cedro—controlla lo studio."',
       'dlg.rowan.unbar_soft.c0': 'Aspettami qui. Ti dirò cosa trovo.',
       'dlg.rowan.waiting_tower':
         '"La porta della torre è aperta, {playerName}. Controlla il tavolo di Haldor e il pavimento vicino alla feritoia a nord."',
       'dlg.rowan.waiting_tower.c0': 'Entro subito.',
       'dlg.rowan.react_prints':
-        '"Impronte di argilla di fiume dentro una torre chiusa? Quel fango viene solo dai Colli di Alderbrook—a nord oltre l’Arco."',
+        '"Impronte di argilla di fiume dentro una torre chiusa? Quel fango viene solo dai Colli di Alderbrook—a nord oltre l\'Arco."',
       'dlg.rowan.react_prints.c0': 'Vado subito a nord verso i Colli di Alderbrook.',
       'dlg.rowan.after_prints': {
-        m: '"Resta vigile oltre l’Arco Nord, {playerName}. Appena arriva il magistrato ti raggiungo sulla pista della Cisterna."',
-        f: '"Resta vigile oltre l’Arco Nord, {playerName}. Appena arriva il magistrato ti raggiungo sulla pista della Cisterna."',
+        m: '"Resta vigile oltre l\'Arco Nord, {playerName}. Appena arriva il magistrato ti raggiungo sulla pista della Cisterna."',
+        f: '"Resta vigile oltre l\'Arco Nord, {playerName}. Appena arriva il magistrato ti raggiungo sulla pista della Cisterna."',
       },
       'dlg.rowan.after_prints.c0': 'Ci vediamo sul crinale, Rowan.',
 
@@ -465,10 +463,10 @@ export function registerAlderbrookLocales(): void {
       // DIALOGUES — SERA VANCE
       // -----------------------------------------------------------------------
       'dlg.sera.first_meet': {
-        m: 'Fa roteare una moneta d’argento. "Stivali nuovi, occhio sveglio—non sei qui per caso ad Alderbrook, vero ragazzo?"',
-        f: 'Fa roteare una moneta d’argento. "Stivali nuovi, occhio sveglio—non sei qui per caso ad Alderbrook, vero ragazza?"',
+        m: 'Fa roteare una moneta d\'argento. "Stivali nuovi, occhio sveglio—non sei qui per caso ad Alderbrook, vero ragazzo?"',
+        f: 'Fa roteare una moneta d\'argento. "Stivali nuovi, occhio sveglio—non sei qui per caso ad Alderbrook, vero ragazza?"',
       },
-      'dlg.sera.first_meet.c0': 'Lo stemma su quella moneta d’argento è stato scalpellato via.',
+      'dlg.sera.first_meet.c0': 'Lo stemma su quella moneta d\'argento è stato scalpellato via.',
       'dlg.sera.first_meet.c1': 'Attenta—con questi complimenti potrei pensare che cerchi compagnia.',
       'dlg.sera.first_meet.c2': 'Basta chiacchiere. Che sai della torre di Haldor?',
       'dlg.sera.coin_caught':
@@ -483,10 +481,10 @@ export function registerAlderbrookLocales(): void {
         '"Chiave del Vault rubata e una moneta senza stemma sulla lingua. Parla col suo scudiero Rowan: sta di guardia alla porta."',
       'dlg.sera.blunt_reply.c0': 'Parlerò con Rowan.',
       'dlg.sera.after_tower':
-        '"Trovate impronte fangose nella torre? Te l’avevo detto che il vero guaio è a nord oltre l’Arco. Cerca di non morire prima di me."',
+        '"Trovate impronte fangose nella torre? Te l\'avevo detto che il vero guaio è a nord oltre l\'Arco. Cerca di non morire prima di me."',
       'dlg.sera.after_tower.c0': 'Ci vediamo sui Colli di Alderbrook.',
       'dlg.sera.return_flirt':
-        '"Mi devi ancora quel sidro, {playerName}. Dai un’occhiata alla torre di Haldor prima del tramonto—presto vado a nord."',
+        '"Mi devi ancora quel sidro, {playerName}. Dai un\'occhiata alla torre di Haldor prima del tramonto—presto vado a nord."',
       'dlg.sera.return_flirt.c0': 'Non bruciarti tutta la mia fortuna.',
       'dlg.sera.return_chat':
         '"Rowan è ancora piantato sui gradini di Haldor. Entra in quella torre, poi vedremo chi arriva prima sui Colli."',
@@ -496,17 +494,17 @@ export function registerAlderbrookLocales(): void {
       // DIALOGUES — MAREN KAEL
       // -----------------------------------------------------------------------
       'dlg.maren.intro':
-        'Luce gelida brilla sul suo bastone. "Senti il fiume vibrare? Tocca la chiave di volta dell’Arco Nord e dimmi se è calda."',
-      'dlg.maren.intro.c0': 'Controllerò la chiave di volta dell’Arco Nord e tornerò da te.',
+        'Luce gelida brilla sul suo bastone. "Senti il fiume vibrare? Tocca la chiave di volta dell\'Arco Nord e dimmi se è calda."',
+      'dlg.maren.intro.c0': 'Controllerò la chiave di volta dell\'Arco Nord e tornerò da te.',
       'dlg.maren.intro.c1': 'Difficile ascoltare le pietre quando una runomante affascinante mi sorride.',
       'dlg.maren.flirt_reply':
         'La coda le guizza divertita. "Lusinghe e ricerca sul campo? Tocca quella pietra a nord, {playerName}, e ti dovrò una scheggia."',
       'dlg.maren.flirt_reply.c0': 'Vado subito, Maren.',
       'dlg.maren.waiting_arch':
-        '"L’Arco Nord si trova tra la locanda e la torre di Haldor. Tocca la chiave di volta e fammi sapere."',
+        '"L\'Arco Nord si trova tra la locanda e la torre di Haldor. Tocca la chiave di volta e fammi sapere."',
       'dlg.maren.waiting_arch.c0': 'Vado a controllare.',
       'dlg.maren.arch_report':
-        '"Pulsa di calore?! Ah—il Vault I non è una gabbia rotta, è un faro che si risveglia! Prendi quest’oro e una Scheggia per Bram."',
+        '"Pulsa di calore?! Ah—il Vault I non è una gabbia rotta, è un faro che si risveglia! Prendi quest\'oro e una Scheggia per Bram."',
       'dlg.maren.arch_report.c0': 'Grazie, Maren. Tieni pronta una runa di Gelo per il Vault I.',
       'dlg.maren.after_reward': {
         m: '"La Pietra del Giuramento sui Colli vibra ancora più forte. Controlla la fenditura lassù quando sei pronto."',
@@ -522,16 +520,16 @@ export function registerAlderbrookLocales(): void {
         f: '"Occhio fermo per il ferro, ragazza! Portami Schegge dai colli: riforgio fino a +5 e saldo rune elementali."',
       },
       'dlg.bram.intro.c0': 'Usiamo subito la forgia.',
-      'dlg.bram.intro.c1': 'Lavoro onesto—mi spieghi come le Schegge dei Vault temprino l’acciaio?',
+      'dlg.bram.intro.c1': 'Lavoro onesto—mi spieghi come le Schegge dei Vault temprino l\'acciaio?',
       'dlg.bram.intro.c2': 'Tornerò con delle Schegge.',
       'dlg.bram.grant_discount':
-        'Sorride sotto la barba ramata. "Finalmente qualcuno che rispetta l’acciaio! Entra pure in bottega: hai il 20% di sconto."',
+        'Sorride sotto la barba ramata. "Finalmente qualcuno che rispetta l\'acciaio! Entra pure in bottega: hai il 20% di sconto."',
       'dlg.bram.grant_discount.c0': 'Apri la Forgia (sconto 20% attivo)',
       'dlg.bram.grant_discount.c1': 'Molto obbligato, Bram.',
       'dlg.bram.return_discount':
-        '"La fucina è rovente e il tuo sconto del 20% è segnato, {playerName}. Vuoi temprare l’acciaio?"',
+        '"La fucina è rovente e il tuo sconto del 20% è segnato, {playerName}. Vuoi temprare l\'acciaio?"',
       'dlg.bram.return_discount.c1': 'Non ancora.',
-      'dlg.bram.return_plain': '"Hai portato Schegge fresche dai colli? Avvicinati all’incudine."',
+      'dlg.bram.return_plain': '"Hai portato Schegge fresche dai colli? Avvicinati all\'incudine."',
       'dlg.bram.return_plain.c1': 'A dopo, Bram.',
       'dlg.bram.open_forge': 'Apri la Forgia',
 
@@ -543,21 +541,21 @@ export function registerAlderbrookLocales(): void {
         f: '"Benvenuta al Paiolo di Rame, {playerName}. Lo stufato è caldo dentro e le dicerie sono gratis se chiedi bene."',
       },
       'dlg.mirella.intro.c0': 'Chi ha preso stanza poco prima della morte di Sir Haldor?',
-      'dlg.mirella.intro.c1': 'Chi ha l’atto del cottage vuoto in Via degli Aceri?',
-      'dlg.mirella.intro.c2': 'Lascia perdere le dicerie—a che ora finisce il turno l’ostessa?',
+      'dlg.mirella.intro.c1': 'Chi ha l\'atto del cottage vuoto in Via degli Aceri?',
+      'dlg.mirella.intro.c2': 'Lascia perdere le dicerie—a che ora finisce il turno l\'ostessa?',
       'dlg.mirella.ledger_tip':
-        '"Uno sconosciuto incappucciato ha preso la Stanza 2 ed è sparito prima dell’alba. Entra e leggi il Registro Ospiti sul bancone."',
+        '"Uno sconosciuto incappucciato ha preso la Stanza 2 ed è sparito prima dell\'alba. Entra e leggi il Registro Ospiti sul bancone."',
       'dlg.mirella.ledger_tip.c0': 'Entro a controllare il registro.',
       'dlg.mirella.cottage_reply':
         '"La casa del vecchio mugnaio! 200 monete—o meno quando aiuterai Alderbrook. Un bel focolare da condividere, un giorno."',
-      'dlg.mirella.cottage_reply.c0': 'Mi guadagnerò quell’atto.',
+      'dlg.mirella.cottage_reply.c0': 'Mi guadagnerò quell\'atto.',
       'dlg.mirella.flirt_reply': {
         m: 'I suoi occhi smeraldo brillano. "Audace e affascinante. Offro io un sidro speziato—e controlla il Registro Ospiti dentro."',
         f: 'I suoi occhi smeraldo brillano. "Audace e affascinante. Offro io un sidro speziato—e controlla il Registro Ospiti dentro."',
       },
       'dlg.mirella.flirt_reply.c0': 'Grazie, Mirella. Farò un salto dentro.',
       'dlg.mirella.after_ledger':
-        '"Hai visto la Stanza 2 sul registro? Il crinale dei cedri è a nord oltre l’Arco—occhio agli stivali."',
+        '"Hai visto la Stanza 2 sul registro? Il crinale dei cedri è a nord oltre l\'Arco—occhio agli stivali."',
       'dlg.mirella.after_ledger.c0': 'Ottimo occhio, Mirella.',
       'dlg.mirella.after_flirt': {
         m: '"La lanterna sul retro resta accesa dopo il tramonto, caro. Serviti pure dalla botte di sidro dentro se sei ammaccato."',
@@ -565,7 +563,7 @@ export function registerAlderbrookLocales(): void {
       },
       'dlg.mirella.after_flirt.c0': 'Me lo ricorderò.',
       'dlg.mirella.return_plain':
-        '"La porta è aperta—entra in locanda per del sidro caldo o per dare un’occhiata al Registro Ospiti."',
+        '"La porta è aperta—entra in locanda per del sidro caldo o per dare un\'occhiata al Registro Ospiti."',
       'dlg.mirella.return_plain.c0': 'Grazie, Mirella.',
 
       // -----------------------------------------------------------------------
@@ -576,10 +574,10 @@ export function registerAlderbrookLocales(): void {
       'dlg.pip.intro.c0': 'Suonami la sesta strofa.',
       'dlg.pip.intro.c1': 'Continua a suonare—rallegra la piazza.',
       'dlg.pip.sixth_verse':
-        '"In cinque scesero con lame d’argento, / In sei tornarono in lume d’imprestito— / Uno sepolto sotto la pietra." Da brividi, no?',
+        '"In cinque scesero con lame d\'argento, / In sei tornarono in lume d\'imprestito— / Uno sepolto sotto la pietra." Da brividi, no?',
       'dlg.pip.sixth_verse.c0': '"In sei tornarono..." Me lo ricorderò.',
       'dlg.pip.after_verse':
-        '"♪ Se trovi il sesto nome a nord dell’arco, tienimi una rima in serbo! ♪"',
+        '"♪ Se trovi il sesto nome a nord dell\'arco, tienimi una rima in serbo! ♪"',
       'dlg.pip.after_verse.c0': 'Contaci, Pip.',
 
       // -----------------------------------------------------------------------
@@ -591,10 +589,10 @@ export function registerAlderbrookLocales(): void {
       },
       'dlg.corin.intro.c0': 'Mostrami i tuoi abiti e la tinozza delle tinte.',
       'dlg.corin.intro_shinobi': {
-        m: '"Oh, mascherato e agile! Avanti—ho sciarpe svolazzanti, tuniche d’ombra e tinte scure per quel profilo."',
-        f: '"Oh, mascherata e agile! Avanti—ho sciarpe svolazzanti, tuniche d’ombra e tinte scure per quel profilo."',
+        m: '"Oh, mascherato e agile! Avanti—ho sciarpe svolazzanti, tuniche d\'ombra e tinte scure per quel profilo."',
+        f: '"Oh, mascherata e agile! Avanti—ho sciarpe svolazzanti, tuniche d\'ombra e tinte scure per quel profilo."',
       },
-      'dlg.corin.intro_shinobi.c0': 'Proviamo i tuoi abiti d’ombra e le tinte.',
+      'dlg.corin.intro_shinobi.c0': 'Proviamo i tuoi abiti d\'ombra e le tinte.',
       'dlg.corin.intro_spellsword': {
         m: '"Che bel cappotto da cacciatore di mostri! Vuoi provare un mantello da spalla scuro allo specchio?"',
         f: '"Che bel cappotto da cacciatrice di mostri! Vuoi provare un mantello da spalla scuro allo specchio?"',
@@ -606,8 +604,8 @@ export function registerAlderbrookLocales(): void {
       'dlg.corin.tip.c0': 'Fammi vedere i tuoi abiti e il sidro.',
       'dlg.corin.tip.c1': 'Buono a sapersi, Corin.',
       'dlg.corin.return_shop': {
-        m: '"La tinozza è calda e gli scaffali sono pieni, {playerName}. Benvenuto—vuoi dare un’occhiata?"',
-        f: '"La tinozza è calda e gli scaffali sono pieni, {playerName}. Benvenuta—vuoi dare un’occhiata?"',
+        m: '"La tinozza è calda e gli scaffali sono pieni, {playerName}. Benvenuto—vuoi dare un\'occhiata?"',
+        f: '"La tinozza è calda e gli scaffali sono pieni, {playerName}. Benvenuta—vuoi dare un\'occhiata?"',
       },
       'dlg.corin.open_shop': 'Apri Sartoria e Tintoria',
       'dlg.corin.return_shop.c1': 'Ero solo di passaggio.',
@@ -622,7 +620,7 @@ export function registerAlderbrookLocales(): void {
       'bldg.bram_smithy.name': 'Fucina e Incudine di Ironfoot',
       'bldg.maple_cottage.name': 'Cottage di Via degli Aceri',
       'bldg.maple_cottage.examine':
-        'Chiuso e sprangato. Chiedi a Mirella al Paiolo di Rame dell’atto di proprietà.',
+        'Chiuso e sprangato. Chiedi a Mirella al Paiolo di Rame dell\'atto di proprietà.',
 
       'prop.north_stone_arch.title': 'Antico Arco Settentrionale',
       'prop.north_stone_arch.text':
@@ -632,7 +630,7 @@ export function registerAlderbrookLocales(): void {
         'NORD: Colli di Alderbrook → Bosco del Vecchio Mulino → il Vault I. Gesso fresco avverte: "SCOSSE AVANTI."',
       'prop.north_mud_trail_1.title': 'Impronte Fangose Fresche',
       'prop.north_mud_trail_1.text':
-        'Pesanti orme di argilla identiche a quelle della torre—dirette svelte a nord oltre l’Arco.',
+        'Pesanti orme di argilla identiche a quelle della torre—dirette svelte a nord oltre l\'Arco.',
       'prop.square_fountain.title': 'Fontana dei Cinque Giuramenti',
       'prop.square_fountain.text':
         'Cinque stelle di bronzo circondano la vasca di calcare—ma la quinta è stata raschiata via.',
@@ -642,7 +640,7 @@ export function registerAlderbrookLocales(): void {
       'prop.bram_forge.title': 'Forgia e Incudine di Bram',
       'prop.smith_quench.title': 'Secchio di Tempra',
       'prop.smith_quench.text':
-        'Acqua fresca velata di scorie di fucina—le tenaglie poggiano sull’orlo cerchiato di ferro.',
+        'Acqua fresca velata di scorie di fucina—le tenaglie poggiano sull\'orlo cerchiato di ferro.',
       'prop.smith_woodpile.title': 'Catasta di Quercia',
       'prop.smith_woodpile.text':
         'Quercia stagionata accatastata con cura sotto la gronda per alimentare il focolare di Bram.',
@@ -657,26 +655,26 @@ export function registerAlderbrookLocales(): void {
         'NORD: Colli di Alderbrook • OVEST: Fucina Ironfoot • EST: Ponte di Via degli Aceri.',
       'prop.flower_cart.title': 'Carro dei Fiori e Tinte di Corin',
       'prop.flower_cart.text':
-        'Calendule dorate, vasi di tinta indaco e rotoli di lana fresca profumano l’aria.',
+        'Calendule dorate, vasi di tinta indaco e rotoli di lana fresca profumano l\'aria.',
       'prop.planter_square.title': 'Fioriera di Calendule',
       'prop.planter_square.text': 'Timo e calendule piantati lungo le lastre della piazza.',
       'prop.bench_east.title': 'Panchina al Sole',
       'prop.bench_east.text': 'Generazioni di iniziali incise solcano il bracciolo di quercia.',
       'prop.bench_brook.title': 'Panchina sul Ruscello',
-      'prop.bench_brook.text': 'Un angolo quieto per guardare le canne ondeggiare sull’ansa del fiume.',
+      'prop.bench_brook.text': 'Un angolo quieto per guardare le canne ondeggiare sull\'ansa del fiume.',
       'prop.barrel_inn1.title': 'Botte di Sidro Speziato',
-      'prop.barrel_inn1.text': 'Profuma di mele d’autunno e chiodi di garofano.',
-      'prop.planter_cottage.title': 'Cassetta d’Erbe del Cottage',
+      'prop.barrel_inn1.text': 'Profuma di mele d\'autunno e chiodi di garofano.',
+      'prop.planter_cottage.title': 'Cassetta d\'Erbe del Cottage',
       'prop.planter_cottage.text': 'Rosmarino selvatico cresce tenace accanto alla soglia vuota.',
 
       // Alderbrook Hills props & chests
       'prop.old_mill_open_arch.title': 'Passo del Vecchio Mulino',
       'prop.old_mill_open_arch.text':
-        'Le pietre cadute sono state spostate. Impronte fresche d’argilla portano a nord nel Bosco del Vecchio Mulino e verso il Vault I.',
+        'Le pietre cadute sono state spostate. Impronte fresche d\'argilla portano a nord nel Bosco del Vecchio Mulino e verso il Vault I.',
       'prop.old_mill_sign.title': 'Segnale del Passo del Mulino',
       'prop.old_mill_sign.text':
         'NORD: Bosco del Vecchio Mulino → il Vault I (La Cisterna Sommersa). Occhio ai predoni e alle chiuse allagate.',
-      'prop.hills_mud_1.title': 'Orme d’Argilla sul Sentiero',
+      'prop.hills_mud_1.title': 'Orme d\'Argilla sul Sentiero',
       'prop.hills_mud_1.text':
         'Le impronte della torre proseguono dritte sul crinale verso il Passo del Vecchio Mulino.',
       'prop.hills_broken_cart.title': 'Carro Rovesciato dei Predoni',
@@ -695,7 +693,7 @@ export function registerAlderbrookLocales(): void {
       'prop.hills_camp_tent.text':
         'Braci fredde, una mappa strappata delle chiuse della Cisterna e stivali fangosi—chi era qui è fuggito di corsa.',
       'chest.chest_hills_east.text':
-        'Nel forziere cerchiato di ferro trovi 35 Oro, 2 Schegge di Runa e una Runa d’Ombra vibrante!',
+        'Nel forziere cerchiato di ferro trovi 35 Oro, 2 Schegge di Runa e una Runa d\'Ombra vibrante!',
 
       // Alderbrook Interiors props
       'prop.tower_hearth.title': 'Focolare di Cenere di Cedro',
@@ -703,17 +701,17 @@ export function registerAlderbrookLocales(): void {
         'Cenere grigia di cedro ancora acre e resinosa—bruciata di fresco intorno a mezzanotte.',
       'prop.tower_study_table.title': 'Tavolo di Studio di Haldor',
       'prop.tower_study_table.text':
-        'Cera rossa fresca reca l’impronta nitida di una moneta senza stemma—il sigillo reale scalpellato via.',
+        'Cera rossa fresca reca l\'impronta nitida di una moneta senza stemma—il sigillo reale scalpellato via.',
       'prop.tower_tipped_chair.title': 'Sedia di Quercia Rovesciata',
       'prop.tower_tipped_chair.text':
         'Caduta verso il focolare, non verso la porta sbarrata. Haldor si è alzato di scatto per un ospite che conosceva.',
-      'prop.tower_muddy_prints.title': 'Impronte d’Argilla della Cisterna',
+      'prop.tower_muddy_prints.title': 'Impronte d\'Argilla della Cisterna',
       'prop.tower_muddy_prints.text':
-        'Orme umide d’argilla di fiume partono dalla feritoia nord—identiche al fango a nord di Alderbrook.',
+        'Orme umide d\'argilla di fiume partono dalla feritoia nord—identiche al fango a nord di Alderbrook.',
       'prop.tower_vault_trapdoor.title': 'Botola Nascosta della Cisterna',
       'prop.smithy_int_hearth.title': 'Focolare Ruggente della Fucina',
       'prop.smithy_int_hearth.text':
-        'Carboni di quercia incandescenti tengono caldo l’olio di tempra di Bram giorno e notte.',
+        'Carboni di quercia incandescenti tengono caldo l\'olio di tempra di Bram giorno e notte.',
       'prop.smithy_int_anvil.title': 'Banco di Riforgia e Rune di Bram',
       'prop.smithy_int_rack.title': 'Lame Temprate',
       'prop.smithy_int_rack.text':
@@ -722,16 +720,15 @@ export function registerAlderbrookLocales(): void {
       'prop.inn_hearth.text': 'Stufato al rosmarino sobbolle su legna di melo scoppiettante.',
       'prop.inn_ledger.title': 'Registro Ospiti di Mirella',
       'prop.inn_ledger.text':
-        'Voce di stanotte: "Ospite incappucciato — Stanza 2. Pagato in rame. Partito prima dell’alba, chiedeva del crinale dei cedri."',
+        'Voce di stanotte: "Ospite incappucciato — Stanza 2. Pagato in rame. Partito prima dell\'alba, chiedeva del crinale dei cedri."',
       'prop.inn_cask.title': 'Botte di Sidro di Mele Speziato',
       'prop.inn_cask.text':
         'Versi un boccale caldo di sidro ai chiodi di garofano—un tepore franco ti ridona vigore.',
       'prop.inn_table_1.title': 'Tavolo della Locanda',
       'prop.inn_table_1.text':
-        'Una partita a dadi d’osso lasciata a metà accanto a due boccali di peltro.',
-      'prop.inn_table_2.title': 'Tavolo d’Angolo',
+        'Una partita a dadi d\'osso lasciata a metà accanto a due boccali di peltro.',
+      'prop.inn_table_2.title': 'Tavolo d\'Angolo',
       'prop.inn_table_2.text':
         'Qualcuno ha inciso cinque stelline sul legno—una cancellata con una croce.',
     },
-  });
-}
+} satisfies LocaleSlice;
