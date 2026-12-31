@@ -1,54 +1,56 @@
 # Pixel Art & Sprite System Guide
 
-**Oath & Vault** uses a **high-craft procedural layered pixel-art pipeline** built on offscreen HTML5 canvases converted into crisp nearest-neighbor Phaser textures (`pixelArt: true`, integer scaling).
+**Oath & Vault** uses a **high-craft procedural layered pixel-art pipeline** built on offscreen HTML5 canvases converted into crisp nearest-neighbor Phaser textures (`pixelArt: true`, integer `2×` zoom, zero mixels).
 
 ---
 
-## 1. Aesthetic Rules (RDR2-Level Care in 16-Bit Chibi Form)
+## 1. Strict Pixel-Art & Color Palette Rules (No Mixels)
 
-1. **Colored Dark Outlines:** Never outline sprites with pure `#000000`. Use warm deep umber (`#26191a`) or midnight indigo (`#1e1b2e`) so sprites feel rich and painterly like classic SNES/modern indie chibi art.
-2. **4-Tone Color Ramps:** Every material (skin, wood, stone, foliage, hair, cloth, steel) uses a curated ramp of `[outline, shadow, base, highlight]` defined in `src/data/palettes.ts`.
-3. **High-Detail Chibi Proportions (32×40 Character Canvas):**
-   - Large expressive sculpted head (16×13 px) with eyebrows, 3×3 detailed eyes (white sclera, colored iris, pupil, specular catchlight + blinking frame), warm cheek blush, clean natural chin/expression, and distinct ancestry silhouettes for world NPCs (elf ears, dwarf braided beards, orc tusks, goblin wide ears, dragonkin horns/tail, tiefling curved horns & tail).
-   - Detailed layered torso with linen collar, shaded tunic folds, leather belt + gilded buckle + side pouch, cuffed sleeves, cuffed leather boots, optional steel pauldrons, and flowing cloaks.
-   - Grounded soft elliptical shadow beneath every entity and prop.
-4. **Directional & Expressive Animation Sheet Layout (32×40 per frame, 4 columns × 4 rows):**
-   - **Rows:** `0 = Down`, `1 = Left`, `2 = Right`, `3 = Up`
-   - **Columns:**
-     - `0 = Idle A` (resting posture)
-     - `1 = Walk Step A` (left foot forward, 1px vertical bounce, opposite arm swing)
-     - `2 = Idle B / Blink` (subtle 1px breathing bob + eye blink for living idles!)
-     - `3 = Walk Step B` (right foot forward, 1px bounce, opposite arm swing)
-   - Specialized idle animations (e.g., `smith` hammering sparks, `bard` strumming lute with floating notes, `cat` curled tail-flick) layer additional frame effects or particles via `NpcSystem`.
+1. **One Virtual Pixel Grid:** All terrain tiles (`16×16`), buildings, props, trees, characters (`32×40`), particles (`fx_smoke_*`, `fx_pixel`), and light halos share one integer pixel grid rendered with `Phaser.Textures.FilterMode.NEAREST`. Never render smooth anti-aliased vector shapes or high-res CSS/canvas radial blurs over pixel art.
+2. **Stepped, Quantized Pixel Light Halos (`LightingSystem.ts` & `propBuilder.ts`):**
+   - Lanterns, forges, and windows use **3 concentric flat low-alpha amber rings** (`fx_halo_sm`, `fx_halo_md`, `fx_halo_lg`) with 1px pixel checkerboard dithering on the outer edge and quantized stepped flicker—never smooth `createRadialGradient` blurs.
+3. **Hue-Shifted Golden Hour Palette (`src/data/palettes.ts`):**
+   - **Highlights** shift warm (golden-amber / cream sun tips); **shadows** shift cool (slate-violet / deep pine-teal, e.g. `WORLD_PALETTE.shadowCast` `rgba(30, 26, 52, 0.34)`). Never use flat `#000000` outlines or noisy neutral gray.
+   - **Colored Dark Outlines:** Use warm deep umber (`#261a1e`) so sprites feel painterly like *Minish Cap* / *Sea of Stars* / *Stardew Valley*.
+   - **Calm Ground Values:** Keep grass, cobble mortar, and packed dirt low-noise and lower-contrast so heroes, NPCs, and interactive landmarks pop effortlessly.
+4. **Directional Sunlight (Golden Hour):**
+   - Primary light hits from the **northwest**; buildings, trees, benches, lanterns, chests, and bridges cast soft angled **southeast** cool-tinted shadows onto the ground/water.
 
 ---
 
-## 2. Character Layer Stack (`src/game/art/characterCompositor.ts`)
+## 2. Character Layer Stack & Town Stances (`characterCompositor.ts`)
 
-Layers are composited back-to-front per direction and frame:
-1. Soft ground shadow
-2. Back cloak / cape & ancestry tail (dragonkin / tiefling)
-3. Boots & animated legs
-4. Tunic / armor torso + belt buckle + shoulder pauldrons (when armored)
-5. Head base + ancestry ears / horns / snout + shaded cheek blush
-6. Face (eyes with blink support, orc tusks, dwarf beard)
-7. Hair (back + bangs/crown, multiple sculpted styles)
-8. Headgear / Accessory (wanderer hat, shinobi mask/hood, woodland hood, scarf, circlet, eyepatch)
-9. Equipped Weapon & Rune Glow (sword, dagger, staff, bow, hammer, lute) & optional Knight steel pauldrons
-
-> **Design Note:** **Oath & Vault** is **classless** (*Fable* × *Zelda* style). Players start in the Character Creator with just their Name, Skin Tone, Hair Style, and Hair Color in grounded traveler gear. Weapons (swords, dirks, staves, bows), hats, hoods, masks, cloaks, pauldrons, and outfit dyes are earned, bought, and forged in-world.
+- **Canvas:** `32×40` per frame (`4` columns × `4` rows: `down`, `left`, `right`, `up`; frames `idle A`, `walk A`, `idle B/blink`, `walk B`).
+- **Proportions:** Sculpted `16×13` head (eyebrows, `3×3` eyes with white sclera + colored iris + pupil + glint, clean natural chin/expression), layered torso with collar, folds, leather belt & pouch, cuffed sleeves & boots, optional steel pauldrons, cloaks, and headgear.
+- **Sheathed Town Stances (`isSafeZone: true`):**
+  - On safe village maps, combat weapons (`sword`, `dagger`, `staff`, `bow`) are **peacefully sheathed** (tucked hip scabbard / slung back) while trade props (`lute`, `hammer`) remain held. Weapons automatically draw on wild/combat maps and in Gear/Forge/Tailor previews.
+  - The player receives a subtle pixel-aligned warm ground highlight beneath their shadow for crisp figure-ground readability.
+- **Living Idles:** NPCs gently glance around periodically when idle and turn naturally toward the player when approached.
 
 ---
 
-## 3. World Tiles & Micro-Details (`tilesetBuilder.ts` & `propBuilder.ts`)
+## 3. Autotiling Conventions (`tilesetBuilder.ts`)
 
-- **Tile Size:** `16×16` logical pixels, rendered at crisp **`2×` integer zoom** alongside `32×40` high-detail chibi character sprites (baked static ground canvas for zero camera tile seams).
-- **Organic Variety:** Grass, cobble, and dirt each generate **4 seeded visual variants** (tiny pebbles, wildflower specks, mossy mortar cracks, clover tufts) so no floor ever looks like a flat repeating checkerboard.
-- **Depth & Overhangs:** Buildings draw grounded shadows, timber-framed stone walls, glowing shuttered windows, flower boxes, and pitched shingle roofs whose upper eaves sort *above* the player when walking behind them.
-- **Living Props:**
-  - Swaying oak & cypress trees with dappled ground shadows
-  - Animated stone fountain with shimmering water droplets
-  - Glowing blacksmith forge with rising ember sparks
-  - Hanging iron street lanterns with warm flickering radial light pools
-  - Rustling tall-grass clumps & startled rooftop/roadside sparrows
-  - Pettable ginger village cat curled by the inn steps
+All static ground tiles are baked into one seamless `NEAREST` texture via `bakeAutotiledGround(scene, map)`:
+- **No Salt-and-Pepper Noise:** Terrain uses gentle `3×2` organic brushstroke patches, sparse clover/wildflower tufts, and low-contrast cobble mortar.
+- **8-Neighbor Path Blending:** Whenever `cobble`, `stone_plaza`, or `dirt` meets grass, scalloped 2–3px grass blades creep softly across the border and outer corners are rounded—eliminating rigid 90° brick strips.
+- **Winding Rivers & Layered Banks:** Water tiles animate beneath baked bank overhangs that automatically paint grass lips, damp dark mud (`bankMud`), bank stones (`bankStone`), and animated shoreline foam.
+- **Crafted Bridges:** Bridges render spaced oak planks with nails, side handrails & sturdy vertical posts, stone/timber bank abutments, and a crisp southeast cast shadow on the water below.
+
+---
+
+## 4. Building, Smithy & Tree Craft Checklist
+
+Whenever authoring a new village, camp, or region map:
+- **Buildings (`ensureBuildingTexture`):**
+  - [ ] Southeast cool-tinted cast shadow + wall-to-dirt contact shadow.
+  - [ ] Deep eave overhang shadow (`plasterDeep`), sunlit west wall vs. shaded east wall, heavy corner timbers, stone foundation plinth, stepped flagstone threshold, shuttered windows + flower boxes.
+  - [ ] Multi-tone clustered roof shingles (sunlit west slope / deeper east slope).
+  - [ ] Worn packed-dirt wear path leading right up to the doorway.
+  - [ ] Specialized exteriors for craft buildings (e.g., Smithy lean-to awning, glowing coal hearth, anvil on oak stump, quench bucket, stacked firewood, weapon rack, hanging forged sign).
+- **Trees & Perimeter Framing (`propBuilder.ts`):**
+  - [ ] Mix at least **3–4 distinct silhouettes** (`oak_tree`, `pine_tree`, `cypress_tree`, `birch_tree`) with tapered bark trunks, root flare, overlapping 3-tone foliage clusters, subtle wind sway, and stepped SE canopy shadows.
+  - [ ] Place trees and shrubs in **uneven organic clumps** rather than uniform grid spacing.
+- **River & Square Dressing:**
+  - [ ] Frame banks with swaying `reeds`/cattails, floating `lilypad`s, and `river_rock`s.
+  - [ ] Dress squares asymmetrically (planters, slatted benches, barrel/crate clusters, animated fountain) — avoid sterile mirroring.
