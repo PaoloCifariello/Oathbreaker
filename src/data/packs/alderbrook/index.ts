@@ -1,4 +1,5 @@
 import { registerLocaleSlice } from '@/i18n';
+import { registerAssetPack } from '@/systems/assets';
 import { registerDialogueRules } from '@/systems/narrative';
 import type { PackDefinition } from '@/types/game';
 import { ALDERBROOK_DIALOGUE_RULES } from './dialogues';
@@ -10,9 +11,15 @@ import { REGION1_QUESTS } from './quests';
 
 export const ALDERBROOK_PACK_ID = 'alderbrook';
 
-// Register Alderbrook's declarative EN/IT dictionary and dialogue rules via the standard pack hooks
+export const ALDERBROOK_ASSET_MANIFESTS: string[] = [
+  ...ALDERBROOK_NPCS.map((n) => `manifests/${n.id}.json`),
+  ...ALDERBROOK_ENEMIES.map((e) => `manifests/${e.id}.json`),
+];
+
+// Register Alderbrook's declarative EN/IT dictionary, dialogue rules, and PNG/JSON sprite pack
 registerLocaleSlice(ALDERBROOK_PACK_ID, ALDERBROOK_LOCALES);
 registerDialogueRules(ALDERBROOK_PACK_ID, ALDERBROOK_DIALOGUE_RULES);
+registerAssetPack(ALDERBROOK_PACK_ID, ALDERBROOK_ASSET_MANIFESTS, 'alderbrook');
 
 /**
  * Base Region I Pack: Alderbrook Village, Alderbrook Hills & Enterable Interiors.

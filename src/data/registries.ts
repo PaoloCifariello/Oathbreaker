@@ -1,3 +1,4 @@
+import { registerAssetPack } from '@/systems/assets';
 import type {
   EnemyDefinition,
   ItemDefinition,
@@ -6,9 +7,13 @@ import type {
   PackDefinition,
   QuestDefinition,
 } from '@/types/game';
+import { CORE_ASSET_MANIFESTS } from './coreAssets';
 import { ITEM_BY_ID } from './items';
 import { ALDERBROOK_PACK } from './packs/alderbrook';
 import { REGION1_VAULT1_PACK } from './packs/region1Vault1';
+
+// Register shared core hero rig, weapon, and slash-smear PNG/JSON asset pack
+registerAssetPack('core', CORE_ASSET_MANIFESTS, 'core');
 
 /**
  * Registered scenario & expansion packs ("Personal DLCs").
