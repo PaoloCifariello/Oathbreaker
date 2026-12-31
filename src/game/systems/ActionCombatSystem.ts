@@ -256,6 +256,8 @@ export class ActionCombatSystem {
   private lungeActiveMs = 0;
 
   private runeCooldownMs = 0;
+  private runeCooldownMaxMs = 0;
+  private runeHudSyncAccumMs = 0;
   private rollCooldownMs = 0;
   private rollActiveMs = 0;
   private rollVx = 0;
@@ -840,13 +842,21 @@ export class ActionCombatSystem {
     }
   }
 
-  /** Direct Zelda-style Elemental Rune cast (`Q` / Right-Click) with Tier 1 / 2 / 3 VFX hooks! */
+  /** Direct Zelda-style Elemental Rune cast (`Q` / Right-Click) with real baseline cooldowns & RUNE scaling headroom */
   tryCastRune(aimWorldX?: number, aimWorldY?: number): boolean {
-    if (this.runeCooldownMs > 0 || this.recoveringFromDefeat) return false;
+    if (this.recoveringFromDefeat) return false;
     const st = useGameStore.getState();
     const element = st.activeRune;
     if (element === 'none') {
       st.pushToast('No elemental rune attuned yet', 'clue');
+      return false;
+    }
+    if (this.runeCooldownMs > 0) {
+      const runeName = translate(`hud.rune.${element}`, st.locale, st.bodyFrame, undefined, element);
+      st.pushToast(
+        translate('toast.runeCooldown', st.locale, st.bodyFrame, { name: runeName }),
+        'clue',
+      );
       return false;
     }
     if (st.isCrouching) {
@@ -854,12 +864,19 @@ export class ActionCombatSystem {
     }
 
     const tier = st.abilityVfxTier;
-    this.runeCooldownMs = element === 'shadow' ? 620 : 420;
+    const stats = st.getCombatStats();
+    // Real elemental Rune cooldowns (3.5s / 4.0s / 4.5s baseline) with room for future RUNE stat scaling
+    const baseCooldownMs = element === 'fire' ? 3500 : element === 'frost' ? 4000 : 4500;
+    const scaledCooldownMs = Math.max(2000, baseCooldownMs - stats.runePower * 120);
+    this.runeCooldownMs = scaledCooldownMs;
+    this.runeCooldownMaxMs = scaledCooldownMs;
+    this.runeHudSyncAccumMs = 0;
+    st.setRuneCooldown(scaledCooldownMs, scaledCooldownMs);
+
     const { dx, dy } = this.computeAimVector(aimWorldX, aimWorldY);
     const dir = vecToCardinalDir(dx, dy);
     this.setFacing?.(dir);
 
-    const stats = st.getCombatStats();
     this.callbacks.onAudioEvent?.('rune', { element });
 
     gameEvents.emit('action:runeCast', {
@@ -961,6 +978,9 @@ export class ActionCombatSystem {
   }
 
   clearTechniqueCooldowns(): void {
+    this.runeCooldownMs = 0;
+    this.runeCooldownMaxMs = 0;
+    useGameStore.getState().setRuneCooldown(0, 0);
     if (this.techniqueCooldownsMs.size === 0) return;
     this.techniqueCooldownsMs.clear();
     this.syncCooldownsToStore();
@@ -1449,6 +1469,7 @@ export class ActionCombatSystem {
             isHeavy: true,
             postureDamage: 4,
             unblockable: true,
+            fromRune: true,
           });
         }
       }
@@ -1495,86 +1516,93 @@ export class ActionCombatSystem {
             isHeavy: false,
             postureDamage: 2,
             unblockable: true,
+            fromRune: true,
           });
         }
       }
     }
   }
 
+  /**
+   * Shadow Rune (Mark / Blind + Puzzle Echo):
+   * - Always drops a weighted Shadow Echo at origin so Vault pressure plates work cleanly.
+   * - Emits a short-range Shadow Veil wave that Marks (next physical strike bypasses guard for +35%)
+   *   and briefly disorients / interrupts telegraphs — never steals Shinobi's BACKSTAB! or self-crits.
+   */
   private castShadowRune(dx: number, dy: number, tier: AbilityVfxTier, attack: number): void {
-    // Always leave a weighted Shadow Echo at origin so Vault I pressure plates ALWAYS work cleanly!
+    // 1. Always leave a weighted Shadow Echo at origin for Vault pressure plates
     this.spawnShadowEcho(this.player.x, this.player.y);
 
-    // Tactical Combat Synergy: quick shadow-step / disrupt opening guarded foes to backstab crits!
-    let target: ActiveEnemy | null = null;
-    let bestDist = 104;
+    // 2. Short-range directional Shadow Veil pulse (84px forward cone; no free i-frame teleport nuke)
+    const maxRange = tier >= 3 ? 96 : 84;
+    const maxTargets = tier >= 3 ? 2 : 1;
+    const pulseX = Math.round(this.player.x + dx * 22);
+    const pulseY = Math.round(this.player.y - 8 + dy * 18);
+    this.spawnPixelRingBurst(pulseX, pulseY, tier >= 2 ? 32 : 24, 0x8e5ce6, 0xe3c2ff, tier >= 2 ? 10 : 8);
+
+    const candidates: Array<{ enemy: ActiveEnemy; score: number }> = [];
     for (const e of this.enemies) {
       if (e.dead) continue;
-      const d = Phaser.Math.Distance.Between(this.player.x, this.player.y, e.sprite.x, e.sprite.y);
-      if (d < bestDist) {
-        bestDist = d;
-        target = e;
-      }
+      const rx = e.sprite.x - this.player.x;
+      const ry = e.sprite.y - this.player.y;
+      const dist = Math.hypot(rx, ry);
+      if (dist > maxRange) continue;
+      const dot = dist > 1 ? (rx * dx + ry * dy) / dist : 1;
+      // Favor enemies in front of the cast direction (or right next to the caster)
+      if (dist > 34 && dot < 0.1) continue;
+      candidates.push({ enemy: e, score: dist - dot * 24 });
     }
+    candidates.sort((a, b) => a.score - b.score);
 
-    if (!target) {
-      // Quick dark step forward even outside combat
-      if (!this.isSafeZone) {
-        this.spawnAfterimage(this.player.x, this.player.y, 0x9b5de5);
-      }
-      return;
-    }
+    const picked = candidates.slice(0, maxTargets);
+    for (const { enemy } of picked) {
+      const rx = enemy.sprite.x - this.player.x;
+      const ry = enemy.sprite.y - this.player.y;
+      const len = Math.hypot(rx, ry) || 1;
+      const nx = rx / len;
+      const ny = ry / len;
 
-    // Leave 1–2 dark stepped pixel afterimages and expose/disrupt enemy guard!
-    this.spawnAfterimage(this.player.x, this.player.y, 0x9b5de5);
-    const toTargetX = target.sprite.x - this.player.x;
-    const toTargetY = target.sprite.y - this.player.y;
-    const len = Math.hypot(toTargetX, toTargetY) || 1;
-    const nx = toTargetX / len;
-    const ny = toTargetY / len;
-
-    // Brief i-frames + snappy shadow-step dash toward flank
-    this.playerInvulnMs = Math.max(this.playerInvulnMs, 240);
-    this.lungeVx = nx * (tier >= 2 ? 210 : 165);
-    this.lungeVy = ny * (tier >= 2 ? 210 : 165);
-    this.lungeActiveMs = 110;
-
-    if (tier >= 2) {
-      this.spawnAfterimage(
-        Math.round(this.player.x + nx * 12),
-        Math.round(this.player.y + ny * 12),
-        0xc78cff,
-      );
-    }
-
-    target.exposedTimer = 2600 + tier * 500;
-    this.damageEnemy(target, Math.round(attack * (0.65 + tier * 0.2)), 'shadow', nx, ny, {
-      isHeavy: tier >= 2,
-      postureDamage: tier >= 2 ? 3 : 2,
-      unblockable: true,
-    });
-
-    if (tier === 3) {
-      // Signature Tier 3 Shadow Cross-Blade Blink Phantom!
-      const crossTex = ensureSmearArcTexture(
-        this.scene,
-        'daggers_dual',
-        0,
-        'shadow',
-        3,
-        vecToCardinalDir(dx, dy),
-        false,
-      );
-      const cross = this.scene.add
-        .image(Math.round(target.sprite.x), Math.round(target.sprite.y - 10), crossTex)
-        .setDepth(1610);
-      this.scene.tweens.add({
-        targets: cross,
-        alpha: 0,
-        duration: 240,
-        onComplete: () => cross.destroy(),
+      // Light non-crit chip damage FIRST (strictly before applying exposedTimer so it never self-crits!)
+      const chipDmg = Math.max(3, Math.round(attack * (0.28 + tier * 0.06)));
+      this.damageEnemy(enemy, chipDmg, 'shadow', nx, ny, {
+        isHeavy: false,
+        postureDamage: 1,
+        unblockable: false,
+        fromRune: true,
       });
-      this.spawnPixelRingBurst(target.sprite.x, target.sprite.y - 8, 34, 0xa864f5, 0xf2dbff, 12);
+
+      if (enemy.dead) continue;
+
+      // Apply Shadow Mark (next physical weapon strike bypasses frontal guard & deals +35% follow-up dmg)
+      enemy.exposedTimer = 3200 + tier * 450;
+
+      // Brief tactical blind/disorient: interrupts active windup/telegraph or briefly stalls next swing
+      // (deliberately separate from smokeBlindedMs so Shadow Rune never grants free frontal BACKSTAB!)
+      if (enemy.state === 'telegraph') {
+        enemy.state = 'staggered';
+        enemy.stateTimer = 1100 + tier * 200;
+        enemy.telegraphIcon.setVisible(false);
+        enemy.telegraphZone.setVisible(false);
+      } else if (enemy.state !== 'staggered') {
+        enemy.state = 'recover';
+        enemy.stateTimer = Math.max(enemy.stateTimer, 850 + tier * 150);
+      }
+
+      enemy.sprite.setTint(0xc799ff);
+      this.scene.time.delayedCall(260, () => {
+        if (!enemy.dead && enemy.sprite.active) {
+          if (enemy.chillTimer > 0) enemy.sprite.setTint(0x9ee8ff);
+          else enemy.sprite.clearTint();
+        }
+      });
+
+      this.spawnPixelRingBurst(enemy.sprite.x, enemy.sprite.y - 10, 22, 0xa864f5, 0xf2dbff, 8);
+      this.spawnFloatingText(
+        enemy.sprite.x,
+        enemy.sprite.y - 40,
+        this.callout('combat.marked', 'MARKED!'),
+        '#dfb8ff',
+      );
     }
   }
 
@@ -1685,12 +1713,14 @@ export class ActionCombatSystem {
       isRiposte?: boolean;
       postureDamage?: number;
       unblockable?: boolean;
+      fromRune?: boolean;
       animStyle?: WeaponAnimStyle;
     } = {},
   ): { killed: boolean; backstabKill: boolean } {
     const st = useGameStore.getState();
     const isHeavy = Boolean(opts.isHeavy);
     const isRiposte = Boolean(opts.isRiposte);
+    const isFromRune = Boolean(opts.fromRune);
     const postureDmg = opts.postureDamage ?? 1;
 
     // 0. Shadow Crouch & Backstab Crit Check!
@@ -1715,6 +1745,7 @@ export class ActionCombatSystem {
         ? enemy.stealthState !== 'alert'
         : enemy.state === 'patrol');
     const isStealthBackstab =
+      !isFromRune &&
       st.unlockedTechniques.includes('tech_shadow_crouch') &&
       targetVulnerableToBackstab &&
       (enemy.smokeBlindedMs > 0 || fromRear);
@@ -1787,23 +1818,23 @@ export class ActionCombatSystem {
       );
     }
 
-    // 3. Backstab / Shadow-Exposed / Smoke-Blinded Ambush / Staggered / Elemental Weakness multipliers
+    // 3. Backstab / Shadow-Marked Follow-Up / Smoke-Blinded Ambush / Staggered / Elemental Weakness multipliers
     const combatStats = st.getCombatStats();
-    const backstab = enemy.exposedTimer > 0 || fromRear;
+    const consumeMark = !isFromRune && enemy.exposedTimer > 0;
     const staggerMult = enemy.state === 'staggered' ? 1.55 : 1.0;
     const crouchTier = isStealthBackstab ? st.getEffectiveTechniqueTier('tech_shadow_crouch') : 1;
     const daggerBackstabSynergy = opts.animStyle === 'daggers_dual' ? 1.15 : 1.0;
-    const ambushWindow = isStealthBackstab || enemy.smokeBlindedMs > 0 || enemy.exposedTimer > 0;
+    const ambushWindow = !isFromRune && (isStealthBackstab || enemy.smokeBlindedMs > 0 || consumeMark);
     const gearAmbushMult = ambushWindow ? 1 + combatStats.ambushBonus : 1.0;
     const backstabMult = isStealthBackstab
       ? (crouchTier >= 3 ? 2.7 : 2.4) * daggerBackstabSynergy
-      : backstab && enemy.exposedTimer > 0
-        ? 1.4
+      : consumeMark
+        ? 1.35
         : 1.0;
     const shatterMult = shatterTriggered ? 1.55 : 1.0;
     const weakBonus = element !== 'none' && enemy.def.weakElement === element ? 1.5 : 1.0;
 
-    if (enemy.exposedTimer > 0 && backstabMult > 1) {
+    if (consumeMark) {
       enemy.exposedTimer = 0;
     }
 
@@ -1913,7 +1944,7 @@ export class ActionCombatSystem {
       enemy.chillTimer = 3400 + tier * 900;
       enemy.sprite.setTint(0x9ee8ff);
       this.spawnDustBurst(enemy.sprite.x, enemy.sprite.y - 12, 0x7ae2ff, 6);
-    } else if (element === 'shadow') {
+    } else if (element === 'shadow' && !isFromRune) {
       const heal = Math.max(2, Math.round(finalDmg * 0.25));
       useGameStore.getState().healPlayer(heal);
       this.spawnFloatingText(this.player.x, this.player.y - 26, `+${heal}`, '#c799ff');
@@ -1933,14 +1964,18 @@ export class ActionCombatSystem {
       }
     });
 
-    const isCritLike = isRiposte || shatterTriggered || weakBonus > 1 || backstabMult > 1;
+    const isShadowMarkChip = isFromRune && element === 'shadow';
+    const isCritLike =
+      !isShadowMarkChip && (isRiposte || shatterTriggered || weakBonus > 1 || backstabMult > 1);
     const color = isCritLike
       ? '#ffe875'
       : element === 'fire'
         ? '#ff9848'
         : element === 'frost'
           ? '#8ce6ff'
-          : '#fff5e0';
+          : isShadowMarkChip
+            ? '#d7b0ff'
+            : '#fff5e0';
 
     this.spawnFloatingText(
       enemy.sprite.x,
@@ -2118,7 +2153,14 @@ export class ActionCombatSystem {
       if (this.comboResetMs === 0) this.comboStep = 0;
     }
     if (this.lungeActiveMs > 0) this.lungeActiveMs = Math.max(0, this.lungeActiveMs - delta);
-    if (this.runeCooldownMs > 0) this.runeCooldownMs = Math.max(0, this.runeCooldownMs - delta);
+    if (this.runeCooldownMs > 0) {
+      this.runeCooldownMs = Math.max(0, this.runeCooldownMs - delta);
+      this.runeHudSyncAccumMs += delta;
+      if (this.runeCooldownMs === 0 || this.runeHudSyncAccumMs >= 120) {
+        this.runeHudSyncAccumMs = 0;
+        st.setRuneCooldown(Math.ceil(this.runeCooldownMs), this.runeCooldownMaxMs);
+      }
+    }
     if (this.rollCooldownMs > 0) this.rollCooldownMs = Math.max(0, this.rollCooldownMs - delta);
     if (this.riposteReadyMs > 0) {
       this.riposteReadyMs = Math.max(0, this.riposteReadyMs - delta);
@@ -2207,16 +2249,11 @@ export class ActionCombatSystem {
       this.shadowEcho.sprite.setAlpha(pulseAlpha);
 
       if (this.shadowEcho.pulseTimer <= 0 && !locked) {
-        this.shadowEcho.pulseTimer = 1400;
+        this.shadowEcho.pulseTimer = 1500;
         const ex = this.shadowEcho.x;
         const ey = this.shadowEcho.y;
-        this.spawnDustBurst(ex, ey - 8, 0xb875ff, 5);
-        for (const enemy of this.enemies) {
-          if (enemy.dead) continue;
-          if (Phaser.Math.Distance.Between(ex, ey, enemy.sprite.x, enemy.sprite.y) <= 46) {
-            this.damageEnemy(enemy, 7, 'shadow', 0, 0, { unblockable: true });
-          }
-        }
+        // Pure visual pulse indicating weighted puzzle Echo (no free passive turret DPS)
+        this.spawnDustBurst(ex, ey - 8, 0xb875ff, 4);
       }
 
       if (this.shadowEcho.remainingMs <= 0) {
@@ -2797,6 +2834,7 @@ export class ActionCombatSystem {
             this.damageEnemy(enemy, p.damage, p.element, p.vx / len, p.vy / len, {
               postureDamage: p.postureDamage,
               unblockable: p.fromRune && p.element === 'fire',
+              fromRune: p.fromRune,
             });
             if (!p.piercing) {
               destroy = true;

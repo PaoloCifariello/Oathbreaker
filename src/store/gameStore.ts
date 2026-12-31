@@ -142,6 +142,8 @@ export interface GameState {
   isCrouching: boolean;
   stealthVisibility: StealthVisibilityState;
   techniqueCooldowns: Record<string, number>;
+  runeCooldownMs: number;
+  runeCooldownMaxMs: number;
 
   /** Persisted Scoped Fact Blackboard (seen.*, flag.*, npc.*, pack namespaces) */
   facts: FactBlackboard;
@@ -222,6 +224,7 @@ export interface GameState {
   setCrouching: (crouching: boolean) => void;
   setStealthVisibility: (vis: StealthVisibilityState) => void;
   setTechniqueCooldowns: (cooldowns: Record<string, number>) => void;
+  setRuneCooldown: (remainingMs: number, maxMs: number) => void;
   clearAllTechniqueCooldowns: () => void;
 
   // Direct Rune Casting, Ability VFX Tier & Gear Actions
@@ -475,6 +478,8 @@ export const useGameStore = create<GameState>((set, get) => {
     isCrouching: false,
     stealthVisibility: 'standing',
     techniqueCooldowns: {},
+    runeCooldownMs: 0,
+    runeCooldownMaxMs: 0,
 
     facts: {},
     dialogueTurn: 0,
@@ -1311,8 +1316,15 @@ export const useGameStore = create<GameState>((set, get) => {
 
     setTechniqueCooldowns: (techniqueCooldowns) => set({ techniqueCooldowns }),
 
+    setRuneCooldown: (runeCooldownMs, runeCooldownMaxMs) => {
+      const s = get();
+      if (s.runeCooldownMs !== runeCooldownMs || s.runeCooldownMaxMs !== runeCooldownMaxMs) {
+        set({ runeCooldownMs, runeCooldownMaxMs });
+      }
+    },
+
     clearAllTechniqueCooldowns: () => {
-      set({ techniqueCooldowns: {} });
+      set({ techniqueCooldowns: {}, runeCooldownMs: 0, runeCooldownMaxMs: 0 });
       gameEvents.emit('ability:cooldownsCleared', {});
     },
 

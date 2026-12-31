@@ -354,6 +354,7 @@ export const CORE_IT: LocaleDictionary = {
   'combat.guard': 'PARATA',
   'combat.riposte': 'CONTRATTACCO!',
   'combat.backstab': 'ALLE SPALLE!',
+  'combat.marked': 'MARCHIATO!',
   'combat.vfxTier': 'VFX Abilità',
 
   // Minimal Ability Spine & Techniques UI
@@ -380,6 +381,7 @@ export const CORE_IT: LocaleDictionary = {
   'tech.stealth.spotted': 'Visto!',
   'toast.techniqueUnlocked': 'Tecnica appresa: {name}',
   'toast.techniqueCooldown': '{name} in ricarica',
+  'toast.runeCooldown': 'Runa {name} in ricarica',
 
   // Core 4-Stat Model & Weapon-Native Burst Labels
   'stat.stealth': 'FURTIVITA',
