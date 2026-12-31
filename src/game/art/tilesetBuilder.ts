@@ -238,34 +238,38 @@ export function bakeAutotiledGround(scene: Phaser.Scene, map: MapDefinition): st
         const eGrass = isGrassFamily(tileAt(x + 1, y));
         const seed = hash2D(x, y, 911);
 
-        // Soft scalloped grass blades creeping gently onto path edges
+        // Organic worn grass tufts & stray edge stones breaking up straight path lines
         if (nGrass) {
           p.hline(px, py, 16, W.grassDark);
           for (let i = 0; i < 16; i += 2) {
-            const reach = (i + Math.floor(seed * 7)) % 3 === 0 ? 3 : 2;
+            const reach = ((i * 3 + Math.floor(seed * 13)) % 4) === 0 ? 4 : 2;
             p.vline(px + i, py, reach, i % 4 === 0 ? W.grassMid : W.grassLight);
           }
+          if (seed > 0.62) p.rect(px + 5, py - 2, 3, 2, W.cobbleMid);
         }
         if (sGrass) {
           p.hline(px, py + 15, 16, W.grassDark);
           for (let i = 1; i < 16; i += 2) {
-            const reach = (i + Math.floor(seed * 5)) % 3 === 0 ? 3 : 2;
+            const reach = ((i * 5 + Math.floor(seed * 11)) % 4) === 0 ? 4 : 2;
             p.vline(px + i, py + 16 - reach, reach, W.grassMid);
           }
+          if (seed < 0.38) p.rect(px + 8, py + 16, 3, 2, W.cobbleDark);
         }
         if (wGrass) {
           p.vline(px, py, 16, W.grassDark);
           for (let i = 0; i < 16; i += 2) {
-            const reach = (i + Math.floor(seed * 9)) % 3 === 0 ? 3 : 2;
+            const reach = ((i * 3 + Math.floor(seed * 17)) % 4) === 0 ? 4 : 2;
             p.hline(px, py + i, reach, i % 4 === 0 ? W.grassLight : W.grassMid);
           }
+          if (seed > 0.58) p.rect(px - 2, py + 6, 2, 3, W.cobbleMid);
         }
         if (eGrass) {
           p.vline(px + 15, py, 16, W.grassDark);
           for (let i = 1; i < 16; i += 2) {
-            const reach = (i + Math.floor(seed * 11)) % 3 === 0 ? 3 : 2;
+            const reach = ((i * 5 + Math.floor(seed * 19)) % 4) === 0 ? 4 : 2;
             p.hline(px + 16 - reach, py + i, reach, W.grassMid);
           }
+          if (seed < 0.42) p.rect(px + 16, py + 9, 2, 3, W.cobbleDark);
         }
 
         // Rounded outer corners (kills boxy 90° brick corners!)
@@ -309,16 +313,26 @@ export function bakeAutotiledGround(scene: Phaser.Scene, map: MapDefinition): st
           p.rect(px + 11, py + 11, 3, 5, W.woodMid);
           p.vline(px + 11, py + 11, 5, W.woodTrim);
         }
-        // Stone/timber abutments anchoring bridge ends onto the road
+        // Extended wooden bridge end-caps & stone/timber abutments anchoring onto both banks!
         if (wLand) {
-          p.rect(px, py, 3, 16, W.stoneWallMid);
-          p.vline(px, py, 16, W.stoneWallLight);
+          p.rect(px - 5, py + 1, 5, 14, W.woodMid);
+          p.vline(px - 5, py + 1, 14, W.woodDark);
+          p.vline(px - 4, py + 1, 14, W.woodTrim);
+          p.rect(px - 2, py, 5, 16, W.stoneWallMid);
+          p.vline(px - 2, py, 16, W.stoneWallLight);
           p.vline(px + 3, py, 16, W.woodDark);
+          if (nWater) p.rect(px - 5, py - 1, 5, 4, W.stoneWallDark);
+          if (sWater) p.rect(px - 5, py + 12, 5, 4, W.stoneWallDark);
         }
         if (eLand) {
-          p.rect(px + 13, py, 3, 16, W.stoneWallMid);
-          p.vline(px + 15, py, 16, W.stoneWallDark);
+          p.rect(px + 16, py + 1, 5, 14, W.woodMid);
+          p.vline(px + 20, py + 1, 14, W.woodDark);
+          p.vline(px + 19, py + 1, 14, W.woodTrim);
+          p.rect(px + 13, py, 5, 16, W.stoneWallMid);
+          p.vline(px + 17, py, 16, W.stoneWallDark);
           p.vline(px + 12, py, 16, W.woodDark);
+          if (nWater) p.rect(px + 16, py - 1, 5, 4, W.stoneWallDark);
+          if (sWater) p.rect(px + 16, py + 12, 5, 4, W.stoneWallDark);
         }
       }
     }
@@ -376,11 +390,13 @@ export function bakeAutotiledGround(scene: Phaser.Scene, map: MapDefinition): st
         }
       }
 
-      // Rounded bank bevels where the winding river curves
+      // Smooth rounded beveled riverbanks for both outer & inner curve bends
       const bevelBank = (cx: number, cy: number, dx: number, dy: number) => {
-        for (let r = 0; r < 5; r++) {
-          for (let c = 0; c < 5 - r; c++) {
-            p.px(cx + dx * c, cy + dy * r, r + c >= 3 ? W.bankMud : W.grassDark);
+        for (let r = 0; r < 7; r++) {
+          for (let c = 0; c < 7 - r; c++) {
+            const dist = r + c;
+            const tone = dist >= 5 ? W.bankStone : dist >= 3 ? W.bankMud : W.grassDark;
+            p.px(cx + dx * c, cy + dy * r, tone);
           }
         }
       };
@@ -388,6 +404,24 @@ export function bakeAutotiledGround(scene: Phaser.Scene, map: MapDefinition): st
       if (nLand && eLand) bevelBank(px + 15, py, -1, 1);
       if (sLand && wLand) bevelBank(px, py + 15, 1, -1);
       if (sLand && eLand) bevelBank(px + 15, py + 15, -1, -1);
+
+      // Soften inner diagonal river steps (where an adjacent diagonal tile is land)
+      const nwLand = tileAt(x - 1, y - 1) !== 'water' && tileAt(x - 1, y - 1) !== 'bridge';
+      const neLand = tileAt(x + 1, y - 1) !== 'water' && tileAt(x + 1, y - 1) !== 'bridge';
+      const swLand = tileAt(x - 1, y + 1) !== 'water' && tileAt(x - 1, y + 1) !== 'bridge';
+      const seLand = tileAt(x + 1, y + 1) !== 'water' && tileAt(x + 1, y + 1) !== 'bridge';
+      const innerBevel = (cx: number, cy: number, dx: number, dy: number) => {
+        for (let r = 0; r < 5; r++) {
+          for (let c = 0; c < 5 - r; c++) {
+            const tone = r + c >= 3 ? W.bankMud : W.grassDark;
+            p.px(cx + dx * c, cy + dy * r, tone);
+          }
+        }
+      };
+      if (!nLand && !wLand && nwLand) innerBevel(px, py, 1, 1);
+      if (!nLand && !eLand && neLand) innerBevel(px + 15, py, -1, 1);
+      if (!sLand && !wLand && swLand) innerBevel(px, py + 15, 1, -1);
+      if (!sLand && !eLand && seLand) innerBevel(px + 15, py + 15, -1, -1);
     }
   }
 

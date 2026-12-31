@@ -153,7 +153,7 @@ export function buildPropTextures(scene: Phaser.Scene): void {
     p.rect(13, 11, 1, 2, '#fff9d1');
   });
 
-  // 6. Larger Crafted Village Stone Fountain (56x46 — 2 water frames + SE shadow)
+  // 6. Larger Crafted Village Stone Fountain (56x46 — calmer steel-blue river water so hero pops!)
   for (let frame = 0; frame < 2; frame++) {
     register(`prop_fountain_${frame}`, 56, 46, (p, sh) => {
       sh?.ellipse(31, 31, 23, 12, W.shadowCast);
@@ -161,28 +161,28 @@ export function buildPropTextures(scene: Phaser.Scene): void {
       p.ellipse(27, 29, 23, 12, W.stoneWallShadow);
       p.ellipse(27, 26, 23, 11, W.stoneWallMid);
       p.ellipse(27, 25, 22, 10, W.stoneWallLight);
-      // Basin water with golden-hour shimmer
+      // Calmer steel-blue river palette basin water
       p.ellipse(27, 25, 18, 8, W.waterDeep);
-      p.ellipse(27, 25, 16, 6, W.waterMid);
-      p.ellipse(26, 24, 12, 4, W.waterLight);
+      p.ellipse(27, 25, 15, 6, W.waterMid);
+      p.ellipse(26, 24, 10, 3, '#4c8fa1');
       // Sculpted center pedestal & double tier bowl
       p.rect(23, 11, 8, 15, W.stoneWallMid);
       p.vline(24, 11, 14, W.stoneWallLight);
       p.vline(30, 12, 13, W.stoneWallShadow);
       p.ellipse(27, 13, 9, 3, W.stoneWallLight);
-      p.ellipse(27, 12, 7, 2, W.waterLight);
+      p.ellipse(27, 12, 7, 2, W.waterMid);
       p.rect(25, 7, 4, 5, W.stoneWallLight);
-      // Animated sparkling water arcs & splash rings
+      // Subtle steel-blue & soft foam water arcs (never blinding white!)
       const dy = frame === 0 ? 0 : 1;
-      p.px(26, 4 + dy, W.waterFoam);
-      p.px(27, 3 + dy, '#ffffff');
-      p.px(28, 4 + dy, W.waterFoam);
-      p.vline(20, 14 + dy, 8, W.waterFoam);
-      p.vline(33, 14 + dy, 8, W.waterFoam);
-      p.hline(17, 24 + dy, 5, W.waterFoam);
-      p.hline(32, 25 - dy, 5, W.waterFoam);
-      p.px(24, 27 - dy, W.waterSun);
-      p.px(30, 23 + dy, W.waterSun);
+      p.px(26, 4 + dy, '#9ec9d1');
+      p.px(27, 3 + dy, '#c7e3e8');
+      p.px(28, 4 + dy, '#9ec9d1');
+      p.vline(20, 14 + dy, 8, '#9ec9d1');
+      p.vline(33, 14 + dy, 8, '#9ec9d1');
+      p.hline(17, 24 + dy, 4, '#9ec9d1');
+      p.hline(32, 25 - dy, 4, '#9ec9d1');
+      p.px(24, 27 - dy, W.waterLight);
+      p.px(30, 23 + dy, W.waterLight);
     });
   }
 
@@ -259,38 +259,47 @@ export function buildPropTextures(scene: Phaser.Scene): void {
     }
   });
 
-  // 10. Upgraded Blacksmith Forge Brazier & Anvil on Thick Oak Stump (40x32)
+  // 10. Upgraded Blacksmith Forge Brazier & Unmistakable Horned Anvil on Thick Oak Stump (42x32)
   for (let frame = 0; frame < 2; frame++) {
-    register(`prop_anvil_forge_${frame}`, 40, 32, (p, sh) => {
-      sh?.ellipse(22, 26, 16, 5, W.shadowCast);
-      // Stone coal brazier hearth
-      p.rect(2, 7, 19, 18, W.stoneWallMid);
-      p.rect(3, 8, 17, 4, W.stoneWallLight);
-      p.rect(16, 8, 4, 16, W.stoneWallShadow);
-      p.rect(5, 12, 13, 8, '#281c1f');
+    register(`prop_anvil_forge_${frame}`, 42, 32, (p, sh) => {
+      sh?.ellipse(22, 27, 17, 5, W.shadowCast);
+      // Stone coal brazier hearth on left
+      p.rect(2, 8, 17, 17, W.stoneWallMid);
+      p.rect(3, 9, 15, 4, W.stoneWallLight);
+      p.rect(15, 9, 4, 15, W.stoneWallShadow);
+      p.rect(5, 13, 11, 7, '#261a1d');
       // Glowing coals & live flame tongue
-      p.rect(6, 15, 11, 5, '#d94824');
-      p.rect(7, 14 - frame, 9, 4, '#ff9833');
-      p.rect(9, 14 - frame, 5, 2, '#fff099');
-      // Heavy iron horn anvil mounted on thick oak stump
-      p.rect(25, 18, 9, 8, W.woodMid);
-      p.rect(26, 18, 3, 7, W.woodLight);
-      p.vline(33, 18, 8, W.woodDark);
-      p.rect(23, 13, 12, 4, '#4c5569');
-      p.hline(21, 13, 14, '#929eb8'); // gleaming anvil face & horn
-      p.rect(27, 16, 5, 3, '#343b4a');
+      p.rect(6, 16, 9, 4, '#d94824');
+      p.rect(7, 15 - frame, 7, 3, '#ff9833');
+      p.rect(9, 15 - frame, 3, 2, '#fff099');
+
+      // Thick flared oak stump on right (unmistakable wood grain & roots)
+      p.rect(25, 18, 10, 9, W.woodDark);
+      p.rect(26, 18, 7, 8, W.woodMid);
+      p.vline(27, 18, 7, W.woodLight);
+      p.rect(24, 25, 3, 2, W.woodDark);
+      p.rect(33, 25, 3, 2, W.woodDark);
+      p.hline(26, 17, 8, '#c9a679'); // pale cut stump top
+
+      // Classic horned blacksmith anvil seated squarely on the stump!
+      p.rect(26, 15, 8, 3, '#343b4a'); // anvil waist/base
+      p.rect(23, 11, 14, 4, '#4e586e'); // heavy anvil body
+      p.hline(21, 11, 16, '#9eabbf'); // gleaming top striking face + pointed horn left
+      p.hline(22, 12, 3, '#6d7a94'); // tapered horn underside
+      p.rect(35, 12, 3, 2, '#3c4457'); // anvil heel
     });
   }
 
-  // 10b. Blacksmith Water Quench Bucket (18x20)
+  // 10b. Dark Staved Water Quench Bucket (18x20)
   register('prop_quench_bucket', 18, 20, (p, sh) => {
     sh?.ellipse(10, 16, 6, 3, W.shadowCast);
-    p.rect(4, 6, 10, 10, W.woodMid);
-    p.vline(5, 6, 9, W.woodLight);
-    p.hline(4, 8, 10, '#3e4554');
-    p.hline(4, 13, 10, '#3e4554');
-    p.ellipse(9, 6, 4.5, 2, W.waterMid);
-    p.hline(7, 6, 4, W.waterFoam);
+    p.rect(4, 6, 10, 10, '#3d281f');
+    p.vline(5, 6, 9, W.woodMid);
+    p.vline(12, 6, 9, '#2b1b16');
+    p.hline(4, 8, 10, '#2c3240');
+    p.hline(4, 13, 10, '#2c3240');
+    p.ellipse(9, 6, 4.5, 2, W.waterDeep);
+    p.hline(7, 6, 4, W.waterLight);
   });
 
   // 10c. Stacked Firewood Pile (24x18)
@@ -342,15 +351,18 @@ export function buildPropTextures(scene: Phaser.Scene): void {
     p.px(20, 5, '#b8d4f2');
   });
 
-  // 10f. Riverbank Reeds & Cattails (16x22)
-  register('prop_reeds', 16, 22, (p) => {
-    p.vline(4, 7, 13, W.grassDark);
-    p.vline(5, 8, 12, W.grassLight);
-    p.rect(4, 5, 2, 4, '#6b422b'); // cattail head
-    p.vline(9, 9, 11, W.grassMid);
-    p.vline(11, 6, 14, W.grassDark);
-    p.rect(11, 4, 2, 4, '#6b422b');
-    p.px(7, 12, W.grassSun);
+  // 10f. Riverbank Reeds & Cattails (seated into dark shoreline mud/water shadow!)
+  register('prop_reeds', 18, 24, (p, sh) => {
+    sh?.ellipse(9, 20, 7, 3, W.shadowContact);
+    sh?.hline(4, 21, 10, W.waterDeep);
+    p.vline(5, 8, 13, W.grassDark);
+    p.vline(6, 9, 12, W.grassLight);
+    p.rect(5, 5, 2, 4, '#6b422b'); // cattail head
+    p.vline(10, 10, 11, W.grassMid);
+    p.vline(12, 7, 14, W.grassDark);
+    p.rect(12, 4, 2, 4, '#6b422b');
+    p.px(8, 13, W.grassSun);
+    p.hline(5, 20, 8, W.bankMud); // wet mud root base
   });
 
   // 10g. Floating Lilypad with Blossom (16x14)
@@ -540,29 +552,22 @@ export function buildPropTextures(scene: Phaser.Scene): void {
     p.rect(2, 5, 3, 3, '#ffd059');
   });
 
-  // 18. STRICT PIXEL-ALIGNED STEPPED LIGHT HALOS (Zero blurred vector gradients!)
-  // 3 concentric flat amber rings with subtle 1px pixel checkerboard dithering on outer edge
+  // 18. STRICT CRISP 2-RING STEPPED PIXEL LIGHT HALOS (Zero blurred fades or mixels!)
   const buildPixelHalo = (key: string, size: number) => {
     if (scene.textures.exists(key)) return;
     const p = new PixelCanvas(size, size);
     const cx = Math.floor(size / 2);
     const cy = Math.floor(size / 2);
-    const rOuter = Math.floor(size * 0.46);
-    const rMid = Math.floor(size * 0.30);
-    const rCore = Math.floor(size * 0.16);
+    const rOuter = Math.floor(size * 0.44);
+    const rInner = Math.floor(size * 0.24);
 
     for (let y = 0; y < size; y++) {
       for (let x = 0; x < size; x++) {
         const d = Math.hypot(x - cx, y - cy);
-        if (d <= rCore) {
-          p.px(x, y, 'rgba(255, 224, 138, 0.34)');
-        } else if (d <= rMid) {
-          p.px(x, y, 'rgba(255, 186, 84, 0.20)');
+        if (d <= rInner) {
+          p.px(x, y, 'rgba(255, 220, 128, 0.28)');
         } else if (d <= rOuter) {
-          // Crisp 1px checkerboard dither on the outermost pixel ring for warm retro falloff
-          if (d <= rOuter - 2 || (x + y) % 2 === 0) {
-            p.px(x, y, 'rgba(255, 154, 58, 0.11)');
-          }
+          p.px(x, y, 'rgba(255, 178, 74, 0.14)');
         }
       }
     }
@@ -570,7 +575,7 @@ export function buildPropTextures(scene: Phaser.Scene): void {
     tex?.setFilter(Phaser.Textures.FilterMode.NEAREST);
   };
 
-  buildPixelHalo('fx_halo_sm', 44);
-  buildPixelHalo('fx_halo_md', 68);
-  buildPixelHalo('fx_halo_lg', 92);
+  buildPixelHalo('fx_halo_sm', 40);
+  buildPixelHalo('fx_halo_md', 62);
+  buildPixelHalo('fx_halo_lg', 82);
 }

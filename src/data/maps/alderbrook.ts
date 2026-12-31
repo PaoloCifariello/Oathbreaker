@@ -165,22 +165,22 @@ export const ALDERBROOK_MAP: MapDefinition = {
         'BOUNTY: Hill road prowlers • DECREE: Haldor’s Tower sealed • FOR SALE: Maple Lane Cottage (ask Mirella).',
     },
 
-    // Unmistakable Blacksmith Exterior Yard (forge, anvil, quench bucket, firewood & weapon rack!)
+    // Unmistakable Blacksmith Exterior Yard (tightly grouped beside/under Bram's lean-to!)
     {
       id: 'bram_forge',
       kind: 'anvil_forge',
       tileX: 11,
-      tileY: 17,
+      tileY: 16,
       solid: true,
-      lightRadius: 64,
+      lightRadius: 44,
       examineTitle: 'Bram’s Forge & Rune Anvil',
       openModal: 'forge',
     },
     {
       id: 'smith_quench',
       kind: 'quench_bucket',
-      tileX: 12,
-      tileY: 19,
+      tileX: 11,
+      tileY: 18,
       solid: true,
       examineTitle: 'Quench Bucket',
       examineText: 'Cool water slick with forge scale—tongs rest across the iron-banded rim.',
@@ -188,20 +188,20 @@ export const ALDERBROOK_MAP: MapDefinition = {
     {
       id: 'smith_woodpile',
       kind: 'woodpile',
-      tileX: 5,
-      tileY: 19,
+      tileX: 10,
+      tileY: 18,
       solid: true,
       examineTitle: 'Split Oak Firewood',
-      examineText: 'Dry seasoned oak stacked neatly to feed Bram’s hearth through the evening.',
+      examineText: 'Dry seasoned oak stacked neatly under the eaves to feed Bram’s hearth.',
     },
     {
       id: 'smith_rack',
       kind: 'weapon_rack',
-      tileX: 7,
-      tileY: 19,
+      tileX: 5,
+      tileY: 18,
       solid: true,
       examineTitle: 'Forged Blade Rack',
-      examineText: 'Freshly quenched longswords gleam in the golden light, awaiting final balance.',
+      examineText: 'Freshly quenched longswords rest snugly against the smithy timber wall.',
     },
 
     // Modest Fable-style For Sale Sign outside Maple Lane Cottage
@@ -292,7 +292,7 @@ export const ALDERBROOK_MAP: MapDefinition = {
     // Clustered Flowering Shrubs tucked near walls & trees
     { id: 'shrub_1', kind: 'shrub', tileX: 5, tileY: 10, solid: false },
     { id: 'shrub_2', kind: 'shrub', tileX: 23, tileY: 9, solid: false },
-    { id: 'shrub_3', kind: 'shrub', tileX: 31, tileY: 16, solid: false },
+    { id: 'shrub_3', kind: 'shrub', tileX: 33, tileY: 17, solid: false },
     { id: 'shrub_4', kind: 'shrub', tileX: 12, tileY: 23, solid: false },
     { id: 'shrub_5', kind: 'shrub', tileX: 4, tileY: 21, solid: false },
     { id: 'shrub_6', kind: 'shrub', tileX: 30, tileY: 19, solid: false },
@@ -301,7 +301,7 @@ export const ALDERBROOK_MAP: MapDefinition = {
     { npcId: 'npc_sera', tileX: 14, tileY: 15, facing: 'right' },
     { npcId: 'npc_rowan', tileX: 21, tileY: 10, facing: 'down' },
     { npcId: 'npc_maren', tileX: 30, tileY: 16, facing: 'left' },
-    { npcId: 'npc_bram', tileX: 10, tileY: 19, facing: 'up' },
+    { npcId: 'npc_bram', tileX: 8, tileY: 19, facing: 'right' },
     { npcId: 'npc_mirella', tileX: 8, tileY: 10, facing: 'down' },
     { npcId: 'npc_pip', tileX: 10, tileY: 10, facing: 'right' },
     { npcId: 'npc_corin', tileX: 20, tileY: 16, facing: 'left' },

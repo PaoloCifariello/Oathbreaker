@@ -43,7 +43,7 @@ export class AmbianceSystem {
   private birds: BirdEntity[] = [];
   private butterflies: ButterflyEntity[] = [];
   readonly cats: CatEntity[] = [];
-  private chimneyCoords: Array<{ x: number; y: number }> = [];
+  private chimneyCoords: Array<{ x: number; y: number; hasEmbers: boolean }> = [];
   private forgeCoords: Array<{ x: number; y: number }> = [];
   private smokeTimer = 0;
   private sparkTimer = 0;
@@ -60,6 +60,7 @@ export class AmbianceSystem {
       this.chimneyCoords.push({
         x: b.tileX * TILE_SIZE + b.tileW * TILE_SIZE - 15,
         y: b.tileY * TILE_SIZE + 2,
+        hasEmbers: b.kind === 'smithy' || b.kind === 'cottage_forsale',
       });
     }
   }
@@ -182,7 +183,7 @@ export class AmbianceSystem {
   }
 
   update(time: number, delta: number, playerX: number, playerY: number): void {
-    // 1. Crisp pixel chimney smoke puffs drifting SE-to-NE in the evening breeze
+    // 1. Crisp pixel chimney smoke puffs (+ occasional orange hearth ember from smithy/cottage!)
     this.smokeTimer += delta;
     if (this.smokeTimer > 560) {
       this.smokeTimer = 0;
@@ -200,6 +201,25 @@ export class AmbianceSystem {
           ease: 'Sine.easeOut',
           onComplete: () => puff.destroy(),
         });
+
+        if (c.hasEmbers && Math.random() < 0.42) {
+          const ember = this.scene.add.image(
+            Math.round(c.x + (Math.random() * 4 - 2)),
+            Math.round(c.y),
+            'fx_pixel',
+          );
+          ember.setTint(Math.random() > 0.4 ? 0xff8c38 : 0xffd269);
+          ember.setDepth(1310);
+          this.scene.tweens.add({
+            targets: ember,
+            x: c.x + 10 + Math.random() * 8,
+            y: c.y - 18 - Math.random() * 8,
+            alpha: 0,
+            duration: 1150,
+            ease: 'Sine.easeOut',
+            onComplete: () => ember.destroy(),
+          });
+        }
       }
     }
 

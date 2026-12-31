@@ -396,11 +396,13 @@ export class WorldScene extends Phaser.Scene {
       }
 
       if (pr.kind === 'anvil_forge') {
-        this.ambiance.registerForge(px - 6, py - 10);
+        this.ambiance.registerForge(px - 8, py - 10);
       }
 
       if (pr.lightRadius) {
-        this.lighting.addWarmLight(px, py - 14, pr.lightRadius);
+        const lx = pr.kind === 'anvil_forge' ? px - 8 : px;
+        const ly = pr.kind === 'anvil_forge' ? py - 10 : py - 14;
+        this.lighting.addWarmLight(lx, ly, pr.lightRadius);
       }
 
       if (pr.solid) {
