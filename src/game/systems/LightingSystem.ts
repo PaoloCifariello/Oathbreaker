@@ -126,18 +126,22 @@ export class LightingSystem {
     return out;
   }
 
+  supportsStealthShadows(): boolean {
+    return (
+      this.preset === 'coastal_night' ||
+      this.preset === 'cellar_undercroft' ||
+      this.preset === 'dusk' ||
+      this.timeOfDay === 'dusk'
+    );
+  }
+
   /**
    * Deterministic geometric shadow-pocket check (zero per-frame canvas pixel reads).
    * Returns true on night/cellar/dusk maps when (x, y) lies outside `radius * 0.82`
    * of every currently enabled light pool.
    */
   isPointInShadow(x: number, y: number): boolean {
-    const supportsStealthShadows =
-      this.preset === 'coastal_night' ||
-      this.preset === 'cellar_undercroft' ||
-      this.preset === 'dusk' ||
-      this.timeOfDay === 'dusk';
-    if (!supportsStealthShadows) return false;
+    if (!this.supportsStealthShadows()) return false;
 
     for (const l of this.lights) {
       if (!l.enabled) continue;
@@ -149,6 +153,12 @@ export class LightingSystem {
       }
     }
     return true;
+  }
+
+  /** Returns true on night/cellar/dusk maps when (x, y) is exposed inside an active light pool */
+  isPointInActiveLightPool(x: number, y: number): boolean {
+    if (!this.supportsStealthShadows()) return false;
+    return !this.isPointInShadow(x, y);
   }
 
   setTimeOfDay(tod: TimeOfDay): void {

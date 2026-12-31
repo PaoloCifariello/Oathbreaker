@@ -275,6 +275,7 @@ export class ActionCombatSystem {
   private smokeClouds: ActiveSmokeCloud[] = [];
   private kunaiProjectiles: ActiveKunai[] = [];
   private playerShadowTinted = false;
+  private playerLitPoolTinted = false;
   private playerHurtFlashMs = 0;
   private playerIsWalking = false;
 
@@ -2061,7 +2062,8 @@ export class ActionCombatSystem {
     this.playerHurtFlashMs = 140;
     this.scene.time.delayedCall(120, () => {
       if (this.player.active && this.playerHurtFlashMs <= 0) {
-        if (this.playerShadowTinted) this.player.setTint(0x8e99c2);
+        if (this.playerShadowTinted) this.player.setTint(0x7480b5);
+        else if (this.playerLitPoolTinted) this.player.setTint(0xffe5b4);
         else this.player.clearTint();
       }
     });
@@ -2228,13 +2230,17 @@ export class ActionCombatSystem {
       this.playerHurtFlashMs = Math.max(0, this.playerHurtFlashMs - delta);
     }
 
-    // Dynamic shadow-pocket readability: subtle cool/dark tint on player + live stealth eye state
+    // Dynamic shadow-pocket vs lantern-pool readability on the hero sprite itself
     const pFeet = getFeetCenter(this.player);
     const inShadow = this.stealthCtx?.lighting.isPointInShadow(pFeet.x, pFeet.y) ?? false;
+    const inLitPool = this.stealthCtx?.lighting.isPointInActiveLightPool(pFeet.x, pFeet.y) ?? false;
     this.playerShadowTinted = inShadow;
+    this.playerLitPoolTinted = inLitPool;
     if (this.playerHurtFlashMs <= 0 && this.riposteReadyMs <= 0) {
       if (inShadow) {
-        this.player.setTint(st.isCrouching ? 0x7a85b8 : 0x9aa4c9);
+        this.player.setTint(st.isCrouching ? 0x6d78ad : 0x8e98c4);
+      } else if (inLitPool) {
+        this.player.setTint(0xffe5b4);
       } else {
         this.player.clearTint();
       }
