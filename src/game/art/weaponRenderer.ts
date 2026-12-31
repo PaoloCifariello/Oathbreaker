@@ -345,6 +345,7 @@ export class PlayerWeaponRig {
     upgradeLevel: number,
     rune: RuneElement,
     isWalking: boolean,
+    isCrouching = false,
   ): void {
     if (!this.visibleInScene) {
       this.mainSprite.setVisible(false);
@@ -388,6 +389,37 @@ export class PlayerWeaponRig {
     if (this.phase === 'idle') {
       offsetY += bob;
       offOffsetY += bob;
+      if (isCrouching) {
+        // Tuck drawn weapon lower and angled back while crouched so stealth stance reads cleanly
+        offsetY += 3;
+        offOffsetY += 3;
+        if (activeDir === 'right') {
+          offsetX -= 2;
+          mainAngle = wrapAngle(baseA + 1);
+          if (isDual) {
+            offOffsetX -= 1;
+            offAngle = wrapAngle(baseA + 2);
+          }
+        } else if (activeDir === 'left') {
+          offsetX += 2;
+          mainAngle = wrapAngle(baseA - 1);
+          if (isDual) {
+            offOffsetX += 1;
+            offAngle = wrapAngle(baseA - 2);
+          }
+        } else if (activeDir === 'down') {
+          offsetX -= 1;
+          mainAngle = wrapAngle(baseA + 1);
+          if (isDual) {
+            offAngle = wrapAngle(baseA - 1);
+          }
+        } else {
+          mainAngle = wrapAngle(baseA - 1);
+          if (isDual) {
+            offAngle = wrapAngle(baseA + 1);
+          }
+        }
+      }
     } else if (this.phase === 'windup') {
       const pull = swingCfg?.windup.pullSteps ?? (animStyle === 'greatsword' ? 3 : 2);
       const flip = this.comboVariant === 1 ? -1 : 1;

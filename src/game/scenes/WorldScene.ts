@@ -79,6 +79,8 @@ export class WorldScene extends Phaser.Scene {
   private interactables: InteractableTarget[] = [];
   private currentTarget: InteractableTarget | null = null;
   private focusMarker!: Phaser.GameObjects.Text;
+  private crouchRingGfx!: Phaser.GameObjects.Graphics;
+  private wasCrouching = false;
   private unsubEvents: Array<() => void> = [];
   private portalCooldown = 0;
   private isTransitioning = false;
@@ -95,6 +97,7 @@ export class WorldScene extends Phaser.Scene {
     this.trainingDummy = null;
     this.interactables = [];
     this.currentTarget = null;
+    this.wasCrouching = useGameStore.getState().isCrouching;
     this.portalCooldown = 650;
     this.isTransitioning = false;
 
@@ -228,6 +231,8 @@ export class WorldScene extends Phaser.Scene {
     this.player.body?.setSize(12, 8);
     this.player.body?.setOffset(10, 29);
     this.player.play(`${this.playerSheetKey}_idle_${this.facing}`);
+
+    this.crouchRingGfx = this.add.graphics().setDepth(6);
 
     this.physics.add.collider(this.player, staticColliders);
 
@@ -937,6 +942,85 @@ export class WorldScene extends Phaser.Scene {
     }
   }
 
+  private getPlayerFeetCenter(): { x: number; y: number } {
+    const body = this.player.body as Phaser.Physics.Arcade.Body | null;
+    if (body) {
+      return { x: body.center.x, y: body.center.y };
+    }
+    return { x: this.player.x, y: this.player.y - 1 };
+  }
+
+  /** Brief stepped cloak-dip dust puff on [C] crouch toggle for snappy tactile feedback */
+  private spawnCrouchTogglePuff(enteringCrouch: boolean): void {
+    const feet = this.getPlayerFeetCenter();
+    const tint = enteringCrouch ? 0x9b88c9 : 0xd8c9b0;
+    const dirs = [
+      { dx: -8, dy: 0 },
+      { dx: 8, dy: 0 },
+      { dx: -5, dy: 2 },
+      { dx: 5, dy: 2 },
+    ];
+    for (const d of dirs) {
+      const puff = this.add
+        .image(Math.round(feet.x + d.dx * 0.35), Math.round(feet.y + 1), 'fx_pixel')
+        .setScale(2)
+        .setTint(tint)
+        .setAlpha(0.9)
+        .setDepth(feet.y + 2);
+      this.tweens.add({
+        targets: puff,
+        x: Math.round(feet.x + d.dx),
+        y: Math.round(feet.y + 1 + d.dy),
+        alpha: 0,
+        duration: 150,
+        ease: 'Stepped',
+        easeParams: [3],
+        onComplete: () => puff.destroy(),
+      });
+    }
+  }
+
+  /**
+   * Crisp stepped pixel oval foot posture ring rendered ONLY while crouched:
+   * - Violet/indigo when crouched AND hidden inside shadow
+   * - Warm amber when crouched BUT exposed inside an active lantern pool
+   */
+  private renderCrouchPostureRing(crouching: boolean): void {
+    this.crouchRingGfx.clear();
+    if (!crouching) return;
+
+    const feet = this.getPlayerFeetCenter();
+    const cx = Math.round(feet.x);
+    const cy = Math.round(feet.y + 2);
+    const inShadow = this.lighting.isPointInShadow(feet.x, feet.y);
+
+    const fillHex = inShadow ? 0x5c37a6 : 0xd98026;
+    const rimHex = inShadow ? 0xb580ff : 0xffc154;
+
+    // Stepped pixel oval interior (rx=8, ry=4)
+    this.crouchRingGfx.fillStyle(fillHex, inShadow ? 0.24 : 0.28);
+    this.crouchRingGfx.fillRect(cx - 5, cy - 3, 10, 6);
+    this.crouchRingGfx.fillRect(cx - 7, cy - 2, 14, 4);
+
+    // Crisp 1px stepped pixel perimeter segments (zero anti-aliased strokes)
+    this.crouchRingGfx.fillStyle(rimHex, 0.92);
+    // Top & bottom flats
+    this.crouchRingGfx.fillRect(cx - 4, cy - 4, 8, 1);
+    this.crouchRingGfx.fillRect(cx - 4, cy + 3, 8, 1);
+    // Diagonal shoulders
+    this.crouchRingGfx.fillRect(cx - 6, cy - 3, 2, 1);
+    this.crouchRingGfx.fillRect(cx + 4, cy - 3, 2, 1);
+    this.crouchRingGfx.fillRect(cx - 6, cy + 2, 2, 1);
+    this.crouchRingGfx.fillRect(cx + 4, cy + 2, 2, 1);
+    // Side edges
+    this.crouchRingGfx.fillRect(cx - 8, cy - 2, 2, 1);
+    this.crouchRingGfx.fillRect(cx + 6, cy - 2, 2, 1);
+    this.crouchRingGfx.fillRect(cx - 8, cy + 1, 2, 1);
+    this.crouchRingGfx.fillRect(cx + 6, cy + 1, 2, 1);
+    this.crouchRingGfx.fillRect(cx - 9, cy - 1, 1, 2);
+    this.crouchRingGfx.fillRect(cx + 8, cy - 1, 1, 2);
+  }
+
   private isEditableElementFocused(): boolean {
     const el = document.activeElement as HTMLElement | null;
     if (!el) return false;
@@ -1075,12 +1159,21 @@ export class WorldScene extends Phaser.Scene {
       }
     }
 
-    // Visual pixel crouch squash synced to live crouch state
+    // Unmistakable crouched pose anchored strictly at the feet + cloak-dip dust puff + posture ring
     const crouchingNow = useGameStore.getState().isCrouching;
-    const targetScaleY = crouchingNow ? 0.92 : 1;
-    if (this.player.scaleY !== targetScaleY) {
-      this.player.setScale(1, targetScaleY);
+    const targetScaleX = crouchingNow ? 1.08 : 1;
+    const targetScaleY = crouchingNow ? 0.82 : 1;
+    if (this.player.scaleX !== targetScaleX || this.player.scaleY !== targetScaleY) {
+      this.player.setScale(targetScaleX, targetScaleY);
     }
+    if (crouchingNow !== this.wasCrouching) {
+      this.wasCrouching = crouchingNow;
+      this.spawnCrouchTogglePuff(crouchingNow);
+      if (crouchingNow) {
+        audioSystem.playEvent('cloak_rustle');
+      }
+    }
+    this.renderCrouchPostureRing(crouchingNow);
 
     // Smooth 8-directional Zelda/Stardew movement (+ snappy Space dodge-roll!)
     let vx = 0;

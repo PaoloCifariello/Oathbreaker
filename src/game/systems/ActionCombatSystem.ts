@@ -2102,6 +2102,7 @@ export class ActionCombatSystem {
       stats.weaponUpgrade,
       stats.weaponRune,
       isWalking,
+      st.isCrouching,
     );
 
     if (this.hitStopMs > 0) {
