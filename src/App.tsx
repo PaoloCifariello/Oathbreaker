@@ -19,6 +19,10 @@ export function App() {
   useEffect(() => {
     if (!activeModal) return;
     const onKeyDown = (e: KeyboardEvent) => {
+      const el = document.activeElement as HTMLElement | null;
+      if (el && (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA' || el.isContentEditable)) {
+        return;
+      }
       if (e.key === 'Escape') {
         e.preventDefault();
         openModal(null);

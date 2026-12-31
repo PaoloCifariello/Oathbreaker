@@ -211,20 +211,22 @@ export class WorldScene extends Phaser.Scene {
     };
     this.scale.on(Phaser.Scale.Events.RESIZE, onResize);
 
-    // 8. Input bindings
-    this.cursors = this.input.keyboard!.createCursorKeys();
+    // 8. Input bindings (enableCapture=false so HTML inputs like Character Creator NEVER lose keys!)
+    const kb = this.input.keyboard!;
+    this.cursors = kb.createCursorKeys();
+    kb.clearCaptures();
     this.keys = {
-      w: this.input.keyboard!.addKey(Phaser.Input.Keyboard.KeyCodes.W),
-      a: this.input.keyboard!.addKey(Phaser.Input.Keyboard.KeyCodes.A),
-      s: this.input.keyboard!.addKey(Phaser.Input.Keyboard.KeyCodes.S),
-      d: this.input.keyboard!.addKey(Phaser.Input.Keyboard.KeyCodes.D),
-      e: this.input.keyboard!.addKey(Phaser.Input.Keyboard.KeyCodes.E),
-      space: this.input.keyboard!.addKey(Phaser.Input.Keyboard.KeyCodes.SPACE),
-      enter: this.input.keyboard!.addKey(Phaser.Input.Keyboard.KeyCodes.ENTER),
-      j: this.input.keyboard!.addKey(Phaser.Input.Keyboard.KeyCodes.J),
-      i: this.input.keyboard!.addKey(Phaser.Input.Keyboard.KeyCodes.I),
-      t: this.input.keyboard!.addKey(Phaser.Input.Keyboard.KeyCodes.T),
-      esc: this.input.keyboard!.addKey(Phaser.Input.Keyboard.KeyCodes.ESC),
+      w: kb.addKey(Phaser.Input.Keyboard.KeyCodes.W, false),
+      a: kb.addKey(Phaser.Input.Keyboard.KeyCodes.A, false),
+      s: kb.addKey(Phaser.Input.Keyboard.KeyCodes.S, false),
+      d: kb.addKey(Phaser.Input.Keyboard.KeyCodes.D, false),
+      e: kb.addKey(Phaser.Input.Keyboard.KeyCodes.E, false),
+      space: kb.addKey(Phaser.Input.Keyboard.KeyCodes.SPACE, false),
+      enter: kb.addKey(Phaser.Input.Keyboard.KeyCodes.ENTER, false),
+      j: kb.addKey(Phaser.Input.Keyboard.KeyCodes.J, false),
+      i: kb.addKey(Phaser.Input.Keyboard.KeyCodes.I, false),
+      t: kb.addKey(Phaser.Input.Keyboard.KeyCodes.T, false),
+      esc: kb.addKey(Phaser.Input.Keyboard.KeyCodes.ESC, false),
     };
 
     // 9. Subscribe to live appearance, travel & time-of-day updates from React UI
@@ -475,8 +477,24 @@ export class WorldScene extends Phaser.Scene {
     }
   }
 
+  private isEditableElementFocused(): boolean {
+    const el = document.activeElement as HTMLElement | null;
+    if (!el) return false;
+    return (
+      el.tagName === 'INPUT' ||
+      el.tagName === 'TEXTAREA' ||
+      el.isContentEditable
+    );
+  }
+
   update(time: number, delta: number): void {
     const store = useGameStore.getState();
+
+    // Pause Phaser keyboard listener completely whenever typing in HTML inputs or on Character Creator
+    const shouldDisableKb = store.screen !== 'playing' || this.isEditableElementFocused();
+    if (this.input.keyboard && this.input.keyboard.enabled === shouldDisableKb) {
+      this.input.keyboard.enabled = !shouldDisableKb;
+    }
 
     // Water & animated props keep flowing even while reading dialogue!
     this.animFrameTick += delta;
