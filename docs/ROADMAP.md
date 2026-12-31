@@ -27,7 +27,7 @@ This document tracks active milestones, locked lightweight architecture decision
 
 - **`feature-levelup-abilities` Direction:** Commit to compact **active stance/technique unlocks** (*Ghost of Tsushima* / *Sekiro*-inspired — 3–4 tangible learnable moves per discipline track wired into `abilityVfxTier` `1 -> 3`, zero `+2%` spreadsheet filler) so every future mentor plugs into one uniform interface.
 - **Region 2+ Map Format:** Keep simple interiors, Vault puzzle rooms, and `Saltwood Coast` as compact pack-scoped TypeScript `MapDefinition` modules (reusing our autotiler, surface footsteps, and `PuzzleSystem`); evaluate an optional **Tiled `.tmj` JSON** importer only for large organic outdoor biomes (e.g., `Amberpine Ridge`+) if declarative TS grids start feeling cramped.
-- **`dlc-hearts-and-flings` Art Scope Guard:** Use **1 shared tousled/bedhead hair tweak rule + live palette swap** across the player and NPCs rather than hand-authoring separate custom sprite sheets per hairstyle × NPC combo.
+- **`dlc-hearts-and-flings` Art Scope Guard:** Use **1 shared tousled/bedhead hair tweak rule + live palette swap** and **2 parameterized `160x90` vignette templates** (*Dimmed Interior* + *Moonlit Outdoor*)—never per-hairstyle x NPC sprite sheets, 5 bespoke backdrops, or custom `48x48`/`64x64` portrait sets. See [docs/HEARTS_AND_FLINGS_SPEC.md](HEARTS_AND_FLINGS_SPEC.md).
 - **Anti-Bloat Shop vs. Earned Gear Split:** Regular village/harbor shops hold **at most 2–3 unique regional pieces** (plus dyes/consumables); remaining pack gear is earned via Vault chests, mini-boss drops, or mentor quests—never dumped onto one vendor screen.
 - **4-Stat Ceiling + Weapon-Native Burst Rule:** Character/armor gear scales on 4 visible stats only (**`ATK`**, **`DEF`**, **`RUNE`**, signed **`STEALTH`**)—never add a general `CRIT` stat to armor or cloaks. Burst/crit identities live natively on weapons (daggers/tanto -> backstab/ambush burst, longswords -> riposte, greatswords -> posture break, bows -> charged-shot burst, staves -> Rune power/reach).
 - **Gear Archetype Trade-Off Rule:** Specialized sets trade real weaknesses for strengths (plain-language `Traits` tags only when non-neutral): **Shadow/Shinobi** = high ambush/stealth, **low `DEF`**, weak frontal brawl; **Heavy Warrior** = high `DEF`/guard, **louder noise / worse stealth**; **Ranger/Bow** *(deferred to Region 3)* = mobility + ranged/outer-cone edge, **moderate-low `DEF`**; **Arcane/Runesmith** *(deferred to Region 2)* = Rune reach/control, **fragile at melee range**.
@@ -143,25 +143,16 @@ Every entry below is designed as a self-contained **Personal DLC Pack** under `s
 
 ---
 
-### 9. `dlc-hearts-and-flings` — Romance, Flirting & World Flings (*Witcher 3* × *Fable*)
-- **STATUS: PLANNED / DO NOT BUILD YET** *(Parked until explicitly promoted)*
-- **Design Intent:** Steamy, romantic, playful PG-13 / soft-R adult romance supporting both lighthearted world flings and slow-burn companion arcs (culminating in optional move-in at `pack-maple-cottage`)—tasteful and suggestive with **no explicit NSFW anatomy or graphic prose**.
-- **Reusable Cutscene Director — Multi-Beat `RomanticSceneSequence` (~8–15s, Skippable/Pause-Safe Anytime, Strict Stepped Pixel Lighting / Zero Mixels):**
-  1. **Door & Approach:** Both characters enter the inn room or bedroom; door latches shut, curtains draw gently, with an optional hearth/wine toast beat for slow-burn arcs.
-  2. **Disarm & Gear Props:** Player visibly sheds equipped cloak, hat/mask, weapon, and boots—rendering those **actual equipped item sprites/icons** draped across a chair and floor mat inside the room.
-  3. **Embrace & Kiss (Dedicated `32×40` Frames):** Custom 2–3 frame close-contact lean/kiss animation with closed eyes, optional loosened/hair-down look, warm blush pixels, and a subtle stepped heart/spark cue.
-  4. **Dimmed Curtain Silhouette Transition (Replaces Abrupt Solid Black):** Bedside candle steps down through quantized amber rings while a warm backlit **pixel-art silhouette panel** (`~128×72` / `160×90` virtual grid) plays briefly behind the inn screen/curtain—two intertwined shadows leaning together, gentle curtain sway, candle puffing out, and subtle time advance (`Dusk -> Dawn`).
-  5. **Morning-After Staging:** Both characters wake **tucked under a rumpled quilt together** (never standing stiffly at the doorway) using **1 shared tousled/bedhead hair tweak rule + live palette swap** (never separate hand-authored sheets per hairstyle × NPC combo), angled sunrise dust shafts, melted candle stub, wine glasses/gear resting on the chair, a playful or tender **`EN`/`IT` gender-reactive (`bodyFrame`)** morning-after quip, and a temporary **`Well Rested`** buff. Stepping out of bed cleanly re-equips the player's outfit.
-- **Mood Profiles, Settings & Audio Hooks:**
-  - **`mood: "playful_fling" | "slowburn_romance"`:** Flings play brisk and cheeky (kicked-off boots, snappy pacing); slow-burn arcs add the hearth toast beat, gentler pacing, and closer morning-after framing.
-  - **Preference Toggle:** `sceneStyle: "cinematic" | "quick_fade"` in UI preferences so players can toggle between the full pixel vignette and a brisk shortcut anytime.
-  - **Audio Hook Placeholders (`AudioSystem` / `pack-audio-sfx`):** `door_latch`, `cloak_rustle`, `candle_puff`, `floor_bed_creak`, `hearth_crackle`, and `dawn_chime`.
+### 9. `dlc-hearts-and-flings` — Mature Romance, Flings & Scandal (*Witcher 3* x *Fable*)
+- **STATUS: PLANNED / DO NOT BUILD YET — See [docs/HEARTS_AND_FLINGS_SPEC.md](HEARTS_AND_FLINGS_SPEC.md)** *(Parked until explicitly promoted; must not derail Saltwood Coast Pass B)*
+- **Design Intent:** Mature / R-rated (*Witcher 3* / *HBO* / *Kingdom Come* x *Fable*) adult romance and playful world flings—confident banter, artistic bare-shoulder & backlit silhouette framing, and comedic fallout with **strictly no explicit sexual anatomy or graphic sex acts**. `32x40` chibis carry swagger and comedy; sleeker `160x90` backlit silhouettes, adult writing (`<= 18-25` words/box, `en` + `it` `{ m, f }`), and low-pass muffled audio carry the heat.
+- **Locked MVP Scope (v1 Core):**
+  - **2 Parameterized `160x90` Vignette Templates** (*Dimmed Interior* + *Moonlit Outdoor*) with live palette swaps, overlay props, 3-beat animated silhouettes, 3-tone scene steer (`[Teasing]` / `[Bold]` / `[Tender]`), *Fable* hallway cutaway gag, and `sceneStyle: "cinematic" | "quick_fade"` (skippable/pause-safe anytime).
+  - **Compositor Staging & Comedy:** Trail of shed equipped gear across floorboards, **"Mask Stays On"** toggle, **Bare-Shoulder Tangled Quilt** vs. **"Slipped Out Before Dawn"** (dagger-pinned `<= 15`-word note), cosmetic **Stolen Hat/Cloak** (zero stat loss), and **60s Dawn Bedhead Walk-of-Shame** triggering Pip/Bram/Corin roasts.
+  - **Atmosphere, Drama & Payoffs:** Low-pass muffled ambient audio on door bolt, diegetic upstairs window candle at `Dusk`/`Night`, `player.equipTags` turn-ons, morally grey rival leverage, **"Double-Booked at The Copper Kettle"** confrontation vs. honest-open dynamics, 4-stat-aligned Afterglow buffs, and Journal Keepsakes + Scene Replay Book.
 - **Technical & Modularity Contract:**
-  - **Universal Palette-Swap Reuse:** Silhouette panel, embrace frames, and bedhead/quilt staging dynamically sample the live player (`bodyFrame`, skin, hair color/style) and any NPC/DLC partner's `CharacterAppearance` so future companions, flings, and homes (`pack-maple-cottage`) inherit the cutscene director with zero hand-authored duplicates.
-  - Data-driven **`RomanceProfile`** registry (`kind: "fling" | "slowburn"`, mood default, attraction tags, `en`/`it` gender-aware flirt/banter/morning-after keys via `registerLocaleSlice`).
-  - Clean relationship state flow: `stranger -> intrigued -> flirting -> fling_seen | dating -> partner`, plus subtle town gossip reactions across Alderbrook.
-  - Isolated save slice (`packs.dlc_hearts_and_flings`, including `sceneStyle: "cinematic"` default) with save-safe migration/hydration for existing saves.
-  - Zero grindy HUD meters—surface only a subtle pixel-heart icon on flirt dialogue options.
+  - Isolated save slice (`packs.dlc_hearts_and_flings`) projecting **4 read-only cross-region blackboard facts** (`romance.flingsCount`, `romance.keptMaskOn`, `romance.doubleBooked`, `romance.honestOpen`) so future packs react declaratively with zero cross-pack code imports (`npm run check:health` clean), plus reserved `cottageDecorPropId?: string` on `RomanceProfile` for `pack-maple-cottage`.
+  - **Explicitly Cut:** No `48x48`/`64x64` portrait sets, no tavern dance rhythm QTE, no 5 bespoke backdrops, and no stealth-patrol bedroom map.
 
 ---
 
