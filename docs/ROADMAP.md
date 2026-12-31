@@ -16,10 +16,10 @@ This document tracks active milestones, locked lightweight architecture decision
 | **Milestone 2.5** | Alderbrook Visual & HUD Craft Overhaul, unified modal suite, enterable interiors, stateful dialogues & Alderbrook Hills trailhead storytelling | Complete |
 | **Milestone 3** | Real-time *Minish Cap*-style action combat, decoupled weapon animations & tactical duels, reusable `PuzzleSystem`, self-contained `pack-region1-vault1` (`Old Mill Woods` + `Vault I: The Sunken Cistern` + two-way Watchtower shortcut twist) | Complete |
 | **Milestone 3.5** | **`pack-audio-sfx`** refinement pass (surface footsteps, per-`animStyle` swings, parry/shatter chimes, river/forge/cistern ambience) | Complete |
-| **Milestone 4 (Active Planning)** | **Stealth & Discipline Spine Vertical Slice:** Minimal `feature-levelup-abilities` spine (`src/systems/abilities/`, Shadow/Shinobi track only) + self-contained **`pack-shadow-cellar-shinobi`** (`Saltwood Quay — Back Alley` + `The Shadow Cellar`, stealth loop, Under-Dock Fence, masked mentor). See [docs/SHADOW_CELLAR_SPEC.md](SHADOW_CELLAR_SPEC.md) | Active Planning (Blueprint Ready) |
-| **Milestone 5 (Next)** | **Escape Alderbrook:** Minimal `pack-world-map-signposts` -> `pack-region2-saltwood-coast` (Chapter 2 harbor + sea-cave *Vault II* + Arcane mentorship); optional early Region I prototype hunt from `pack-monster-contracts` | Queued (Promoted on Request) |
+| **Milestone 4** | **Stealth & Discipline Spine Vertical Slice:** Minimal `feature-levelup-abilities` spine (`src/systems/abilities/`, Shadow/Shinobi track only) + self-contained **`pack-shadow-cellar-shinobi`** (`Saltwood Quay — Back Alley` + `The Shadow Cellar`, stealth loop, Under-Dock Fence, masked mentor). See [docs/SHADOW_CELLAR_SPEC.md](SHADOW_CELLAR_SPEC.md) | Complete |
+| **Milestone 5 (Active Planning)** | **Escape Alderbrook:** `pack-world-map-signposts` (World Map parchment + crossroads signposts + 3 skippable roadside vignettes) -> `pack-region2-saltwood-coast` (`Saltwood Cliff Road`, `Saltwood Harbor`, sea-cave *Vault II: The Tide-Sunken Sanctum*, seamless link to `Saltwood Quay Alley`) + Track #2 **`arcane_rune`** & live `RUNE` stat. See [docs/SALTWOOD_COAST_SPEC.md](SALTWOOD_COAST_SPEC.md) | Active Planning (Blueprint Ready) |
 | **Milestone 6** | **Living World & Companions (Independent Optional Packs):** `FollowerSystem` (sporadic recurring companions), Region I morally grey side quests, and **`pack-maple-cottage`** (modest *Fable*-style Maple Lane Cottage purchase/furnishing) | Parked |
-| **Milestone 7+** | **Highlands, Full Contracts & Lifestyle Expansions:** `pack-region3-amberpine-ridge` (Ranger mentorship), full `pack-monster-contracts`, remaining `feature-levelup-abilities` tracks (`Arcane`, `Warrior`, `Ranger`), `dlc-living-world-basics`, `dlc-hearts-and-flings` | Parked |
+| **Milestone 7+** | **Highlands, Full Contracts & Lifestyle Expansions:** `pack-region3-amberpine-ridge` (Ranger mentorship), full `pack-monster-contracts`, remaining `feature-levelup-abilities` tracks (`Warrior`, `Ranger`), `dlc-living-world-basics`, `dlc-hearts-and-flings` | Parked |
 
 ---
 
@@ -29,6 +29,8 @@ This document tracks active milestones, locked lightweight architecture decision
 - **Region 2+ Map Format:** Keep simple interiors, Vault puzzle rooms, and `Saltwood Coast` as compact pack-scoped TypeScript `MapDefinition` modules (reusing our autotiler, surface footsteps, and `PuzzleSystem`); evaluate an optional **Tiled `.tmj` JSON** importer only for large organic outdoor biomes (e.g., `Amberpine Ridge`+) if declarative TS grids start feeling cramped.
 - **`dlc-hearts-and-flings` Art Scope Guard:** Use **1 shared tousled/bedhead hair tweak rule + live palette swap** across the player and NPCs rather than hand-authoring separate custom sprite sheets per hairstyle × NPC combo.
 - **Anti-Bloat Shop vs. Earned Gear Split:** Regular village/harbor shops hold **at most 2–3 unique regional pieces** (plus dyes/consumables); remaining pack gear is earned via Vault chests, mini-boss drops, or mentor quests—never dumped onto one vendor screen.
+- **4-Stat Ceiling + Weapon-Native Burst Rule:** Character/armor gear scales on 4 visible stats only (**`ATK`**, **`DEF`**, **`RUNE`**, signed **`STEALTH`**)—never add a general `CRIT` stat to armor or cloaks. Burst/crit identities live natively on weapons (daggers/tanto -> backstab/ambush burst, longswords -> riposte, greatswords -> posture break, bows -> charged-shot burst, staves -> Rune power/reach).
+- **Gear Archetype Trade-Off Rule:** Specialized sets trade real weaknesses for strengths (plain-language `Traits` tags only when non-neutral): **Shadow/Shinobi** = high ambush/stealth, **low `DEF`**, weak frontal brawl; **Heavy Warrior** = high `DEF`/guard, **louder noise / worse stealth**; **Ranger/Bow** *(deferred to Region 3)* = mobility + ranged/outer-cone edge, **moderate-low `DEF`**; **Arcane/Runesmith** *(deferred to Region 2)* = Rune reach/control, **fragile at melee range**.
 
 ---
 
@@ -38,8 +40,8 @@ Every entry below is designed as a self-contained **Personal DLC Pack** under `s
 
 ---
 
-### 1. `pack-world-map-signposts` — World Map Fast-Travel & Road Encounters *(Next After M3.5)*
-- **STATUS: PLANNED / DO NOT BUILD YET** *(Parked until explicitly promoted)*
+### 1. `pack-world-map-signposts` — World Map Fast-Travel & Road Encounters *(Milestone 5 — Pass A)*
+- **STATUS: ACTIVE PLANNING (Promoted to Milestone 5) — See [docs/SALTWOOD_COAST_SPEC.md](SALTWOOD_COAST_SPEC.md)**
 - **Design Intent:** Seamless, uncluttered travel between discovered regions, towns, and Vaults using physical crossroads signposts and a crisp pixel-art World Map parchment overlay (zero map-icon spam).
 - **Planned Features:**
   - Interactive crossroads signposts unlock regional fast-travel pins as you discover them (`Alderbrook`, `Vault I`, `Saltwood Coast`, `Amberpine Ridge`, etc.).
@@ -49,8 +51,8 @@ Every entry below is designed as a self-contained **Personal DLC Pack** under `s
 
 ---
 
-### 2. `pack-region2-saltwood-coast` — Saltwood Coast, Sea-Cave Vault II & Arcane Mentorship
-- **STATUS: PLANNED / DO NOT BUILD YET** *(Parked until explicitly promoted)*
+### 2. `pack-region2-saltwood-coast` — Saltwood Coast, Sea-Cave Vault II & Arcane Mentorship *(Milestone 5 — Passes B & C)*
+- **STATUS: ACTIVE PLANNING (Promoted to Milestone 5) — See [docs/SALTWOOD_COAST_SPEC.md](SALTWOOD_COAST_SPEC.md)**
 - **Chapter 2 Story Thread:** Runesmith **Maren Kael**'s coastal scholar contacts trace the *snapped Vault-Key clasp* and the erased **Sixth Oathkeeper** trail from Alderbrook straight to Saltwood's tide-shifted sea cave (**Vault II**).
 - **Design Intent:** Second major biome—sun-bleached turquoise coastal cliffs, a lantern-lit fishing harbor (which also anchors the hidden entrance to `pack-shadow-cellar-shinobi`), tide-shifted sea-cave **Vault II**, and Arcane mentorship.
 - **Gear Pool & Anti-Bloat Split (4 items total — max 2 in harbor shop):**
@@ -63,7 +65,7 @@ Every entry below is designed as a self-contained **Personal DLC Pack** under `s
 ---
 
 ### 3. `pack-shadow-cellar-shinobi` — Saltwood Under-Dock Alleys, Shadow Cellar & Shinobi Mentorship
-- **STATUS: PROMOTED TO ACTIVE PLANNING — See [docs/SHADOW_CELLAR_SPEC.md](SHADOW_CELLAR_SPEC.md)** *(Awaiting blueprint approval before coding)*
+- **STATUS: IMPLEMENTED (Milestone 4) — See [docs/SHADOW_CELLAR_SPEC.md](SHADOW_CELLAR_SPEC.md)**
 - **Physical Home:** Anchored as a **hidden lantern-alley & under-dock district beneath Saltwood Coast's fishing harbor** (`saltwood_quay_alley` + `shadow_cellar`), with a locked west harbor arch stub ready to link cleanly into `pack-region2-saltwood-coast` once built, and `DEV: Jump Shadow Cellar` for immediate playtesting.
 - **Design Intent:** Gritty teal sea-mist back alleys and a candlelit rogue cellar (*Tenchu 2* × *Metin 2* vibe) introducing lightweight tactile stealth without frustrating instant-fail missions.
 - **Planned Features:**
@@ -114,7 +116,7 @@ Every entry below is designed as a self-contained **Personal DLC Pack** under `s
 ---
 
 ### 7. `feature-levelup-abilities` — Organic Ability & Discipline Tracks (Linked to Mentors)
-- **STATUS: MINIMAL SPINE + SHADOW TRACK PROMOTED TO ACTIVE PLANNING — See [docs/SHADOW_CELLAR_SPEC.md](SHADOW_CELLAR_SPEC.md)** *(Arcane, Warrior/Hunter, and Ranger tracks remain parked until their mentor packs are promoted)*
+- **STATUS: MINIMAL SPINE + SHADOW TRACK IMPLEMENTED (Milestone 4); ARCANE TRACK PROMOTED TO ACTIVE PLANNING (Milestone 5) — See [docs/SHADOW_CELLAR_SPEC.md](SHADOW_CELLAR_SPEC.md) & [docs/SALTWOOD_COAST_SPEC.md](SALTWOOD_COAST_SPEC.md)** *(Warrior/Hunter and Ranger tracks remain parked until their mentor packs are promoted)*
 - **Locked Direction:** Compact **active stance / technique unlocks** (*Ghost of Tsushima* / *Sekiro*-inspired — **3–4 tangible moves/forms per track** wired into `abilityVfxTier` `1 -> 3`, **zero `+2% damage` spreadsheet filler**), strictly classless and freely swappable regardless of starter appearance.
 - **Linked Discipline Mentor Tracks:**
   - **Arcane / Runesmith Track** *(via `pack-region2-saltwood-coast`)*: Expanded `Fire` / `Frost` / `Shadow` Rune forms + `Ashwood Focus Staff` mastery.
@@ -160,3 +162,26 @@ Every entry below is designed as a self-contained **Personal DLC Pack** under `s
   - Clean relationship state flow: `stranger -> intrigued -> flirting -> fling_seen | dating -> partner`, plus subtle town gossip reactions across Alderbrook.
   - Isolated save slice (`packs.dlc_hearts_and_flings`, including `sceneStyle: "cinematic"` default) with save-safe migration/hydration for existing saves.
   - Zero grindy HUD meters—surface only a subtle pixel-heart icon on flirt dialogue options.
+
+---
+
+### 10. `feature-rolled-loot-instances` — *Metin 2* × *Witcher 3* Rolled Loot Instances & Forge Salvage
+- **STATUS: PLANNED / DO NOT BUILD YET** *(Parked until explicitly promoted; target activation alongside or right after `pack-region2-saltwood-coast` / `pack-monster-contracts` once enough zones and chests exist to loot)*
+- **Design Intent:** Preserve our lean ~20–30 handcrafted visual gear silhouettes in `ITEM_REGISTRY` (baked PNGs, zero visual clutter) while making exploration chests, elites, and Monster Contracts exciting to loot via compact rolled **loot instances**—never village vendor spam.
+- **Planned Data Separation:**
+  - **Base Visual Templates (`ITEM_REGISTRY`):** ~20–30 distinct weapon/armor/headgear/cloak silhouettes with baked PNG/JSON layers.
+  - **Rolled Loot Instances (`InventoryItemInstance` extension):** `{ baseItemId, rarity: 'common' | 'fine' | 'masterwork' | 'relic', affixes, upgradeLevel, runeId }` — existing plain items hydrate cleanly as `'common'` with `affixes: []`.
+- **Rarity & Affix Rules:**
+  - **`Fine` / `Masterwork` drops** come **exclusively from exploration chests, elites, and Monster Contracts** (regular village/harbor shops keep the strict 2-item cap with zero vendor affix spam), rolling **1–2 tangible bonuses** from a tight, readable pool:
+    - Monster-type bane (vs. Constructs, Beasts, Bandits)
+    - Posture break bonus
+    - Combo speed
+    - Ambush / weapon-native burst bonus
+    - Elemental spark proc
+    - Heal-on-finisher
+  - **Named `Relic` drops** keep **fixed, handcrafted signature perks** (no random RNG disappointment on boss/Vault rewards).
+- **Optional Forge Economy Hooks (Later):**
+  - Salvage duplicate/unwanted rolled drops into forge ore/shards.
+  - Bram 1-line affix re-roll at the forge (no bloated crafting tables).
+- **Technical Contract:**
+  - Strictly save-safe hydration on existing `InventoryItemInstance` entries (`rarity: 'common'`, `affixes: []` defaults) with EN + IT straight-ASCII affix labels.
