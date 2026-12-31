@@ -109,9 +109,9 @@ Triggered **at most once each** when fast-traveling between regions via the Worl
 
 - **Pack ID:** `pack-region2-saltwood-coast` (lives vertically in `src/data/packs/region2SaltwoodCoast/`, assets in `public/assets/packs/region2SaltwoodCoast/`)
 - **Player Fantasy & Opt-In Loop:** Leave Alderbrook's autumn valley for sun-bleached turquoise coastal cliffs and a living terracotta fishing harbor—browse a lean 2-piece coastal outfitter, descend seamlessly into Saltwood's under-dock Shadow Cellar, learn 4 tangible Arcane techniques from Maren Kael's scholar contact, or delve into the tide-shifted sea cave of **Vault II** at your own pace.
-- **Map / Portal Hooks:**
-  - World Map `node_saltwood_coast` connects `Alderbrook` <-> `saltwood_cliff_road` (`west_crossroads`) and (once reached) `saltwood_harbor` (`harbor_west_gate`).
-  - `saltwood_cliff_road` (east arch) <-> `saltwood_harbor` (west arch).
+- **Map / Portal Hooks (Physically Walkable End-to-End):**
+  - **Walk-Out East Road:** Alderbrook's Maple Lane continues east (`portal_east_coastal_road` at `x=46..47, y=13..15`) straight into `saltwood_cliff_road` (`west_crossroads`), and walking west out of `saltwood_cliff_road` walks straight back to `alderbrook` (`east_road` at `(44, 14)`). Stepping onto `saltwood_cliff_road` organically discovers `node_saltwood_coast` on the World Map (zero pre-unlocked fast-travel pins!).
+  - `saltwood_cliff_road` (east arch) <-> `saltwood_harbor` (west arch), organically discovering `node_saltwood_harbor`.
   - `saltwood_cliff_road` (northeast cliff cove arch) <-> `vault2_tide_sanctum` (`cave_entry`).
   - `saltwood_harbor` (southeast **covered under-dock tunnel** `harbor_to_quay_tunnel`) <-> `saltwood_quay_alley` (`west_harbor_arch`), automatically unlocking `quay_harbor_arch` via `registerPortalOverride(...)` with **zero edits** to `src/data/packs/shadowCellarShinobi/`. Framing the transition as a covered under-dock tunnel makes the sunlit `coastal_day` -> dark `coastal_night` alley lighting shift feel grounded and seamless.
   - Post-boss two-way shortcut: `vault2_tide_sanctum` (`north_sea_stair`) <-> `saltwood_harbor` (`cliff_terrace_gate`).
