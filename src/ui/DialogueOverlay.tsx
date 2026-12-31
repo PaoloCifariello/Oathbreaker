@@ -2,19 +2,21 @@ import { useEffect, useMemo } from 'react';
 import { DIALOGUE_REGISTRY, NPC_REGISTRY } from '@/data/registries';
 import { renderCharacterPreviewDataUrl } from '@/game/art/characterCompositor';
 import { audioSystem } from '@/game/systems/AudioSystem';
+import { useI18n } from '@/i18n/useI18n';
 import { useGameStore } from '@/store/gameStore';
 import type { ChoiceTag } from '@/types/game';
 
-const TAG_LABELS: Record<ChoiceTag, { label: string; cls: string }> = {
-  quest: { label: 'Lead', cls: 'tag-quest' },
-  insight: { label: 'Insight', cls: 'tag-insight' },
-  flirt: { label: 'Charm ♥', cls: 'tag-flirt' },
-  blunt: { label: 'Blunt', cls: 'tag-blunt' },
-  oath: { label: 'Lore', cls: 'tag-oath' },
-  origin: { label: 'Special', cls: 'tag-origin' },
+const TAG_CLASSES: Record<ChoiceTag, string> = {
+  quest: 'tag-quest',
+  insight: 'tag-insight',
+  flirt: 'tag-flirt',
+  blunt: 'tag-blunt',
+  oath: 'tag-oath',
+  origin: 'tag-origin',
 };
 
 export function DialogueOverlay() {
+  const { t, tDialogue } = useI18n();
   const activeDialogue = useGameStore((s) => s.activeDialogue);
   const playerName = useGameStore((s) => s.playerName);
   const evaluateCondition = useGameStore((s) => s.evaluateCondition);
@@ -53,9 +55,9 @@ export function DialogueOverlay() {
     return () => window.removeEventListener('keydown', onKey);
   }, [node, visibleChoices.length, selectChoice, closeDialogue]);
 
-  if (!node) return null;
+  if (!node || !script) return null;
 
-  const formattedText = node.text.replaceAll('{playerName}', playerName);
+  const formattedText = tDialogue(script.id, node.id, node.text, { playerName });
 
   return (
     <div className="dialogue-backdrop">
@@ -77,7 +79,7 @@ export function DialogueOverlay() {
 
         <div className="dialogue-choices">
           {visibleChoices.map((choice, idx) => {
-            const tagInfo = choice.tag ? TAG_LABELS[choice.tag] : null;
+            const tagCls = choice.tag ? TAG_CLASSES[choice.tag] : null;
             return (
               <button
                 key={idx}
@@ -89,8 +91,12 @@ export function DialogueOverlay() {
                 }}
               >
                 <span className="choice-num">{idx + 1}</span>
-                <span className="choice-text">{choice.text}</span>
-                {tagInfo && <span className={`choice-tag ${tagInfo.cls}`}>{tagInfo.label}</span>}
+                <span className="choice-text">
+                  {tDialogue(script.id, `${node.id}.c${idx}`, choice.text, { playerName })}
+                </span>
+                {choice.tag && tagCls && (
+                  <span className={`choice-tag ${tagCls}`}>{t(`dlg.tag.${choice.tag}`)}</span>
+                )}
               </button>
             );
           })}

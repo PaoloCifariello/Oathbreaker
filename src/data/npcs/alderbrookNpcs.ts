@@ -8,7 +8,9 @@ export const ALDERBROOK_NPCS: NpcDefinition[] = [
     role: 'companion',
     isCompanion: true,
     isRomanceable: true,
-    bio: 'A quick-witted elven relic hunter who reached Alderbrook two days before the tremor. She insists she is only here for coin—her eyes say otherwise.',
+    region: 'Alderbrook',
+    lastKnownLocation: 'Alderbrook · Village Square',
+    bio: 'Quick-witted elven relic hunter carrying an unmarked silver coin. Claims she is only here for gold.',
     appearance: {
       ancestry: 'elf',
       skinIndex: 0,
@@ -37,7 +39,9 @@ export const ALDERBROOK_NPCS: NpcDefinition[] = [
     role: 'companion',
     isCompanion: true,
     isRomanceable: true,
-    bio: 'Sir Haldor’s steadfast squire for six years. Torn between fierce loyalty to his fallen mentor and the unsettling clues left inside the tower.',
+    region: 'Alderbrook',
+    lastKnownLocation: 'Alderbrook · Watchtower Steps',
+    bio: 'Sir Haldor’s steadfast squire for six years. Torn between loyalty to his fallen mentor and the tower’s secret.',
     appearance: {
       ancestry: 'human',
       skinIndex: 1,
@@ -67,7 +71,9 @@ export const ALDERBROOK_NPCS: NpcDefinition[] = [
     role: 'companion',
     isCompanion: true,
     isRomanceable: true,
-    bio: 'A sharp-minded tiefling scholar of pre-kingdom runes. Warm, mischievously curious, and convinced the Five Vaults hold a secret far older than the war.',
+    region: 'Alderbrook',
+    lastKnownLocation: 'Alderbrook · East Brook',
+    bio: 'Sharp-minded tiefling runesmith studying Vault resonance along the riverbed. Warm and mischievously curious.',
     appearance: {
       ancestry: 'tiefling',
       skinIndex: 1, // Night Plum
@@ -94,7 +100,9 @@ export const ALDERBROOK_NPCS: NpcDefinition[] = [
     name: 'Bram Ironfoot',
     title: 'Master Blacksmith',
     role: 'merchant',
-    bio: 'Alderbrook’s gruff dwarven smith. Keeps the warmest hearth in town and knows more about Vault-steel than he lets on.',
+    region: 'Alderbrook',
+    lastKnownLocation: 'Alderbrook · Hearth & Anvil',
+    bio: 'Gruff dwarven master smith. Reforges steel up to +5 and binds elemental runes into blades.',
     appearance: {
       ancestry: 'dwarf',
       skinIndex: 0,
@@ -122,7 +130,9 @@ export const ALDERBROOK_NPCS: NpcDefinition[] = [
     title: 'Keeper of The Copper Kettle',
     role: 'romance',
     isRomanceable: true,
-    bio: 'Sharp-tongued, warm-hearted owner of Alderbrook’s inn. Nothing enters town without crossing her threshold or her ledgers.',
+    region: 'Alderbrook',
+    lastKnownLocation: 'Alderbrook · The Copper Kettle',
+    bio: 'Warm-hearted, sharp-tongued keeper of the village inn. Nothing enters Alderbrook without crossing her ledgers.',
     appearance: {
       ancestry: 'human',
       skinIndex: 2,
@@ -147,7 +157,9 @@ export const ALDERBROOK_NPCS: NpcDefinition[] = [
     name: 'Pip of Willowfen',
     title: 'Tavern Bard',
     role: 'villager',
-    bio: 'A sunlit-haired minstrel who turns village gossip into ballads before the ink dries.',
+    region: 'Alderbrook',
+    lastKnownLocation: 'Alderbrook · Village Fountain',
+    bio: 'Sunlit-haired minstrel who knows an old, forbidden sixth verse to the ballad of the Five Oaths.',
     appearance: {
       ancestry: 'human',
       skinIndex: 0,
@@ -172,7 +184,9 @@ export const ALDERBROOK_NPCS: NpcDefinition[] = [
     name: 'Corin Weaver',
     title: 'Outfitter & Dyer',
     role: 'merchant',
-    bio: 'A cheerful traveling tailor who set up beside Alderbrook’s flower cart, selling cloaks, hats, blades, and rich fabric dyes.',
+    region: 'Alderbrook',
+    lastKnownLocation: 'Alderbrook · Outfitter Stall',
+    bio: 'Traveling tailor and dyer stocking hats, cloaks, blades, and rich fabric dyes by the flower cart.',
     appearance: {
       ancestry: 'human',
       skinIndex: 1,

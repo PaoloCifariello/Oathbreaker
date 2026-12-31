@@ -18,6 +18,8 @@ export const ALDERBROOK_DIALOGUES: DialogueScript[] = [
       { condition: { type: 'hasFlag', flag: 'rowan_saw_prints_react' }, nodeId: 'after_prints' },
       { condition: { type: 'hasFlag', flag: 'clue_tower_prints' }, nodeId: 'react_prints' },
       { condition: { type: 'hasFlag', flag: 'tower_unbarred' }, nodeId: 'waiting_tower' },
+      { condition: { type: 'styleTagIs', style: 'shinobi' }, nodeId: 'intro_shinobi' },
+      { condition: { type: 'styleTagIs', style: 'spellsword' }, nodeId: 'intro_spellsword' },
     ],
     nodes: {
       intro: {
@@ -25,7 +27,7 @@ export const ALDERBROOK_DIALOGUES: DialogueScript[] = [
         speakerName: 'Rowan Hale',
         speakerTitle: 'Oathsworn Squire',
         speakerNpcId: 'npc_rowan',
-        text: '"The tower’s sealed by Watch wax. Six years I guarded Sir Haldor—and last night, no one passed these stairs."',
+        text: '"Halt, {sir|lady}—the tower’s sealed by Watch wax. Six years I guarded Sir Haldor, and last night no one passed these stairs."',
         choices: [
           {
             text: 'Unbar the door, Rowan. If no one used the stairs, the truth is inside.',
@@ -46,6 +48,60 @@ export const ALDERBROOK_DIALOGUES: DialogueScript[] = [
               { type: 'setFlag', flag: 'met_rowan', value: true },
               { type: 'setFlag', flag: 'tower_unbarred', value: true },
               { type: 'setFlag', flag: 'rowan_softened', value: true },
+              { type: 'advanceQuest', questId: 'mq_ironbound_silence', stageId: 'inspect_tower' },
+              { type: 'changeAffinity', npcId: 'npc_rowan', delta: 2 },
+            ],
+          },
+          { text: 'I’ll leave you to your vigil for now.', nextNodeId: null },
+        ],
+      },
+      intro_shinobi: {
+        id: 'intro_shinobi',
+        speakerName: 'Rowan Hale',
+        speakerTitle: 'Oathsworn Squire',
+        speakerNpcId: 'npc_rowan',
+        text: '"Easy with that face-wrap, {playerName}—folk are jumpy since Haldor died behind a barred door. No one passed these stairs."',
+        choices: [
+          {
+            text: 'Unbar the door, Rowan. A stealthy eye might spot what guards missed.',
+            tag: 'origin',
+            nextNodeId: 'unbar_door',
+            effects: [
+              { type: 'setFlag', flag: 'met_rowan', value: true },
+              { type: 'setFlag', flag: 'tower_unbarred', value: true },
+              { type: 'advanceQuest', questId: 'mq_ironbound_silence', stageId: 'inspect_tower' },
+              { type: 'changeAffinity', npcId: 'npc_rowan', delta: 1 },
+            ],
+          },
+          {
+            text: 'You haven’t slept since dawn. Let me help carry this.',
+            tag: 'flirt',
+            nextNodeId: 'unbar_soft',
+            effects: [
+              { type: 'setFlag', flag: 'met_rowan', value: true },
+              { type: 'setFlag', flag: 'tower_unbarred', value: true },
+              { type: 'setFlag', flag: 'rowan_softened', value: true },
+              { type: 'advanceQuest', questId: 'mq_ironbound_silence', stageId: 'inspect_tower' },
+              { type: 'changeAffinity', npcId: 'npc_rowan', delta: 2 },
+            ],
+          },
+          { text: 'I’ll leave you to your vigil for now.', nextNodeId: null },
+        ],
+      },
+      intro_spellsword: {
+        id: 'intro_spellsword',
+        speakerName: 'Rowan Hale',
+        speakerTitle: 'Oathsworn Squire',
+        speakerNpcId: 'npc_rowan',
+        text: '"Silvered steel and a hunter’s harness—good. Sir Haldor died behind this barred door, and no one passed these stairs."',
+        choices: [
+          {
+            text: 'Unbar the door, Rowan. Let a tracker read the room.',
+            tag: 'origin',
+            nextNodeId: 'unbar_door',
+            effects: [
+              { type: 'setFlag', flag: 'met_rowan', value: true },
+              { type: 'setFlag', flag: 'tower_unbarred', value: true },
               { type: 'advanceQuest', questId: 'mq_ironbound_silence', stageId: 'inspect_tower' },
               { type: 'changeAffinity', npcId: 'npc_rowan', delta: 2 },
             ],
@@ -624,6 +680,8 @@ export const ALDERBROOK_DIALOGUES: DialogueScript[] = [
     entryNodeId: 'intro',
     conditionalEntries: [
       { condition: { type: 'hasFlag', flag: 'met_corin' }, nodeId: 'return_shop' },
+      { condition: { type: 'styleTagIs', style: 'shinobi' }, nodeId: 'intro_shinobi' },
+      { condition: { type: 'styleTagIs', style: 'spellsword' }, nodeId: 'intro_spellsword' },
     ],
     nodes: {
       intro: {
@@ -631,11 +689,59 @@ export const ALDERBROOK_DIALOGUES: DialogueScript[] = [
         speakerName: 'Corin Weaver',
         speakerTitle: 'Outfitter & Dyer',
         speakerNpcId: 'npc_corin',
-        text: '"Need a witch hat, shinobi cowl, recurve bow, or a fresh dye bath for that tunic? Step right up!"',
+        text: '"Need a shinobi cowl, fur mantle, silvered blade, or a fresh dye bath? Try anything on right here!"',
         choices: [
           {
             text: 'Show me your gear and dye vat.',
             tag: 'quest',
+            nextNodeId: null,
+            effects: [
+              { type: 'setFlag', flag: 'met_corin', value: true },
+              { type: 'openModal', modal: 'tailor' },
+            ],
+          },
+          {
+            text: 'Any word on the relic-hunters heading north?',
+            tag: 'insight',
+            nextNodeId: 'corin_tip',
+            effects: [{ type: 'setFlag', flag: 'met_corin', value: true }],
+          },
+        ],
+      },
+      intro_shinobi: {
+        id: 'intro_shinobi',
+        speakerName: 'Corin Weaver',
+        speakerTitle: 'Outfitter & Dyer',
+        speakerNpcId: 'npc_corin',
+        text: '"Ooh, masked and light-footed! Step up—I’ve got fluttering scarves, shadow wraps, and midnight dyes to finish that silhouette."',
+        choices: [
+          {
+            text: 'Let’s try on your shadow gear and dyes.',
+            tag: 'origin',
+            nextNodeId: null,
+            effects: [
+              { type: 'setFlag', flag: 'met_corin', value: true },
+              { type: 'openModal', modal: 'tailor' },
+            ],
+          },
+          {
+            text: 'Any word on the relic-hunters heading north?',
+            tag: 'insight',
+            nextNodeId: 'corin_tip',
+            effects: [{ type: 'setFlag', flag: 'met_corin', value: true }],
+          },
+        ],
+      },
+      intro_spellsword: {
+        id: 'intro_spellsword',
+        speakerName: 'Corin Weaver',
+        speakerTitle: 'Outfitter & Dyer',
+        speakerNpcId: 'npc_corin',
+        text: '"Now that’s a proper monster-hunter’s coat! Care to test a dark shoulder cape or fresh dye on the mirror?"',
+        choices: [
+          {
+            text: 'Open the mirror and show me what you stock.',
+            tag: 'origin',
             nextNodeId: null,
             effects: [
               { type: 'setFlag', flag: 'met_corin', value: true },
