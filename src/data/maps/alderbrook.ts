@@ -79,6 +79,9 @@ export const ALDERBROOK_MAP: MapDefinition = {
   spawnPoints: {
     south_gate: { tileX: 17, tileY: 23, facing: 'up' },
     north_arch: { tileX: 17, tileY: 4, facing: 'down' },
+    from_inn: { tileX: 8, tileY: 10, facing: 'down' },
+    from_tower: { tileX: 21, tileY: 10, facing: 'down' },
+    from_smithy: { tileX: 7, tileY: 19, facing: 'down' },
   },
   ground: buildAlderbrookGround(),
   buildings: [
@@ -92,8 +95,10 @@ export const ALDERBROOK_MAP: MapDefinition = {
       tileH: 6,
       roofTone: 'terracotta',
       chimney: true,
-      doorExamineText:
-        'Warm laughter, clinking tankards, and roasted rosemary drift from The Copper Kettle.',
+      doorPortal: {
+        targetMapId: 'alderbrook_inn_int',
+        targetSpawnId: 'entry',
+      },
     },
     {
       id: 'haldor_tower',
@@ -105,8 +110,13 @@ export const ALDERBROOK_MAP: MapDefinition = {
       tileH: 6,
       roofTone: 'slate',
       chimney: false,
-      doorExamineText:
-        'Crimson watch-wax seals the iron-bound oak door. A faint trace of burnt cedar lingers in the air.',
+      doorPortal: {
+        targetMapId: 'alderbrook_tower_int',
+        targetSpawnId: 'entry',
+        requiredFlag: 'tower_unbarred',
+        lockedText:
+          'Sealed by crimson Watch wax. Speak with Rowan Hale by the steps to get inside.',
+      },
     },
     {
       id: 'bram_smithy',
@@ -118,8 +128,10 @@ export const ALDERBROOK_MAP: MapDefinition = {
       tileH: 5,
       roofTone: 'moss',
       chimney: true,
-      doorExamineText:
-        'Heat rolls from the hearth. Forged blades and tongs line the timber wall beneath Bram’s awning.',
+      doorPortal: {
+        targetMapId: 'alderbrook_smithy_int',
+        targetSpawnId: 'entry',
+      },
     },
     {
       id: 'maple_cottage',
@@ -132,7 +144,7 @@ export const ALDERBROOK_MAP: MapDefinition = {
       roofTone: 'terracotta',
       chimney: true,
       doorExamineText:
-        'Inside sits a modest stone hearth, solid oak floorboards, and room for two chairs by the fire.',
+        'Locked and shuttered. Ask Mirella at The Copper Kettle about the cottage deed.',
     },
   ],
   props: [
@@ -318,11 +330,11 @@ export const ALDERBROOK_MAP: MapDefinition = {
   ],
   npcs: [
     { npcId: 'npc_sera', tileX: 14, tileY: 15, facing: 'right' },
-    { npcId: 'npc_rowan', tileX: 21, tileY: 10, facing: 'down' },
+    { npcId: 'npc_rowan', tileX: 22, tileY: 10, facing: 'down' },
     { npcId: 'npc_maren', tileX: 30, tileY: 16, facing: 'left' },
     { npcId: 'npc_bram', tileX: 8, tileY: 19, facing: 'right' },
-    { npcId: 'npc_mirella', tileX: 8, tileY: 10, facing: 'down' },
-    { npcId: 'npc_pip', tileX: 10, tileY: 10, facing: 'right' },
+    { npcId: 'npc_mirella', tileX: 9, tileY: 10, facing: 'down' },
+    { npcId: 'npc_pip', tileX: 11, tileY: 10, facing: 'right' },
     { npcId: 'npc_corin', tileX: 20, tileY: 16, facing: 'left' },
   ],
   wildlife: [

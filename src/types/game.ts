@@ -214,9 +214,20 @@ export type GroundTileType =
   | 'bridge'
   | 'flowers'
   | 'tall_grass'
-  | 'stone_plaza';
+  | 'stone_plaza'
+  | 'wood_floor'
+  | 'stone_floor'
+  | 'rug'
+  | 'int_wall';
 
 export type BuildingKind = 'cottage' | 'tavern' | 'smithy' | 'tower' | 'cottage_forsale';
+
+export interface DoorPortalDef {
+  targetMapId: string;
+  targetSpawnId: string;
+  requiredFlag?: string;
+  lockedText?: string;
+}
 
 export interface BuildingDef {
   id: string;
@@ -230,6 +241,7 @@ export interface BuildingDef {
   chimney?: boolean;
   doorExamineText?: string;
   doorDialogueId?: string;
+  doorPortal?: DoorPortalDef;
   signText?: string;
 }
 
@@ -257,7 +269,21 @@ export type PropKind =
   | 'for_sale_sign'
   | 'well'
   | 'shrub'
-  | 'stone_arch';
+  | 'stone_arch'
+  | 'hearth_fire'
+  | 'table_clues'
+  | 'tipped_chair'
+  | 'muddy_prints'
+  | 'wall_shelf'
+  | 'inn_table'
+  | 'cider_cask'
+  | 'ledger_desk'
+  | 'door_mat'
+  | 'broken_cart'
+  | 'oath_stone'
+  | 'tremor_fissure'
+  | 'camp_tent'
+  | 'sealed_gate';
 
 export interface PropDef {
   id: string;
@@ -271,6 +297,7 @@ export interface PropDef {
   dialogueId?: string;
   openModal?: ActiveModal;
   onExamineFlag?: string;
+  onExamineEffects?: DialogueEffect[];
   clueOnExamine?: { id: string; title: string; text: string };
 }
 
@@ -339,6 +366,7 @@ export interface MapDefinition {
   subtitle: string;
   region: string;
   isSafeZone?: boolean;
+  isInterior?: boolean;
   width: number;
   height: number;
   lightingPreset: LightingPreset;

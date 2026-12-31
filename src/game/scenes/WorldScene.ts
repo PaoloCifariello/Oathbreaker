@@ -57,6 +57,7 @@ export class WorldScene extends Phaser.Scene {
   private focusMarker!: Phaser.GameObjects.Text;
   private unsubEvents: Array<() => void> = [];
   private portalCooldown = 0;
+  private isTransitioning = false;
 
   constructor() {
     super('WorldScene');
@@ -68,6 +69,7 @@ export class WorldScene extends Phaser.Scene {
     this.interactables = [];
     this.currentTarget = null;
     this.portalCooldown = 650;
+    this.isTransitioning = false;
 
     const store = useGameStore.getState();
     const map = MAP_REGISTRY[store.currentMapId] ?? MAP_REGISTRY['alderbrook']!;
@@ -79,7 +81,13 @@ export class WorldScene extends Phaser.Scene {
 
     const staticColliders = this.physics.add.staticGroup();
     this.ambiance = new AmbianceSystem(this);
-    this.lighting = new LightingSystem(this, worldW, worldH, store.timeOfDay);
+    this.lighting = new LightingSystem(
+      this,
+      worldW,
+      worldH,
+      map.isInterior ? 'golden_hour' : store.timeOfDay,
+      Boolean(map.isInterior),
+    );
     this.npcSystem = new NpcSystem(this, this.ambiance);
     this.combatSystem = new CombatSystem(this);
 
@@ -197,17 +205,27 @@ export class WorldScene extends Phaser.Scene {
       .setDepth(1680)
       .setVisible(false);
 
-    // 7. Crisp integer pixel-perfect camera that ALWAYS covers 100% of the viewport (zero side bands!)
+    // 7. Crisp integer pixel-perfect camera (interiors center cozily at 3x; exteriors fill 100% of viewport!)
     const cam = this.cameras.main;
-    cam.setZoom(this.computeCoverZoom(worldW, worldH));
     cam.setRoundPixels(true);
-    cam.setBounds(0, 0, worldW, worldH);
-    cam.startFollow(this.player, true, 0.12, 0.12);
+    const applyCameraLayout = () => {
+      if (map.isInterior) {
+        cam.setZoom(3);
+        cam.removeBounds();
+        cam.stopFollow();
+        cam.centerOn(worldW / 2, worldH / 2);
+      } else {
+        cam.setZoom(this.computeCoverZoom(worldW, worldH));
+        cam.setBounds(0, 0, worldW, worldH);
+        cam.startFollow(this.player, true, 0.12, 0.12);
+      }
+    };
+    applyCameraLayout();
+    cam.fadeIn(160, 20, 14, 13);
 
     const onResize = () => {
       if (!this.scene.isActive() || useGameStore.getState().combat) return;
-      cam.setZoom(this.computeCoverZoom(worldW, worldH));
-      cam.setBounds(0, 0, worldW, worldH);
+      applyCameraLayout();
     };
     this.scale.on(Phaser.Scale.Events.RESIZE, onResize);
 
@@ -320,20 +338,36 @@ export class WorldScene extends Phaser.Scene {
     }
   }
 
+  private transitionToMap(mapId: string, spawnId: string): void {
+    if (this.isTransitioning) return;
+    this.isTransitioning = true;
+    this.player.setVelocity(0, 0);
+    const cam = this.cameras.main;
+    cam.once(Phaser.Cameras.Scene2D.Events.FADE_OUT_COMPLETE, () => {
+      useGameStore.getState().travelToMap(mapId, spawnId);
+    });
+    cam.fadeOut(150, 20, 14, 13);
+  }
+
   private renderGround(map: MapDefinition, staticColliders: Phaser.Physics.Arcade.StaticGroup): void {
-    // 1. Animated water tiles placed underneath baked riverbank lips so layered banks frame water crisply!
+    // 1. Animated water tiles + interior perimeter wall colliders
     for (let y = 0; y < map.height; y++) {
       for (let x = 0; x < map.width; x++) {
         const t = map.ground[y]?.[x] ?? 'grass';
-        if (t !== 'water') continue;
-        const phase = (x + y) % 3;
-        const img = this.add.image(x * TILE_SIZE, y * TILE_SIZE, `tile_water_${phase}`).setOrigin(0);
-        img.setDepth(0);
-        this.waterTiles.push({ img, phase });
+        if (t === 'water') {
+          const phase = (x + y) % 3;
+          const img = this.add.image(x * TILE_SIZE, y * TILE_SIZE, `tile_water_${phase}`).setOrigin(0);
+          img.setDepth(0);
+          this.waterTiles.push({ img, phase });
 
-        const block = this.add.rectangle(x * TILE_SIZE + 8, y * TILE_SIZE + 8, TILE_SIZE, TILE_SIZE);
-        this.physics.add.existing(block, true);
-        staticColliders.add(block);
+          const block = this.add.rectangle(x * TILE_SIZE + 8, y * TILE_SIZE + 8, TILE_SIZE, TILE_SIZE);
+          this.physics.add.existing(block, true);
+          staticColliders.add(block);
+        } else if (t === 'int_wall') {
+          const block = this.add.rectangle(x * TILE_SIZE + 8, y * TILE_SIZE + 8, TILE_SIZE, TILE_SIZE);
+          this.physics.add.existing(block, true);
+          staticColliders.add(block);
+        }
       }
     }
 
@@ -371,7 +405,25 @@ export class WorldScene extends Phaser.Scene {
         this.lighting.addWarmLight(px + w - 15, py + h - 22, 42);
       }
 
-      if (b.doorExamineText) {
+      if (b.doorPortal) {
+        const dp = b.doorPortal;
+        this.interactables.push({
+          id: `door_${b.id}`,
+          x: px + w / 2,
+          y: py + h + 2,
+          radius: 26,
+          label: b.name,
+          actionHint: 'Enter',
+          onInteract: () => {
+            const st = useGameStore.getState();
+            if (dp.requiredFlag && !st.flags[dp.requiredFlag]) {
+              st.showExamine(b.name, dp.lockedText ?? 'The door is barred.');
+              return;
+            }
+            this.transitionToMap(dp.targetMapId, dp.targetSpawnId);
+          },
+        });
+      } else if (b.doorExamineText) {
         this.interactables.push({
           id: `door_${b.id}`,
           x: px + w / 2,
@@ -392,11 +444,17 @@ export class WorldScene extends Phaser.Scene {
       const px = pr.tileX * TILE_SIZE + 8;
       const py = pr.tileY * TILE_SIZE + 12;
 
-      const isAnimated = pr.kind === 'fountain' || pr.kind === 'anvil_forge';
+      const isAnimated =
+        pr.kind === 'fountain' || pr.kind === 'anvil_forge' || pr.kind === 'hearth_fire';
       const texKey = isAnimated ? `prop_${pr.kind}_0` : `prop_${pr.kind}`;
       const img = this.add.image(px, py, texKey).setOrigin(0.5, 0.85);
-      const isWaterSurfaceProp = pr.kind === 'lilypad' || pr.kind === 'river_rock';
-      img.setDepth(isWaterSurfaceProp ? 2 : pr.kind === 'stone_arch' ? py + 12 : py);
+      const isFlatFloorProp =
+        pr.kind === 'lilypad' ||
+        pr.kind === 'river_rock' ||
+        pr.kind === 'muddy_prints' ||
+        pr.kind === 'door_mat' ||
+        pr.kind === 'tremor_fissure';
+      img.setDepth(isFlatFloorProp ? 2 : pr.kind === 'stone_arch' ? py + 12 : py);
 
       if (isAnimated) {
         this.animatedProps.push({ img, prefix: `prop_${pr.kind}` });
@@ -464,13 +522,25 @@ export class WorldScene extends Phaser.Scene {
           id: pr.id,
           x: px,
           y: py,
-          radius: pr.kind === 'fountain' || pr.kind === 'stone_arch' ? 38 : 26,
+          radius:
+            pr.kind === 'fountain' ||
+            pr.kind === 'stone_arch' ||
+            pr.kind === 'sealed_gate' ||
+            pr.kind === 'broken_cart'
+              ? 36
+              : 26,
           label: pr.examineTitle ?? 'Inspect',
           actionHint: 'Examine',
           onInteract: () => {
-            useGameStore
-              .getState()
-              .showExamine(pr.examineTitle ?? 'Notice', pr.examineText!, pr.onExamineFlag);
+            const st = useGameStore.getState();
+            if (pr.id === 'inn_cask' && !st.flags['sipped_inn_cider']) {
+              st.healPlayer(15);
+              st.pushToast('Warmed by spiced cider (+15 HP)', 'affinity');
+            }
+            if (pr.onExamineEffects) {
+              st.applyEffects(pr.onExamineEffects);
+            }
+            st.showExamine(pr.examineTitle ?? 'Notice', pr.examineText!, pr.onExamineFlag);
           },
         });
       }
@@ -606,7 +676,7 @@ export class WorldScene extends Phaser.Scene {
         ) {
           if (portal.targetMapId && portal.targetSpawnId) {
             this.portalCooldown = 1000;
-            store.travelToMap(portal.targetMapId, portal.targetSpawnId);
+            this.transitionToMap(portal.targetMapId, portal.targetSpawnId);
             return;
           }
         }

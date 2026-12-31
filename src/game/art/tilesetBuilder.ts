@@ -19,6 +19,10 @@ export function buildWorldTileTextures(scene: Phaser.Scene): void {
     'flowers',
     'tall_grass',
     'stone_plaza',
+    'wood_floor',
+    'stone_floor',
+    'rug',
+    'int_wall',
   ];
 
   for (const type of types) {
@@ -181,6 +185,53 @@ function paintGroundTile(p: PixelCanvas, type: GroundTileType, v: number): void 
       p.px(x + 1, 2, W.woodDark); // nail
       p.px(x + 1, 13, W.woodDark); // nail
     }
+    return;
+  }
+
+  if (type === 'wood_floor') {
+    // Warm tavern/cottage oak floor planks
+    p.rect(0, 0, 16, 16, '#5c3b28');
+    for (let y = 0; y < 16; y += 4) {
+      p.rect(0, y, 16, 3, y % 8 === 0 ? '#7d5236' : '#70472e');
+      p.hline(0, y, 16, '#946545');
+      const seamX = (y * 3 + v * 5) % 14 + 1;
+      p.vline(seamX, y, 3, '#472c1e');
+    }
+    return;
+  }
+
+  if (type === 'stone_floor') {
+    // Weathered watchtower / smithy interior flagstones
+    p.rect(0, 0, 16, 16, '#52494d');
+    p.rect(1, 1, 14, 14, v % 2 === 0 ? '#756b6e' : '#6b6266');
+    p.hline(1, 1, 13, '#8c8182');
+    p.vline(1, 1, 13, '#8c8182');
+    p.hline(2, 14, 13, '#574e52');
+    if (v === 2) p.rect(6, 7, 3, 1, '#574e52');
+    return;
+  }
+
+  if (type === 'rug') {
+    // Cozy woven wine-and-gold interior rug
+    p.rect(0, 0, 16, 16, '#6e232e');
+    p.rect(1, 1, 14, 14, '#94323f');
+    p.hline(1, 1, 14, '#c78c38');
+    p.hline(1, 14, 14, '#c78c38');
+    p.rect(4, 4, 8, 8, '#7d2834');
+    p.rect(6, 6, 4, 4, '#d9a441');
+    p.rect(7, 7, 2, 2, '#94323f');
+    return;
+  }
+
+  if (type === 'int_wall') {
+    // Warm timber-and-stone interior perimeter wall
+    p.rect(0, 0, 16, 16, '#261a1e');
+    p.rect(0, 2, 16, 11, '#4f3a31');
+    p.rect(0, 2, 16, 3, '#6e5244');
+    p.hline(0, 12, 16, '#362621');
+    // Subtle stone wainscot course along bottom
+    p.rect(0, 13, 16, 3, '#5c5357');
+    p.hline(1 + (v * 3) % 8, 14, 5, '#73686c');
   }
 }
 

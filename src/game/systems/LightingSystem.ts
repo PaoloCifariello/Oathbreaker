@@ -18,9 +18,17 @@ export class LightingSystem {
   private sunWashOverlay: Phaser.GameObjects.Rectangle;
   private lights: PixelLight[] = [];
   private timeOfDay: TimeOfDay = 'golden_hour';
+  private isInterior = false;
 
-  constructor(scene: Phaser.Scene, worldW: number, worldH: number, initial: TimeOfDay) {
+  constructor(
+    scene: Phaser.Scene,
+    worldW: number,
+    worldH: number,
+    initial: TimeOfDay,
+    isInterior = false,
+  ) {
     this.scene = scene;
+    this.isInterior = isInterior;
     // Cool/warm atmospheric grading overlay strictly aligned to map bounds
     this.tintOverlay = scene.add
       .rectangle(0, 0, worldW, worldH, 0x000000, 0)
@@ -49,7 +57,10 @@ export class LightingSystem {
 
   setTimeOfDay(tod: TimeOfDay): void {
     this.timeOfDay = tod;
-    if (tod === 'afternoon') {
+    if (this.isInterior) {
+      this.tintOverlay.setFillStyle(0x241816, 0.16);
+      this.sunWashOverlay.setFillStyle(0xffa947, 0.05);
+    } else if (tod === 'afternoon') {
       this.tintOverlay.setFillStyle(0xfff4d4, 0.03);
       this.sunWashOverlay.setFillStyle(0xffe6a6, 0.04);
     } else if (tod === 'golden_hour') {
@@ -65,8 +76,13 @@ export class LightingSystem {
   }
 
   private applyLightIntensity(): void {
-    const alpha =
-      this.timeOfDay === 'afternoon' ? 0.18 : this.timeOfDay === 'golden_hour' ? 0.56 : 0.92;
+    const alpha = this.isInterior
+      ? 0.78
+      : this.timeOfDay === 'afternoon'
+        ? 0.18
+        : this.timeOfDay === 'golden_hour'
+          ? 0.56
+          : 0.92;
     for (const l of this.lights) {
       l.baseAlpha = alpha;
       l.sprite.setAlpha(alpha);

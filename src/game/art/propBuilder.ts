@@ -451,6 +451,223 @@ export function buildPropTextures(scene: Phaser.Scene): void {
     p.rect(8, 8, 2, 2, '#d9a441');
   });
 
+  // =========================================================================
+  // INTERIOR & TRAILHEAD STORYTELLING PROPS
+  // =========================================================================
+
+  // Crackling Stone Hearth Fireplace (32x30 — 2 animated flame frames!)
+  for (let frame = 0; frame < 2; frame++) {
+    register(`prop_hearth_fire_${frame}`, 32, 30, (p) => {
+      p.rect(3, 2, 26, 25, W.stoneWallMid);
+      p.rect(2, 2, 28, 4, W.stoneWallLight);
+      p.rect(24, 6, 5, 21, W.stoneWallShadow);
+      p.rect(8, 12, 16, 13, '#211618');
+      // Logs & warm crackling flame
+      p.rect(10, 21, 12, 3, W.woodDark);
+      p.rect(11, 17 - frame, 10, 5, '#d94c25');
+      p.rect(13, 15 - frame, 6, 5, '#ff9c38');
+      p.rect(15, 17 - frame, 3, 3, '#fff0a6');
+      // Stone hearth lip
+      p.rect(2, 25, 28, 3, W.stoneWallLight);
+    });
+  }
+
+  // Watchtower Study Table with Wax Coin Seal & Parchment Map (34x24)
+  register('prop_table_clues', 34, 24, (p, sh) => {
+    sh?.ellipse(18, 19, 15, 4, W.shadowCast);
+    p.rect(4, 14, 3, 7, W.woodDark);
+    p.rect(27, 14, 3, 7, W.woodDark);
+    p.rect(2, 5, 30, 11, W.woodMid);
+    p.hline(2, 5, 30, W.woodTrim);
+    p.hline(2, 15, 30, W.woodDark);
+    // Unrolled parchment map + crimson wax seal + gleaming silver coin glint!
+    p.rect(6, 7, 11, 7, '#f2e4c4');
+    p.hline(8, 9, 6, '#9c7352');
+    p.hline(8, 11, 4, '#b8323e');
+    p.rect(21, 8, 5, 5, '#b8323e'); // wax puddle
+    p.rect(22, 9, 3, 3, '#dce6f5'); // unmarked silver coin imprint!
+    p.px(23, 9, '#ffffff');
+  });
+
+  // Overturned Oak Chair (18x18 — environmental clue in Watchtower)
+  register('prop_tipped_chair', 18, 18, (p, sh) => {
+    sh?.ellipse(10, 13, 7, 3, W.shadowCast);
+    p.rect(3, 8, 11, 4, W.woodMid);
+    p.hline(3, 8, 11, W.woodTrim);
+    p.rect(3, 4, 3, 9, W.woodDark);
+    p.rect(12, 11, 4, 2, W.woodDark);
+    p.rect(11, 5, 4, 2, W.woodDark);
+  });
+
+  // Damp River-Clay Muddy Boot Prints (20x16 — environmental visual clue!)
+  register(
+    'prop_muddy_prints',
+    20,
+    16,
+    (p) => {
+      // Pair of distinct wet muddy boot prints
+      p.rect(3, 8, 4, 5, '#4d3a30');
+      p.rect(4, 9, 2, 3, '#695043');
+      p.rect(3, 13, 4, 2, '#3b2b23');
+      p.rect(11, 2, 4, 5, '#4d3a30');
+      p.rect(12, 3, 2, 3, '#695043');
+      p.rect(11, 7, 4, 2, '#3b2b23');
+      p.px(8, 10, '#695043');
+    },
+    false,
+  );
+
+  // Stocked Timber Wall Shelf (30x24)
+  register('prop_wall_shelf', 30, 24, (p) => {
+    p.rect(2, 2, 26, 20, W.woodDark);
+    p.rect(3, 3, 24, 18, '#36231b');
+    p.hline(2, 10, 26, W.woodMid);
+    p.hline(2, 17, 26, W.woodMid);
+    // Colorful bottles, dye jars & rolled scrolls
+    p.rect(5, 5, 3, 5, '#588c53');
+    p.rect(10, 6, 3, 4, '#c94b3b');
+    p.rect(16, 5, 4, 5, '#5a789c');
+    p.rect(22, 6, 3, 4, '#e3ad42');
+    p.rect(6, 12, 5, 5, '#f2e4c4');
+    p.rect(14, 12, 4, 5, '#854987');
+    p.rect(21, 13, 4, 4, '#bf8b60');
+  });
+
+  // Cozy Round Tavern Table with Pewter Mugs & Bread (28x24)
+  register('prop_inn_table', 28, 24, (p, sh) => {
+    sh?.ellipse(15, 19, 12, 4, W.shadowCast);
+    p.rect(12, 14, 4, 7, W.woodDark);
+    p.ellipse(14, 11, 11, 6, W.woodMid);
+    p.ellipse(14, 10, 10, 5, W.woodLight);
+    // Loaf & foaming mugs
+    p.ellipse(11, 10, 3, 2, '#d99e4c');
+    p.rect(17, 8, 3, 4, '#8c97ab');
+    p.hline(17, 8, 3, '#fff6e0');
+    p.rect(7, 11, 3, 3, '#8c97ab');
+  });
+
+  // Tapped Spiced Apple Cider Cask (22x22)
+  register('prop_cider_cask', 22, 22, (p, sh) => {
+    sh?.ellipse(12, 17, 9, 3, W.shadowCast);
+    p.rect(3, 6, 16, 11, W.woodMid);
+    p.hline(3, 7, 16, W.woodTrim);
+    p.vline(7, 6, 11, '#c76434'); // copper hoop
+    p.vline(14, 6, 11, '#c76434');
+    p.rect(18, 11, 3, 2, '#e3ad42'); // brass tap
+  });
+
+  // Innkeeper Guest Ledger Counter Desk (34x22)
+  register('prop_ledger_desk', 34, 22, (p, sh) => {
+    sh?.ellipse(18, 18, 15, 3, W.shadowCast);
+    p.rect(2, 6, 30, 12, W.woodMid);
+    p.hline(2, 6, 30, W.woodTrim);
+    p.hline(2, 17, 30, W.woodDark);
+    // Open guestbook ledger + white feather quill
+    p.rect(10, 8, 12, 7, '#f7ebd0');
+    p.vline(16, 8, 7, '#b5a490');
+    p.hline(11, 10, 4, '#473028');
+    p.hline(17, 11, 4, '#473028');
+    p.px(23, 7, '#ffffff');
+    p.px(22, 8, '#f0e6d2');
+  });
+
+  // Woven Doorway Exit Mat (22x12)
+  register(
+    'prop_door_mat',
+    22,
+    12,
+    (p) => {
+      p.rect(1, 2, 20, 8, '#7a573d');
+      p.rect(2, 3, 18, 6, '#a68262');
+      p.hline(3, 4, 16, '#bf9b77');
+      p.hline(3, 7, 16, '#87674d');
+    },
+    false,
+  );
+
+  // Overturned Relic-Hunter Cart (38x26 — Alderbrook Hills visual storytelling!)
+  register('prop_broken_cart', 38, 26, (p, sh) => {
+    sh?.ellipse(20, 21, 16, 4, W.shadowCast);
+    // Tilted wooden cart bed
+    p.rect(6, 9, 22, 10, W.woodMid);
+    p.hline(6, 9, 22, W.woodTrim);
+    p.vline(12, 9, 10, W.woodDark);
+    p.vline(19, 9, 10, W.woodDark);
+    // Detached splintered wooden wheel
+    p.ellipse(30, 18, 5, 5, W.woodDark);
+    p.ellipse(30, 18, 3, 3, W.woodTrim);
+    p.px(30, 18, W.woodDark);
+    // Spilled canvas sack & rope
+    p.ellipse(10, 20, 5, 3, '#c7b89c');
+    p.px(9, 19, '#e6d8c0');
+  });
+
+  // Ancient Cracked Oath Standing Stone (24x36 — Alderbrook Hills landmark!)
+  register('prop_oath_stone', 24, 36, (p, sh) => {
+    sh?.ellipse(14, 31, 9, 3, W.shadowCast);
+    p.rect(6, 6, 12, 25, W.stoneWallMid);
+    p.rect(8, 3, 8, 4, W.stoneWallLight);
+    p.vline(7, 6, 24, W.stoneWallLight);
+    p.vline(16, 7, 23, W.stoneWallShadow);
+    // Jagged tremor crack + faint warm rune glyph
+    p.vline(12, 10, 7, '#261a1e');
+    p.vline(11, 16, 7, '#261a1e');
+    p.px(10, 13, '#f2ca5c');
+    p.px(13, 14, '#f2ca5c');
+    p.rect(6, 26, 4, 4, W.grassDark);
+  });
+
+  // Jagged Hillside Tremor Fissure (44x16 — visual proof of the Vault tremor!)
+  register(
+    'prop_tremor_fissure',
+    44,
+    16,
+    (p) => {
+      p.rect(4, 7, 14, 3, '#261a1e');
+      p.rect(16, 5, 16, 4, '#261a1e');
+      p.rect(30, 8, 10, 2, '#261a1e');
+      p.hline(5, 6, 12, W.bankMud);
+      p.hline(17, 4, 14, W.bankMud);
+      p.hline(17, 9, 13, W.stoneWallDark);
+      p.px(21, 6, '#e3ad42'); // faint warm shimmer deep in fissure
+      p.px(25, 7, '#7cb3bf');
+    },
+    false,
+  );
+
+  // Weathered Relic-Hunter Camp Tent & Cold Fire Ring (36x28)
+  register('prop_camp_tent', 36, 28, (p, sh) => {
+    sh?.ellipse(19, 23, 15, 4, W.shadowCast);
+    for (let y = 0; y < 17; y++) {
+      const span = 4 + Math.floor(y * 1.4);
+      const sx = 17 - Math.floor(span / 2);
+      p.hline(sx, 5 + y, span, y % 5 === 0 ? '#9e8562' : '#c4aa82');
+      p.hline(sx, 5 + y, Math.max(2, Math.floor(span / 2)), '#d9c29c');
+    }
+    // Dark tent flap opening
+    p.rect(14, 13, 6, 9, '#2b1e1b');
+    // Small stone fire ring to the right
+    p.ellipse(30, 21, 4, 2, W.stoneWallDark);
+    p.rect(29, 20, 3, 2, '#3d3638');
+  });
+
+  // Collapsed Limestone & Timber Trail Barricade (52x30 — sealed entrance to Old Mill Woods)
+  register('prop_sealed_gate', 52, 30, (p, sh) => {
+    sh?.ellipse(28, 25, 22, 4, W.shadowCast);
+    // Fallen mossy boulders
+    p.ellipse(15, 19, 10, 7, W.stoneWallMid);
+    p.ellipse(13, 17, 7, 4, W.stoneWallLight);
+    p.ellipse(35, 18, 11, 8, W.stoneWallDark);
+    p.ellipse(33, 16, 8, 5, W.stoneWallMid);
+    p.ellipse(25, 14, 9, 7, W.stoneWallMid);
+    p.ellipse(24, 12, 6, 4, W.stoneWallLight);
+    // Timber warning crossbeam
+    p.rect(6, 20, 40, 4, W.woodMid);
+    p.hline(6, 20, 40, W.woodTrim);
+    p.rect(9, 16, 3, 11, W.woodDark);
+    p.rect(40, 16, 3, 11, W.woodDark);
+  });
+
   // 15. Ginger Village Cat (18x16 — grounded with crisp contact shadow & tail-flick!)
   for (let frame = 0; frame < 2; frame++) {
     register(`wildlife_cat_${frame}`, 18, 16, (p, sh) => {
