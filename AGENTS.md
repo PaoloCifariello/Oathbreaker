@@ -26,6 +26,7 @@ npm run typecheck          # Strict TypeScript check (must pass with 0 errors)
 npm run validate:narrative # Validate Fact Blackboard rules, references & EN/IT parity
 npm run assets:export      # Bake deterministic PNG sheets & sorted JSON manifests offline
 npm run validate:assets    # Validate pack PNGs, bounds, anchors, palette keys & registry links
+npm run check:health       # Check TS file-size budgets, ratchet baseline & long-function warnings
 npm run build              # Typecheck + production bundle
 ```
 
@@ -74,5 +75,15 @@ npm run build              # Typecheck + production bundle
 - **One logical change per commit:** Keep commits small and single-purpose—never bundle unrelated refactors, formatting sweeps, docs, or new features into a bugfix commit.
 - **Explicit staging:** Stage files explicitly by path (or `git add -p` when one file mixes two changes); avoid blind `git add -A` / `git add .`.
 - **Conventional Commit subjects:** Keep subjects concise (`type(scope): imperative summary`, `<= 72` chars), adding a short body only when explaining *why*.
-- **Verify before finalizing:** Run `npm run typecheck`, relevant validators (`validate:narrative`, `validate:assets`), and `npm run build` before finalizing commits, and confirm `git status` is clean at the end of a task.
+- **Verify before finalizing:** Run `npm run check:health`, `npm run typecheck`, relevant validators (`validate:narrative`, `validate:assets`), and `npm run build` before finalizing commits, and confirm `git status` is clean at the end of a task.
 - **Safety boundaries:** Never commit `.env`, secrets, build artifacts, or stray debug files; never run `git push`, amend published commits, or rewrite history unless explicitly requested.
+
+---
+
+## 5. Code Health & Modularity Guardrails
+
+- **Run `npm run check:health` before finishing any task** (alongside `typecheck`, `validate:assets`, `validate:narrative`, and `build`). Logic/UI/store/script files warn at `>= 400` lines and fail `> 600`; declarative data files (`locales`, `maps`, `items`, `dialogueRules`, `palettes`) warn at `>= 700` and fail `> 1000`. Legacy monoliths are frozen in `scripts/codeHealthBaseline.json`—never raise `maxLines`, and lower `maxLines` in the same commit whenever a file shrinks by `>= 30` lines.
+- **Stop & Extract rule:** Never append new subsystems or feature logic onto a baseline monolith (`WorldScene.ts`, `ActionCombatSystem.ts`, `gameStore.ts`, `tilesetBuilder.ts`, `propBuilder.ts`, `AudioSystem.ts`, etc.). Extract a focused module (e.g., `src/game/combat/arcaneTechniques.ts`, `src/game/scene/stealthOverlay.ts`, `src/store/slices/...`) and wire only a thin call from the orchestrator.
+- **Cohesive modules, not micro-file spam:** Target clean **150–400 line** files grouped by responsibility (state, rendering, combat rules, data). Do not create Java-style boilerplate abstractions or dozens of 20-line files.
+- **Function & readability hygiene:** Keep functions focused (`~60–80` lines max where practical; `check:health` warns above `120`), prefer early returns over deep nesting, avoid silent helper duplication across packs, and avoid untyped `any` casts without an explicit reason.
+- **Never mix large refactors with feature commits:** Splitting a legacy monolith must be its own zero-behavior-change pass with small, atomic commits.
