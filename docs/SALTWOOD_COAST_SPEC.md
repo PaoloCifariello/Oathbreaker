@@ -1,6 +1,6 @@
 # Blueprint Spec: World Map (`pack-world-map-signposts`), Region II (`pack-region2-saltwood-coast`) & Arcane Track (`arcane_rune`)
 
-> **Status:** Active Planning (Blueprint — Ready for Approval; Zero Gameplay Code Written Yet)
+> **Status:** Approved Blueprint (Pass A Implementing Now; Pass B & C Queued)
 > **Scope:** Reusable Crossroads Signpost & Pixel Parchment World Map (`pack-world-map-signposts`) + Region II Biome (`Saltwood Cliff Road`, `Saltwood Harbor`, `Vault II: The Tide-Sunken Sanctum`) + Discipline Track #2 (`arcane_rune` plugging into `src/systems/abilities/`) + activating the `RUNE` stat cleanly across existing Arcane gear.
 > **Design Pillars:** *Blood & Wine* sunlit coastal contrast × *Zelda* tide-lock spatial puzzles × *RDR2* chore-free freedom; anti-bloat prose (`<= 25` words/box, 1-line inspections); strict stepped pixel lighting (zero smooth blurs); 4-stat ceiling (`ATK`, `DEF`, `RUNE`, signed `STEALTH`) + weapon-native burst; `en` + `it` `registerLocaleSlice` parity (straight ASCII quotes, gender-aware Italian); 100% save-safe (`schemaVersion: 6 -> 7`).
 
@@ -22,11 +22,12 @@ We want Region II to feel genuinely larger and airier than earlier `32x22` / `36
 | **`PuzzleSystem` & Type Safety** | Compile-time TypeScript validation on every `GroundTileType`, `PropKind`, `NpcId`, `EnemyId`, `PortalDef`, and tile coordinate used by `PuzzleSystem`. | Object-layer properties are untyped strings at edit time; requires writing a custom `.tmj` parser + schema validator. |
 | **`validate:assets` & Pipeline Impact** | **Zero pipeline churn.** `scripts/validateAssets.ts` continues validating character/NPC/enemy/weapon/FX PNG+JSON manifests strictly. | Needs new tileset baking + `.tmj` validation hooks in `scripts/assets/` and `scripts/validateAssets.ts`. |
 
-### Concrete Recommendation Before Pass B
+### Concrete Recommendation Before Pass B (Locked)
 
 **Choose Option A: Layered Declarative TS Map Modules backed by a tiny shared `src/data/mapBuilder.ts` helper** (`parseTerrainGrid(rows, legend)` + `paintRect` / `paintStrip`), organizing each map file into clean declarative layers (`terrain`, `buildings`, `props`, `puzzles`, `npcs`, `enemies`, `chests`, `portals`).
 
-- **Why:** It delivers genuinely large `56x36` / `44x36` maps immediately with **zero bloated TS literals**, keeps our 8-neighbor autotiler and `PuzzleSystem` 100% native, preserves strict `npm run typecheck` + `npm run validate:assets`, and honors our locked decision to defer a Tiled `.tmj` importer until Region III (`pack-region3-amberpine-ridge`, `70x50+` highlands) if/when GUI authoring pays for itself.
+- **Strict Validation Contract:** `parseTerrainGrid(rows, legend)` **must throw loudly** on any mismatched row width or unknown legend character so map authoring mistakes fail immediately at load/validation time.
+- **Why:** It delivers genuinely large `56x36` / `44x36` maps immediately with **zero bloated TS literals**, keeps our 8-neighbor autotiler and `PuzzleSystem` 100% native, preserves strict `npm run typecheck` + `npm run validate:assets`, and defers Tiled `.tmj` evaluation cleanly to Region III (`pack-region3-amberpine-ridge`, `70x50+` highlands) if/when GUI authoring pays for itself.
 
 ---
 
@@ -44,31 +45,32 @@ We want Region II to feel genuinely larger and airier than earlier `32x22` / `36
     - `registerPortalOverride(mapId, propId, portalDef)` *(used in Pass B to unlock `saltwood_quay_alley`'s `quay_harbor_arch` with zero edits to `shadowCellarShinobi`!)*
   - `WorldScene` checks `getSignpostBinding(map.id, prop.id)` on `[E]` interact -> discovers `nodeId` (if new) and opens `ActiveModal = 'world_map'`.
   - Walking onto any map linked to a `WorldMapNode` auto-discovers its pin with a brief parchment chime + toast.
-  - Existing signposts bind declaratively without modifying their packs:
-    - `alderbrook` -> `south_signpost` (`(15, 22)`) -> **`node_alderbrook`**
-    - `old_mill_woods` -> `woods_entry_sign` (`(18, 24)`) -> **`node_old_mill_woods`**
-    - `saltwood_cliff_road` -> `cliff_crossroads_sign` -> **`node_saltwood_coast`**
-    - `saltwood_harbor` -> `harbor_pier_sign` -> **`node_saltwood_coast`** (upgrades landing point to Harbor Pier with a 1-click Cliff/Harbor sub-stop toggle!)
-    - `saltwood_quay_alley` -> `quay_harbor_arch` / dock post -> **`node_saltwood_quay`**
+  - **Node Simplicity (Locked):** `1 WorldMapNode = 1 targetMapId + 1 targetSpawnId` (no custom Cliff/Harbor sub-stop toggle UI).
+  - Existing signposts bind declaratively without modifying their packs (verified at build/validation time in `scripts/validateNarrative.ts`):
+    - `alderbrook` -> `south_signpost` (`(15, 22)`) -> **`node_alderbrook`** (`alderbrook`, `south_gate`)
+    - `old_mill_woods` -> `woods_entry_sign` (`(18, 24)`) -> **`node_old_mill_woods`** (`old_mill_woods`, `south_pass`)
+    - `saltwood_quay_alley` -> dedicated **`quay_dock_signpost`** -> **`node_saltwood_quay`** (`saltwood_quay_alley`, `west_harbor_arch`) — strictly separated from `quay_harbor_arch` (which becomes the Pass B portal to `saltwood_harbor`) so `[E]` never conflicts!
+    - *(Pass B)* `saltwood_cliff_road` -> `cliff_crossroads_sign` -> **`node_saltwood_coast`** (`saltwood_cliff_road`, `west_crossroads`), and `saltwood_harbor` -> `harbor_pier_sign` -> **`node_saltwood_harbor`** (`saltwood_harbor`, `harbor_west_gate`).
 - **Data Registries Touched:**
   - `PACK_REGISTRY` (`REGISTERED_PACKS`), `registerWorldMapNode`, `registerSignpostBinding`, `registerRoadVignette`, `registerLocaleSlice`.
   - `ActiveModal` adds `'world_map'`.
 - **Save-State Slice & Migration Defaults (`schemaVersion: 6 -> 7`):**
-  - Namespace: `packs['pack-world-map-signposts']` (fact alias: `world_map.*` added to `ALLOWED_FACT_PREFIXES` & `PACK_NAMESPACE_ALIASES`):
+  - Namespace: `packs['pack-world-map-signposts']` (fact alias: `world_map.*` added to `ALLOWED_FACT_PREFIXES` & `PACK_NAMESPACE_ALIASES`; `'saltwood.'` stays reserved for Pass B):
     ```ts
     {
       discoveredNodes: ['node_alderbrook'] as string[],
       seenVignettes: [] as string[],
       lastVisitedNode: 'node_alderbrook' as string,
       harborDiscovered: false,
+      harborDyeDiscount: false,
     }
     ```
   - **Save-Safe v2–v6 Migration Hydration:**
     - Existing saves load with zero data loss (characters, gear, dyes, gold, runes, techniques, quests, pack slices untouched).
-    - Auto-seeds `'node_old_mill_woods'` if existing save already has `vault1` facts or `old_mill_woods` defeated spawns; auto-seeds `'node_saltwood_quay'` if existing save has `shadow_cellar` facts or is currently on `saltwood_quay_alley`/`shadow_cellar`.
-    - In Pass B, `'node_saltwood_coast'` is reachable immediately from Alderbrook's signpost (open-world RDR2 agency: players can ride to the coast anytime without being forced to finish Vault I first!).
-- **Keybinding Check:**
-  - Keep World Map fast-travel grounded at **physical signposts** (`[E]`) plus an optional read-only map button inside `JournalModal` (`[J]`). Do **not** bind `[M]` (already global audio mute in `App.tsx`).
+    - Auto-seeds `'node_old_mill_woods'` if existing save already has `vault1` facts, `old_mill_woods` defeated spawns, or `currentMapId` is `old_mill_woods`/`vault1_cistern`; auto-seeds `'node_saltwood_quay'` if existing save has `shadow_cellar` facts, `saltwood_quay_alley`/`shadow_cellar` defeated spawns, or `currentMapId` is `saltwood_quay_alley`/`shadow_cellar`.
+    - In Pass B, `'node_saltwood_coast'` is open-world accessible from Alderbrook's signpost right away (zero forced Vault I gate).
+- **Keybinding & Read-Only View Check:**
+  - Keep World Map fast-travel grounded at **physical signposts** (`[E]` -> `'travel'` mode) plus a read-only `World Map` button inside `JournalModal` (`[J]` -> `'view'` mode with a 1-line hint to visit a signpost to travel; no teleporting from `[J]`). Keep `[M]` strictly as global audio mute in `App.tsx`.
 - **Dev Quick-Starts Preserved:**
   - Existing `DEV: Jump Post-Vault I` and `DEV: Jump Shadow Cellar` remain untouched in isolated `devSaveMode: true` slots (`oath_and_vault_dev_save_v1`).
 
@@ -91,13 +93,13 @@ We want Region II to feel genuinely larger and airier than earlier `32x22` / `36
 
 ### 2.3 Three Optional, Cleanly Skippable Roadside Vignettes
 
-Triggered **at most once each** when fast-traveling between regions via the World Map. Before moving, a compact parchment card offers **`[Stop & Look]`** or **`[Keep Riding]`** (1 click skips cleanly with zero penalty and completes travel immediately):
+Triggered **at most once each** when fast-traveling between regions via the World Map. Before moving, a compact parchment card offers the vignette choices plus **`[Keep Riding]`** (pressing `Esc` or `[Keep Riding]` skips cleanly, **records the vignette in `seenVignettes`** so skipped events never nag repeatedly, and completes travel without stranding input). Paid choices check `gold >= cost` and disable cleanly when unaffordable (never allowing negative gold):
 
 | ID | Route Trigger | Vignette Beat (<= 25 Words) | Choices (2-3 Max) & Tangible Payoff |
 | :--- | :--- | :--- | :--- |
-| `vig_dye_peddler` | Between Alderbrook & Saltwood Coast | A salt-dusted mule cart smelling of indigo and dried saffron sits tilted beside a milestone. | 1. **Browse bargain swatch (`10g`):** Grants `1x Spiced Apple Cider` + discounts next Harbor dye.<br>2. **Ask about Saltwood:** 1-line rumor mentioning Magister Orla's enclave.<br>3. **Keep riding:** Skip cleanly. |
-| `vig_wayfarer_shrine` | Any inter-region road trip | A salt-worn pre-kingdom mile-shrine holds a dry stone bowl and faded six-ring carving. | 1. **Touch bowl with a Rune / offer `5g`:** Restores full HP + grants `1x Raw Runeshard` (once).<br>2. **Leave it undisturbed:** Skip cleanly. |
-| `vig_rumor_campfire` | Approaching Saltwood Coast (if Shadow Cellar unseen) | Two off-duty harbor couriers roast mackerel by a cooling fire, trading whispers of under-dock blades. | 1. **Listen in:** 1-line clue hinting at the crescent-mark bulkhead beneath Saltwood's piers.<br>2. **Pass quietly:** Skip cleanly. |
+| `vig_dye_peddler` | Coastal-bound routes (`node_saltwood_coast` / `node_saltwood_quay`) | A salt-dusted mule cart smelling of indigo and dried saffron sits tilted beside a milestone. | 1. **Buy bargain bundle (`10g`):** Grants `1x Spiced Apple Cider` + sets `harborDyeDiscount: true`.<br>2. **Ask about Saltwood:** 1-line rumor mentioning Magister Orla's enclave.<br>3. **Keep riding:** Records seen & completes travel cleanly. |
+| `vig_wayfarer_shrine` | Any inter-region road trip | A salt-worn pre-kingdom mile-shrine holds a dry stone bowl and faded six-ring carving. | 1. **Offer `5g` coin:** Restores full HP + grants `1x Raw Runeshard` (once).<br>2. **Keep riding:** Records seen & completes travel cleanly. |
+| `vig_rumor_campfire` | Coastal-bound routes (`node_saltwood_coast` / `node_saltwood_quay`) | Two off-duty harbor couriers roast mackerel by a cooling fire, trading whispers of under-dock blades. | 1. **Listen in:** 1-line clue hinting at the crescent-mark bulkhead beneath Saltwood's piers.<br>2. **Keep riding:** Records seen & completes travel cleanly. |
 
 ---
 
@@ -111,7 +113,7 @@ Triggered **at most once each** when fast-traveling between regions via the Worl
   - World Map `node_saltwood_coast` connects `Alderbrook` <-> `saltwood_cliff_road` (`west_crossroads`) and (once reached) `saltwood_harbor` (`harbor_west_gate`).
   - `saltwood_cliff_road` (east arch) <-> `saltwood_harbor` (west arch).
   - `saltwood_cliff_road` (northeast cliff cove arch) <-> `vault2_tide_sanctum` (`cave_entry`).
-  - `saltwood_harbor` (southeast under-dock tide-gate) <-> `saltwood_quay_alley` (`west_harbor_arch`), automatically unlocking `quay_harbor_arch` via `registerPortalOverride(...)` with **zero edits** to `src/data/packs/shadowCellarShinobi/`.
+  - `saltwood_harbor` (southeast **covered under-dock tunnel** `harbor_to_quay_tunnel`) <-> `saltwood_quay_alley` (`west_harbor_arch`), automatically unlocking `quay_harbor_arch` via `registerPortalOverride(...)` with **zero edits** to `src/data/packs/shadowCellarShinobi/`. Framing the transition as a covered under-dock tunnel makes the sunlit `coastal_day` -> dark `coastal_night` alley lighting shift feel grounded and seamless.
   - Post-boss two-way shortcut: `vault2_tide_sanctum` (`north_sea_stair`) <-> `saltwood_harbor` (`cliff_terrace_gate`).
 - **Data Registries Touched:**
   - `PACK_REGISTRY`, `registerDisciplineTrack` (`arcane_rune`), `registerShop` (`saltwood_outfitter`), `registerWorldMapNode`, `registerSignpostBinding`, `registerPortalOverride`, `registerDialogueRules`, `registerLocaleSlice`, `registerAssetPack`.
@@ -190,19 +192,20 @@ Triggered **at most once each** when fast-traveling between regions via the Worl
 ```
 
 - **Cast (3 new grounded NPCs + 1 recurring companion hook):**
-  1. **`npc_orla`** — **Magister Orla** (*Runesmith Archivist / Arcane Mentor*, `role: 'companion'`, `behavior: 'watch'`). Crisp, warm-dry coastal scholar; speaks in tide, glass, and resonance metaphors.
-  2. **`npc_toma`** — **Toma** (*Harbor Outfitter*, `role: 'merchant'`, `behavior: 'idle'`). Sun-weathered textile & curio trader; stocks strictly **2 Arcane pieces** (`Wide-Brimmed Witch Hat`, `Starlight Circlet`), 2 coastal consumables, and 2 bright coastal dyes.
-  3. **`npc_bess`** — **Bess** (*Innkeeper, The Salt & Lantern*, `role: 'villager'`, `behavior: 'idle'`). Cheerful dockside host offering crisp 1-line harbor rumors (including a hint about the under-dock alley and Vault II's tides) + free hearth rest heal.
-  4. **Recurring Companion Hook (`npc_maren`):** Appears in the Scholar Enclave courtyard (`when: [{ fact: 'vault1.twistWitnessed', op: 'eq', value: true }]`) to connect Vault I's snapped clasp directly to Orla's charts—zero duplication of Maren's sprite sheet!
+  1. **`npc_orla`** — **Magister Orla** (*Runesmith Archivist / Arcane Mentor*, `role: 'companion'`, `behavior: 'watch'`). Crisp, warm-dry coastal scholar; speaks in tide, glass, and resonance metaphors. Includes a **fallback greeting for early visitors arriving before `vault1.twistWitnessed`** (still offers Arcane mentorship & coastal lore cleanly without assuming Vault I is finished).
+  2. **`npc_toma`** — **Toma** (*Harbor Outfitter*, `role: 'merchant'`, `behavior: 'idle'`). Sun-weathered textile & curio trader; stocks strictly **2 non-competing Arcane pieces** (`Wide-Brimmed Witch Hat` + `Runesmith's Coat`), 2 coastal consumables, and 2 bright coastal dyes (honoring `world_map.harborDyeDiscount`).
+  3. **`npc_bess`** — **Bess** (*Innkeeper, The Salt & Lantern*, `role: 'villager'`, `behavior: 'idle'`). Cheerful dockside host offering crisp 1-line harbor rumors (including a hint about the under-dock tunnel and Vault II's tides) + free hearth rest heal.
+  4. **Recurring Companion Continuity (`npc_maren`):** Appears in the Scholar Enclave courtyard once `vault1.twistWitnessed === true`—and in Pass B, add a matching `when: [{ fact: 'vault1.twistWitnessed', op: 'neq', value: true }]` guard on Alderbrook's `npc_maren` spawn (plus an optional 1-line note at East Brook) so Maren **never appears in two towns simultaneously**!
 
 #### Map 3 — `vault2_tide_sanctum` (*Vault II: The Tide-Sunken Sanctum*, `44x36`, `sea_cave`, `isInterior: false`)
 - **Camera Note:** `isInterior: false` (matching `vault1_cistern` & `shadow_cellar`) for smooth follow-camera across `44x36`.
-- **Spatial Tide-Lock Loop (Reusing `PuzzleSystem`):**
+- **Spatial Tide-Lock Loop (Reusing `PuzzleSystem` — all IDs prefixed `vault2_*`):**
   1. **South Sea-Cave Entry (`x=19..24, y=32..35`)** -> opens into the **Flooded Central Tidal Basin (`x=13..30, y=15..25`)**, where `waterLevel: 'high'` submerges the north causeway and central relic alcove.
-  2. **East Sea-Spout Gallery (`x=31..40, y=15..29`):** A surging sea-spout blocks the stone crossing (`freezeGates`). Cast **Frost Rune (`Q`)** (or Frost `Rune Lance`) to freeze the spout, cross, clear 1 `enemy_tide_construct`, and turn **Main Tide Sluice Wheel (`valve_vault2_tide`)**.
-  3. **Tide Drains (`high -> low`):** Exposes the Central Limestone Causeway + a tucked **West Tidal Alcove Chest** (`chest_vault2_scholar_coat`: **`arm_scholar_coat` — Runesmith's Coat**, `35g`, `1x Raw Runeshard`).
-  4. **West Brazier & Counterweight Gallery (`x=4..12, y=14..26`):** Kindle 2 damp salt-crusted braziers with **Fire Rune (`Q`)** and anchor the rune pressure plate (`pressureGates`) with **Shadow Rune Echo (`Q`)** to unbar the Sanctum Spire gate.
-  5. **North Sanctum Spire (`x=14..29, y=3..11`):** Ringed tidal chamber housing **The Brine-Warden** (`enemy_brine_warden`, `isBoss: true`), the **Chapter 2 Archive Lectern**, and the **North Sea-Stair Shortcut (`vault2_harbor_shortcut`)** climbing directly to Saltwood Harbor's cliff terrace!
+  2. **East Sea-Spout Gallery (`x=31..40, y=15..29`):** A surging sea-spout (`vault2_freeze_spout`) blocks the stone crossing (`freezeGates`). Cast **Frost Rune (`Q`)** (or Frost `Rune Lance`) to freeze the spout, cross, clear 1 `enemy_tide_construct`, and turn **Main Tide Sluice Wheel (`vault2_valve_tide`)**.
+  3. **Tide Drains (`high -> low`):** Exposes the Central Limestone Causeway + a tucked **West Tidal Alcove Chest** (`chest_vault2_starlight_circlet`: **`hat_silver_circlet` — Starlight Circlet**, `35g`, `1x Raw Runeshard`).
+  4. **West Brazier & Counterweight Gallery (`x=4..12, y=14..26`):** Kindle 2 damp salt-crusted braziers (`vault2_brazier_north`, `vault2_brazier_south`) with **Fire Rune (`Q`)** and anchor the rune pressure plate (`vault2_pressure_gate`) with **Shadow Rune Echo (`Q`)** to unbar the Sanctum Spire gate (`vault2_gate_sanctum`).
+  5. **Early-Visitor Anti-Softlock & Shadow Echo Check (Pass C):** Verify our reworked Shadow Rune (weighted Echo + `4.5s` cooldown) reliably holds `vault2_pressure_gate` open without timing friction, and place clear visual/rune hints (or optional temporary coastal attunement shards/pedestals if a player enters Region II before Vault I) so early open-world visitors are never soft-locked if missing Fire, Frost, or Shadow Runes.
+  6. **North Sanctum Spire (`x=14..29, y=3..11`):** Ringed tidal chamber housing **The Brine-Warden** (`enemy_brine_warden`, `isBoss: true`), the **Chapter 2 Archive Lectern**, and the **North Sea-Stair Shortcut (`vault2_harbor_shortcut`)** climbing directly to Saltwood Harbor's cliff terrace!
 
 ```text
    0           13          29          43
@@ -213,8 +216,8 @@ Triggered **at most once each** when fast-traveling between regions via the Worl
 11 ############=====[Inner Gate]====#####
 14 ## [Brazier]  (Drained Causeway)    ##  <- West: Fire Braziers + Shadow Plate
 18 ## [Plate]   [Flooded/Drained Basin]##  <- Center: Flooded until East Sluice turned!
-22 ## [Chest:     [Tide Construct]     ##  <- Chest: Runesmith's Coat (unlocked at low tide)
-25 ##  Coat]         |        [Freeze] ##  <- East: Frost-freeze sea-spout -> Sluice Wheel
+22 ## [Chest:     [Tide Construct]     ##  <- Chest: Starlight Circlet (unlocked at low tide)
+25 ##  Circlet]      |        [Freeze] ##  <- East: Frost-freeze sea-spout -> Sluice Wheel
 29 ################  |  ###  [Sluice]  ##
 33 ##           [Cave Entry]           ##  <- Portal back to Saltwood Cliff Road Cove
 35 ######################################
@@ -267,20 +270,20 @@ Registered via `registerDisciplineTrack('pack-region2-saltwood-coast', ARCANE_RU
 
 - **Combat Wiring (`ActionCombatSystem.ts`):**
   - Wire `stats.runePower` (already computed in `gameStore.ts`) into:
-    1. Direct `Q` Rune casts (`Fire` / `Frost` / `Shadow`): `+Math.round(stats.runePower * 1.8)` damage and cooldown trim `max(260ms, baseCd - stats.runePower * 15ms)`.
+    1. Direct `Q` Rune casts (`Fire` / `Frost` / `Shadow`): `+Math.round(stats.runePower * 1.8)` damage and safe cooldown scaling (aligned with our reworked `3.5s / 4.0s / 4.5s` Rune cooldowns: max `25-30%` reduction and a strict **`>= 2000ms` floor**, never re-enabling Rune spam!).
     2. `arcane_rune` techniques (`Rune Lance`, `Aegis Ward` shatter, `Resonance Burst`).
     3. `staff` melee/pulse strikes: `+Math.round(stats.runePower * 0.8)` elemental resonance damage (`nativeBurstKey: 'burst.rune'`).
 - **UI Wiring (`InventoryModal.tsx` & `VisualShopModal.tsx`):**
-  - `InventoryModal.tsx` already surfaces `RUNE +N` in the header strip when `> 0`. Extend `VisualShopModal.tsx`'s `primaryStat` selector to support `'RUNE'` alongside `'ATK' | 'DEF' | 'STEALTH'`, and display crisp cyan `RUNE +N` stat pills on Arcane cards with plain-language `Traits` tags (`Rune Amplify`, `Low Guard`) when non-neutral.
+  - `InventoryModal.tsx` already surfaces `RUNE +N` in the header strip when `> 0`. Extend `VisualShopModal.tsx`'s `primaryStat` selector to support `'RUNE'` alongside `'ATK' | 'DEF' | 'STEALTH'`—strictly sticking to our clean **4-stat ceiling (`ATK`, `DEF`, `RUNE`, signed `STEALTH`) + weapon-native burst** (no extra `Traits` pill row in `VisualShopModal`).
 - **Balanced Stat Pass on the 4 Existing Arcane Items in `src/data/items.ts` (Fragile at Melee Range!):**
 
 | Source (Strict 2-Shop / 2-Earned Split) | Item ID & Name | Slot | Balanced Stats (4-Stat Ceiling) | Existing Core PNG/JSON Reused |
 | :--- | :--- | :--- | :--- | :--- |
 | **Harbor Outfitter — Toma** *(Gear 1/2)* | `hat_wanderer` **Wide-Brimmed Witch Hat** (`35g`) | `headgear` | `DEF +1`, **`RUNE +2`** | `acc_wanderer_hat` |
-| **Harbor Outfitter — Toma** *(Gear 2/2)* | `hat_silver_circlet` **Starlight Circlet** (`52g`) | `headgear` | `ATK +1`, `DEF +0`, **`RUNE +3`** | `acc_circlet` |
-| **Harbor Outfitter — Toma** *(Consumables & Dyes)* | `cons_salt_flatbread` (+36 HP, `20g`), `cons_tide_draught` (+50 HP, `32g`), + 2 coastal dyes (`14g`: **Sun-Bleached Ochre**, **Adriatic Turquoise**, append-only indices in `palettes.ts`) | `consumable` / `dye` | — | PixelIcon + existing palette-swap |
+| **Harbor Outfitter — Toma** *(Gear 2/2)* | `arm_scholar_coat` **Runesmith's Coat** (`48g`) | `armor` | `DEF +2`, **`RUNE +3`** | `body_male_tunic`, `body_female_tunic` (indigo ramp `4`) |
+| **Harbor Outfitter — Toma** *(Consumables & Dyes)* | `cons_salt_flatbread` (+36 HP, `20g`), `cons_tide_draught` (+50 HP, `32g`), + 2 coastal dyes (`14g`, discounted via `harborDyeDiscount`: **Sun-Bleached Ochre**, **Adriatic Turquoise**, append-only indices in `palettes.ts`) | `consumable` / `dye` | — | PixelIcon + existing palette-swap |
 | **Earned: Magister Orla Lesson 1** *(Earned 1/2)* | `wpn_ashwood_staff` **Ashwood Focus Staff** | `weapon` | `ATK +5`, **`RUNE +4`**, `nativeBurstKey: 'burst.rune'` | `wpn_ashwood_staff`, `held_staff`, `sheath_staff`, `smear_staff` |
-| **Earned: Vault II Drained Basin Chest** *(Earned 2/2)* | `arm_scholar_coat` **Runesmith's Coat** | `armor` | `DEF +2`, **`RUNE +3`** | `body_male_tunic`, `body_female_tunic` (indigo ramp `4`) |
+| **Earned: Vault II Drained Basin Chest** *(Earned 2/2)* | `hat_silver_circlet` **Starlight Circlet** | `headgear` | `ATK +1`, `DEF +0`, **`RUNE +3`** | `acc_circlet` |
 
 - **Full-Set Balance Check:** Full Arcane set (`Staff + Coat + Circlet`) yields **`ATK +6`, `DEF +2`, `RUNE +10`, `STEALTH 0`** — high elemental reach & control, genuinely fragile in close melee compared to Warrior (`DEF 12+`, `STEALTH -5`) or Shinobi (`DEF 2-3`, `STEALTH +14`, high backstab).
 
@@ -309,9 +312,9 @@ Registered via `registerDisciplineTrack('pack-region2-saltwood-coast', ARCANE_RU
 - **Scope:**
   1. Create core `src/systems/worldMap/` (`registerWorldMapNode`, `registerSignpostBinding`, `registerRoadVignette`, `registerPortalOverride`).
   2. Bump `SCHEMA_VERSION: 6 -> 7` in `src/store/gameStore.ts` with safe v2–v6 hydration (`packs['pack-world-map-signposts']` + auto-discovery migration for already-visited maps) and add `'world_map'` to `ActiveModal`.
-  3. Add `'world_map.'` and `'saltwood.'` prefixes to `ALLOWED_FACT_PREFIXES` and `PACK_NAMESPACE_ALIASES`.
-  4. Wire `WorldScene.ts` to honor `registerSignpostBinding(...)`, `registerPortalOverride(...)`, and auto-discover nodes on map entry.
-  5. Build pixel-parchment `WorldMapModal.tsx` (4-pin layout, skippable roadside vignette card, zero icon spam) and author `src/data/packs/worldMapSignposts/` (nodes, 3 vignettes, EN+IT locales) connecting `Alderbrook` <-> `Vault I (Old Mill Woods)` <-> `Saltwood Quay Alley` with the `Saltwood Coast` coastal-road stub ready for Pass B.
+  3. Add `'world_map.'` prefix to `ALLOWED_FACT_PREFIXES` and `PACK_NAMESPACE_ALIASES` (keep `'saltwood.'` for Pass B).
+  4. Wire `WorldScene.ts` to honor `registerSignpostBinding(...)`, `registerPortalOverride(...)`, and auto-discover nodes on map entry, and add `validateNarrative.ts` assertions verifying every bound `mapId` + `propId` exists in `MAP_REGISTRY`.
+  5. Build pixel-parchment `WorldMapModal.tsx` (4-pin layout, read-only `[J]` view mode vs. signpost `'travel'` mode, `gold >= cost` + `Esc` safe skippable vignette card) and author `src/data/packs/worldMapSignposts/` (nodes, 3 vignettes, EN+IT locales, plus `quay_dock_signpost` on `saltwood_quay_alley`) connecting `Alderbrook` <-> `Vault I (Old Mill Woods)` <-> `Saltwood Quay Alley` with the `Saltwood Coast` coastal-road stub ready for Pass B.
 - **Verification:** `npm run typecheck`, `npm run validate:narrative`, `npm run build`, verify v6 -> v7 save load preserves all progress, test signpost travel + skipping a vignette + existing dev quick-starts.
 
 ### Pass B — `Saltwood Cliff Road` + `Saltwood Harbor` + `harbor_arch_stub` Unlock + `arcane_rune` Track & `RUNE` Stat Live
@@ -327,14 +330,14 @@ Registered via `registerDisciplineTrack('pack-region2-saltwood-coast', ARCANE_RU
 - **Scope:**
   1. Add `sea_cave_floor`, `tidal_water`, `archive_lectern`, `'sea_cave'` lighting, and dynamic tide-level `'sea_cave'` audio bed.
   2. Bake Vault II enemy sheets (`enemy_tide_construct`, `enemy_brine_warden`) via `npm run assets:export`.
-  3. Author `vault2_tide_sanctum` (`44x36`, `isInterior: false`) with Frost/Sluice outer tide-lock (`PuzzleSystem`), Fire+Shadow inner gate puzzle, `chest_vault2_scholar_coat` (`Runesmith's Coat`), `enemy_brine_warden` boss duel, Chapter 2 Sixth Oathkeeper / snapped clasp clues, two-way sea-stair shortcut to Saltwood Harbor, and Orla/Maren Chapter 2 epilogue rules unlocking `tech_resonance_burst`.
+  3. Author `vault2_tide_sanctum` (`44x36`, `isInterior: false`) with `vault2_*`-prefixed Frost/Sluice outer tide-lock (`PuzzleSystem`), Fire+Shadow inner gate puzzle (verified against reworked Shadow Rune + early-visitor anti-softlock), `chest_vault2_starlight_circlet` (`Starlight Circlet`), `enemy_brine_warden` boss duel, Chapter 2 Sixth Oathkeeper / snapped clasp clues, two-way sea-stair shortcut to Saltwood Harbor, and Orla/Maren Chapter 2 epilogue rules unlocking `tech_resonance_burst`.
 - **Verification:** `npm run assets:export`, `npm run validate:assets`, `npm run validate:narrative`, `npm run typecheck`, `npm run build`, plus full Vault II puzzle -> boss -> reveal -> shortcut -> save/reload playtest.
 
 ---
 
-## 6. Open Choices for Approval
+## 6. Locked Decisions & Refinements
 
-1. **Map Format:** Confirm **Layered Declarative TS + `parseTerrainGrid` ASCII helper** for Region II (`56x36` / `44x32` / `44x36`), reserving Tiled `.tmj` evaluation for Region III (`Amberpine Ridge`).
-2. **World Map Discovery Pace:** Confirm **open-world coastal access** (Alderbrook's signpost lets players travel to `Saltwood Cliff Road` right away without gating behind Vault I completion, while `Vault II` still works naturally with Fire/Frost/Shadow Runes).
-3. **NPC Names:** Confirm **Magister Orla** (Arcane Mentor / Maren's contact), **Toma** (Harbor Outfitter), and **Bess** (*The Salt & Lantern* innkeeper) — kept untranslated across `en` and `it`.
-4. **Arcane Technique Lineup:** Confirm `Focus Pulse` (passive) + `Rune Lance`, `Aegis Ward`, `Resonance Burst` (3 active moves) and the glass-cannon `DEF` trade-off on the 4 Arcane gear pieces (`Full set: ATK +6, DEF +2, RUNE +10`).
+1. **Map Format (Locked):** Option A — **Layered Declarative TS + `parseTerrainGrid` ASCII helper** (throwing loudly on mismatched row widths or unknown legend chars) for Region II (`56x36` / `44x32` / `44x36`), deferring Tiled `.tmj` evaluation to Region III (`70x50+`).
+2. **World Map Pace & Node Simplicity (Locked):** Open-world coastal access from Alderbrook's signpost in Pass B; `1 WorldMapNode = 1 targetMapId + 1 targetSpawnId` (no sub-stop toggle UI); `quay_dock_signpost` separated from `quay_harbor_arch`; `harborDyeDiscount: boolean` in `packs['pack-world-map-signposts']`; skipped vignettes recorded in `seenVignettes`.
+3. **NPC Names & Continuity (Locked):** **Magister Orla**, **Toma**, and **Bess** kept untranslated across `en`/`it`; hide `npc_maren` in Alderbrook (or leave a 1-line note at East Brook) once `vault1.twistWitnessed` moves her to Saltwood Harbor; fallback Orla greeting for early pre-Vault I visitors.
+4. **Arcane Split & Stat Discipline (Locked):** Toma stocks `Wide-Brimmed Witch Hat` (`headgear`) + `Runesmith's Coat` (`armor`); `Starlight Circlet` (`headgear`) moves into Vault II's drained-basin chest; zero `Traits` pill row in `VisualShopModal` (strict 4-stat ceiling + weapon-native burst); `RUNE` cooldown scaling capped at max `25-30%` reduction with a `>= 2000ms` floor; Vault II puzzle IDs prefixed `vault2_*`; `saltwood_harbor -> saltwood_quay_alley` framed as a covered under-dock tunnel.
