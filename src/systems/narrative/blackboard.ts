@@ -33,6 +33,7 @@ export interface BlackboardStateSnapshot {
 const PACK_NAMESPACE_ALIASES: Record<string, string> = {
   'pack-region1-vault1': 'vault1',
   'pack-shadow-cellar-shinobi': 'shadow_cellar',
+  'pack-world-map-signposts': 'world_map',
 };
 
 /**

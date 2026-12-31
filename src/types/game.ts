@@ -186,7 +186,7 @@ export interface InventoryItemInstance {
   rune: RuneElement;
 }
 
-export type ActiveModal = null | 'journal' | 'inventory' | 'tailor' | 'forge' | 'shop';
+export type ActiveModal = null | 'journal' | 'inventory' | 'tailor' | 'forge' | 'shop' | 'world_map';
 export type InventoryTab = 'all' | 'gear' | 'items' | 'techniques';
 
 export type NpcRole = 'villager' | 'companion' | 'merchant' | 'romance' | 'guard';

@@ -20,6 +20,13 @@ import {
   type FactPredicate,
   type NarrativeEffect,
 } from '@/systems/narrative';
+import {
+  getAllPortalOverrides,
+  getAllRoadVignettes,
+  getAllSignpostBindings,
+  getWorldMapNodeById,
+  getWorldMapNodes,
+} from '@/systems/worldMap';
 
 const KEY_PATTERN = /^[a-z][a-z0-9_.-]+$/i;
 
@@ -313,6 +320,75 @@ for (const track of getDisciplineTracks()) {
     for (const note of tech.tierNotes) {
       checkLocaleKey(note.summaryKey, `${kCtx}.tierNotes[${note.tier}]`);
     }
+  }
+}
+
+// =============================================================================
+// 2d. WORLD MAP NODES, SIGNPOST BINDINGS, PORTAL OVERRIDES & ROAD VIGNETTES
+// =============================================================================
+for (const node of getWorldMapNodes()) {
+  const nCtx = `WorldMapNode "${node.id}" (${node.packId})`;
+  checkLocaleKey(node.nameKey, `${nCtx}.nameKey`);
+  checkLocaleKey(node.subtitleKey, `${nCtx}.subtitleKey`);
+  checkLocaleKey(node.regionKey, `${nCtx}.regionKey`);
+  if (node.lockedHintKey) {
+    checkLocaleKey(node.lockedHintKey, `${nCtx}.lockedHintKey`);
+  }
+  if (!node.lockedStub) {
+    if (!node.targetMapId || !MAP_REGISTRY[node.targetMapId]) {
+      err(`[BROKEN_MAP_NODE] ${nCtx}: targetMapId "${node.targetMapId ?? ''}" not found in MAP_REGISTRY.`);
+    } else if (!node.targetSpawnId || !MAP_REGISTRY[node.targetMapId]!.spawnPoints[node.targetSpawnId]) {
+      err(
+        `[BROKEN_MAP_SPAWN] ${nCtx}: targetSpawnId "${node.targetSpawnId ?? ''}" not found on map "${node.targetMapId}".`,
+      );
+    }
+  }
+}
+
+for (const binding of getAllSignpostBindings()) {
+  const bCtx = `SignpostBinding "${binding.mapId}::${binding.propId}" (${binding.packId})`;
+  const mapDef = MAP_REGISTRY[binding.mapId];
+  if (!mapDef) {
+    err(`[BROKEN_SIGNPOST_MAP] ${bCtx}: map "${binding.mapId}" not found in MAP_REGISTRY.`);
+  } else if (!mapDef.props.some((p) => p.id === binding.propId)) {
+    err(
+      `[BROKEN_SIGNPOST_PROP] ${bCtx}: prop "${binding.propId}" not found on map "${binding.mapId}".`,
+    );
+  }
+  if (!getWorldMapNodeById(binding.nodeId)) {
+    err(`[BROKEN_SIGNPOST_NODE] ${bCtx}: node "${binding.nodeId}" is not registered in worldMap.`);
+  }
+}
+
+for (const ov of getAllPortalOverrides()) {
+  const oCtx = `PortalOverride "${ov.mapId}::${ov.propId}" (${ov.packId})`;
+  const srcMap = MAP_REGISTRY[ov.mapId];
+  if (!srcMap) {
+    err(`[BROKEN_OVERRIDE_MAP] ${oCtx}: source map "${ov.mapId}" not found in MAP_REGISTRY.`);
+  } else if (!srcMap.props.some((p) => p.id === ov.propId)) {
+    err(
+      `[BROKEN_OVERRIDE_PROP] ${oCtx}: prop "${ov.propId}" not found on map "${ov.mapId}".`,
+    );
+  }
+  const destMap = MAP_REGISTRY[ov.targetMapId];
+  if (!destMap) {
+    err(`[BROKEN_OVERRIDE_TARGET] ${oCtx}: target map "${ov.targetMapId}" not found in MAP_REGISTRY.`);
+  } else if (!destMap.spawnPoints[ov.targetSpawnId]) {
+    err(
+      `[BROKEN_OVERRIDE_SPAWN] ${oCtx}: target spawn "${ov.targetSpawnId}" not found on map "${ov.targetMapId}".`,
+    );
+  }
+}
+
+for (const vig of getAllRoadVignettes()) {
+  const vCtx = `RoadVignette "${vig.id}" (${vig.packId})`;
+  checkLocaleKey(vig.titleKey, `${vCtx}.titleKey`);
+  checkLocaleKey(vig.bodyKey, `${vCtx}.bodyKey`);
+  for (const ch of vig.choices) {
+    const cCtx = `${vCtx}.choice(${ch.id})`;
+    checkLocaleKey(ch.labelKey, `${cCtx}.labelKey`);
+    if (ch.resultKey) checkLocaleKey(ch.resultKey, `${cCtx}.resultKey`);
+    checkEffects(ch.effects, cCtx);
   }
 }
 

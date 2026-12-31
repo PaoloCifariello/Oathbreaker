@@ -32,6 +32,8 @@ export interface NarrativeDebugBridge {
   unlockTrack?: (trackId: string) => string[];
   setTechniqueTier?: (techniqueId: string, tier: AbilityVfxTier) => void;
   getAbilities?: () => AbilityDebugSnapshot;
+  discoverAllMapNodes?: () => string[];
+  resetRoadVignettes?: () => void;
 }
 
 export interface OathDebugApi {
@@ -51,6 +53,8 @@ export interface OathDebugApi {
   unlockTrack: (trackId: string) => string[];
   setTechniqueTier: (techniqueId: string, tier: AbilityVfxTier) => void;
   getAbilities: () => AbilityDebugSnapshot;
+  discoverAllMapNodes: () => string[];
+  resetRoadVignettes: () => void;
   inspectSpeaker: (speakerId: string) => Array<{
     id: string;
     priority: number;
@@ -91,6 +95,8 @@ export function installNarrativeDebugHelper(bridge: NarrativeDebugBridge): void 
     setTechniqueTier: (techniqueId, tier) => bridge.setTechniqueTier?.(techniqueId, tier),
     getAbilities: () =>
       bridge.getAbilities?.() ?? { unlocked: [], equipped: [null, null, null], tiers: {} },
+    discoverAllMapNodes: () => bridge.discoverAllMapNodes?.() ?? [],
+    resetRoadVignettes: () => bridge.resetRoadVignettes?.(),
     inspectSpeaker: (speakerId) => {
       const facts = bridge.getFacts();
       return getRulesForSpeaker(speakerId)

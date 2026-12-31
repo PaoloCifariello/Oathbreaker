@@ -13,6 +13,11 @@ import { PuzzleSystem } from '@/game/systems/PuzzleSystem';
 import { translate } from '@/i18n';
 import { useGameStore } from '@/store/gameStore';
 import { getLoadedAsset } from '@/systems/assets';
+import {
+  getPortalOverride,
+  getSignpostBinding,
+  getWorldMapNodeForMapId,
+} from '@/systems/worldMap';
 import type { Direction, GroundTileType, MapDefinition } from '@/types/game';
 
 interface InteractableTarget {
@@ -106,6 +111,12 @@ export class WorldScene extends Phaser.Scene {
     const store = useGameStore.getState();
     const map = MAP_REGISTRY[store.currentMapId] ?? MAP_REGISTRY['alderbrook']!;
     this.mapDef = map;
+
+    // Auto-discover linked World Map landmark on entering a map (silent if already known)
+    const enteredNode = getWorldMapNodeForMapId(map.id);
+    if (enteredNode && !enteredNode.lockedStub) {
+      store.discoverWorldMapNode(enteredNode.id, true);
+    }
 
     const worldW = map.width * TILE_SIZE;
     const worldH = map.height * TILE_SIZE;
@@ -856,6 +867,18 @@ export class WorldScene extends Phaser.Scene {
         }
       }
 
+      const portalOverride = getPortalOverride(map.id, pr.id);
+      const effectivePortal = portalOverride
+        ? {
+            targetMapId: portalOverride.targetMapId,
+            targetSpawnId: portalOverride.targetSpawnId,
+            actionHint: portalOverride.actionHint ?? 'Enter',
+            requiredFlag: portalOverride.requiredFlag,
+            lockedText: portalOverride.lockedText,
+          }
+        : pr.portalOnInteract;
+      const signpostBinding = getSignpostBinding(map.id, pr.id);
+
       if (pr.openModal) {
         this.interactables.push({
           id: pr.id,
@@ -868,14 +891,14 @@ export class WorldScene extends Phaser.Scene {
             useGameStore.getState().openModal(pr.openModal!);
           },
         });
-      } else if (pr.portalOnInteract) {
-        const poi = pr.portalOnInteract;
+      } else if (effectivePortal) {
+        const poi = effectivePortal;
         const alreadyDiscovered = !pr.onExamineFlag || Boolean(initialFlags[pr.onExamineFlag]);
         const targetEntry: InteractableTarget = {
           id: pr.id,
           x: px,
           y: py,
-          radius: pr.kind === 'tunnel_grille' ? 36 : 28,
+          radius: pr.kind === 'tunnel_grille' || pr.kind === 'harbor_arch_stub' ? 36 : 28,
           label: `prop.${pr.id}.title`,
           actionHint: alreadyDiscovered ? (poi.actionHint ?? 'Enter') : 'Examine',
           onInteract: () => {
@@ -908,6 +931,20 @@ export class WorldScene extends Phaser.Scene {
           },
         };
         this.interactables.push(targetEntry);
+      } else if (signpostBinding) {
+        this.interactables.push({
+          id: pr.id,
+          x: px,
+          y: py,
+          radius: 30,
+          label: `prop.${pr.id}.title`,
+          actionHint: 'Travel',
+          onInteract: () => {
+            const st = useGameStore.getState();
+            st.discoverWorldMapNode(signpostBinding.nodeId, true);
+            st.openWorldMap('travel');
+          },
+        });
       } else if (pr.examineText) {
         this.interactables.push({
           id: pr.id,

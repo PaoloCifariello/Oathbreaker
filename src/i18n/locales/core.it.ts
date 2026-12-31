@@ -53,6 +53,7 @@ export const CORE_IT: LocaleDictionary = {
   'hud.prompt.Snuff': 'Spegni',
   'hud.prompt.Relight': 'Riaccendi',
   'hud.prompt.Exit': 'Esci',
+  'hud.prompt.Travel': 'Viaggia',
 
   // World Notices, Chests, Cat & Toasts
   'notice.arrival.title': 'Arrivo ad Alderbrook',
@@ -80,6 +81,9 @@ export const CORE_IT: LocaleDictionary = {
   'toast.devShopAllOn': 'DEV: Guardaroba completo attivo da Corin',
   'toast.devShopAllOff': 'DEV: Negozio di Corin ripristinato allo stock di Alderbrook',
   'toast.devGearUnlocked': 'DEV: Aggiunti {count} pezzi d\'equip + 500g nella bisaccia',
+  'toast.mapNodeDiscovered': 'Mappa aggiornata: {name}',
+  'toast.debugMapNodesUnlocked': 'DEV: Sbloccati tutti i {count} luoghi sulla Mappa',
+  'toast.debugVignettesReset': 'DEV: Incontri stradali ripristinati',
   'toast.newQuest': 'Nuova Missione: {title}',
   'toast.questUpdated': 'Missione Aggiornata: {title}',
   'toast.questCompleted': 'Missione Completata: {title}',

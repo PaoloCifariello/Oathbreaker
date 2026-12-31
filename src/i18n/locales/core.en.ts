@@ -53,6 +53,7 @@ export const CORE_EN: LocaleDictionary = {
   'hud.prompt.Snuff': 'Snuff',
   'hud.prompt.Relight': 'Relight',
   'hud.prompt.Exit': 'Exit',
+  'hud.prompt.Travel': 'Travel',
 
   // World Notices, Chests, Cat & Toasts
   'notice.arrival.title': 'Arrival at Alderbrook',
@@ -80,6 +81,9 @@ export const CORE_EN: LocaleDictionary = {
   'toast.devShopAllOn': 'DEV: Full wardrobe enabled at Corin\'s shop',
   'toast.devShopAllOff': 'DEV: Corin\'s shop restored to Alderbrook stock',
   'toast.devGearUnlocked': 'DEV: Added {count} gear pieces + 500g to satchel',
+  'toast.mapNodeDiscovered': 'World Map updated: {name}',
+  'toast.debugMapNodesUnlocked': 'DEV: Discovered all {count} World Map landmarks',
+  'toast.debugVignettesReset': 'DEV: Road vignettes reset',
   'toast.newQuest': 'New Quest: {title}',
   'toast.questUpdated': 'Quest Updated: {title}',
   'toast.questCompleted': 'Quest Completed: {title}',

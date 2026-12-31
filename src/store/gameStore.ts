@@ -30,6 +30,15 @@ import {
   type LastDialogueMatch,
   type NarrativeEffect,
 } from '@/systems/narrative';
+import {
+  createDefaultWorldMapSaveState,
+  getWorldMapNodeById,
+  getWorldMapNodes,
+  hydrateWorldMapSaveState,
+  WORLD_MAP_PACK_ID,
+  type WorldMapMode,
+  type WorldMapPackSaveState,
+} from '@/systems/worldMap';
 import type {
   AbilityVfxTier,
   ActiveModal,
@@ -53,7 +62,7 @@ import type {
 const SAVE_KEY = 'oath_and_vault_save_v3';
 const DEV_SAVE_KEY = 'oath_and_vault_dev_save_v1';
 const LEGACY_SAVE_KEY_V2 = 'oath_and_vault_save_v2';
-const SCHEMA_VERSION = 6;
+const SCHEMA_VERSION = 7;
 
 export interface ActiveDialogueState {
   speakerId: string;
@@ -165,6 +174,7 @@ export interface GameState {
   activeDialogue: ActiveDialogueState | null;
   examineNotice: ExamineNotice | null;
   activeModal: ActiveModal;
+  worldMapMode: WorldMapMode;
   activeShopId: string | null;
   inventoryTab: InventoryTab;
   nearbyPrompt: NearbyPrompt | null;
@@ -206,6 +216,11 @@ export interface GameState {
   selectDialogueChoice: (choiceIndex: number) => void;
   closeDialogue: () => void;
   openModal: (modal: ActiveModal) => void;
+  openWorldMap: (mode?: WorldMapMode) => void;
+  discoverWorldMapNode: (nodeId: string, showToast?: boolean) => boolean;
+  markRoadVignetteSeen: (vignetteId: string) => void;
+  discoverAllMapNodes: () => string[];
+  resetRoadVignettes: () => void;
   toggleModal: (modal: Exclude<ActiveModal, null>) => void;
   openShopById: (shopId: string) => void;
   setInventoryTab: (tab: InventoryTab) => void;
@@ -506,6 +521,7 @@ export const useGameStore = create<GameState>((set, get) => {
     activeDialogue: null,
     examineNotice: null,
     activeModal: null,
+    worldMapMode: 'travel',
     activeShopId: null,
     inventoryTab: 'all',
     nearbyPrompt: null,
@@ -730,7 +746,14 @@ export const useGameStore = create<GameState>((set, get) => {
             npc_bram: 1,
             npc_corin: 1,
           },
-          packs: devPacks,
+          packs: {
+          ...devPacks,
+          [WORLD_MAP_PACK_ID]: {
+            ...createDefaultWorldMapSaveState(),
+            discoveredNodes: ['node_alderbrook', 'node_old_mill_woods'],
+            lastVisitedNode: 'node_alderbrook',
+          },
+        },
         }),
         'npc.npc_rowan.met': true,
         'npc.npc_mirella.met': true,
@@ -797,7 +820,14 @@ export const useGameStore = create<GameState>((set, get) => {
         defeatedSpawns: {
           'vault1_cistern:boss_ironbound': true,
         },
-        packs: devPacks,
+        packs: {
+          ...devPacks,
+          [WORLD_MAP_PACK_ID]: {
+            ...createDefaultWorldMapSaveState(),
+            discoveredNodes: ['node_alderbrook', 'node_old_mill_woods'],
+            lastVisitedNode: 'node_alderbrook',
+          },
+        },
         quests: {
           mq_ironbound_silence: {
             questId: 'mq_ironbound_silence',
@@ -903,7 +933,14 @@ export const useGameStore = create<GameState>((set, get) => {
         flags: {},
         clues: [],
         defeatedSpawns: {},
-        packs: buildDefaultPackStates(),
+        packs: {
+          ...buildDefaultPackStates(),
+          [WORLD_MAP_PACK_ID]: {
+            ...createDefaultWorldMapSaveState(),
+            discoveredNodes: ['node_alderbrook', 'node_saltwood_quay'],
+            lastVisitedNode: 'node_saltwood_quay',
+          },
+        },
         quests: {
           sq_shadow_cellar_trial: {
             questId: 'sq_shadow_cellar_trial',
@@ -1044,6 +1081,14 @@ export const useGameStore = create<GameState>((set, get) => {
             'pack-shadow-cellar-shinobi': { ...curPack, [subKey]: value },
           };
         }
+        if (fact.startsWith('world_map.')) {
+          const subKey = fact.slice('world_map.'.length);
+          const curPack = s.packs[WORLD_MAP_PACK_ID] ?? createDefaultWorldMapSaveState();
+          nextPacks = {
+            ...nextPacks,
+            [WORLD_MAP_PACK_ID]: { ...curPack, [subKey]: value },
+          };
+        }
 
         return {
           facts: nextFacts,
@@ -1131,10 +1176,80 @@ export const useGameStore = create<GameState>((set, get) => {
         }
         return {
           activeModal,
+          worldMapMode: activeModal === 'world_map' ? s.worldMapMode : 'travel',
           activeShopId: activeModal === 'shop' ? (s.activeShopId ?? 'tailor') : null,
           examineNotice: null,
         };
       }),
+
+    openWorldMap: (mode = 'travel') =>
+      set({
+        activeModal: 'world_map',
+        worldMapMode: mode,
+        activeShopId: null,
+        examineNotice: null,
+      }),
+
+    discoverWorldMapNode: (nodeId, showToast = false) => {
+      const node = getWorldMapNodeById(nodeId);
+      if (!node || node.lockedStub) return false;
+      const cur = get().getPackState<WorldMapPackSaveState>(
+        WORLD_MAP_PACK_ID,
+        createDefaultWorldMapSaveState(),
+      );
+      const already = cur.discoveredNodes.includes(nodeId);
+      if (already && cur.lastVisitedNode === nodeId) return false;
+
+      const nextNodes = already ? cur.discoveredNodes : [...cur.discoveredNodes, nodeId];
+      get().patchPackState(WORLD_MAP_PACK_ID, {
+        discoveredNodes: nextNodes,
+        lastVisitedNode: nodeId,
+      });
+
+      if (!already && showToast) {
+        audioSystem.playEvent('clue_unlock');
+        const label = tr(node.nameKey);
+        get().pushToast(tr('toast.mapNodeDiscovered', { name: label }), 'clue');
+      }
+      return !already;
+    },
+
+    markRoadVignetteSeen: (vignetteId) => {
+      const cur = get().getPackState<WorldMapPackSaveState>(
+        WORLD_MAP_PACK_ID,
+        createDefaultWorldMapSaveState(),
+      );
+      if (cur.seenVignettes.includes(vignetteId)) return;
+      get().patchPackState(WORLD_MAP_PACK_ID, {
+        seenVignettes: [...cur.seenVignettes, vignetteId],
+      });
+    },
+
+    discoverAllMapNodes: () => {
+      const cur = get().getPackState<WorldMapPackSaveState>(
+        WORLD_MAP_PACK_ID,
+        createDefaultWorldMapSaveState(),
+      );
+      const next = Array.from(
+        new Set([
+          ...cur.discoveredNodes,
+          ...getWorldMapNodes()
+            .filter((n) => !n.lockedStub)
+            .map((n) => n.id),
+        ]),
+      );
+      get().patchPackState(WORLD_MAP_PACK_ID, { discoveredNodes: next });
+      get().pushToast(tr('toast.debugMapNodesUnlocked', { count: next.length }), 'clue');
+      return next;
+    },
+
+    resetRoadVignettes: () => {
+      get().patchPackState(WORLD_MAP_PACK_ID, {
+        seenVignettes: [],
+        harborDyeDiscount: false,
+      });
+      get().pushToast(tr('toast.debugVignettesReset'), 'clue');
+    },
 
     toggleModal: (modal) =>
       set((s) => {
@@ -2033,6 +2148,13 @@ export const useGameStore = create<GameState>((set, get) => {
           affinities: parsed.affinities,
           packs: hydratedPacks,
         });
+        hydratedPacks[WORLD_MAP_PACK_ID] = hydrateWorldMapSaveState({
+          savedPackSlice: parsed.packs?.[WORLD_MAP_PACK_ID],
+          facts: hydratedFacts,
+          defeatedSpawns: parsed.defeatedSpawns,
+          currentMapId: parsed.currentMapId ?? 'alderbrook',
+          allPacks: hydratedPacks,
+        });
         const hydratedUnlockedTechs: string[] = Array.isArray(parsed.unlockedTechniques)
           ? parsed.unlockedTechniques.filter((x: unknown): x is string => typeof x === 'string')
           : [];
@@ -2098,6 +2220,7 @@ export const useGameStore = create<GameState>((set, get) => {
           activeDialogue: null,
           examineNotice: null,
           activeModal: null,
+          worldMapMode: 'travel',
           activeShopId: null,
           inventoryTab: 'all',
           bossHud: null,
@@ -2142,4 +2265,6 @@ installNarrativeDebugHelper({
       tiers: { ...s.techniqueTiers },
     };
   },
+  discoverAllMapNodes: () => useGameStore.getState().discoverAllMapNodes(),
+  resetRoadVignettes: () => useGameStore.getState().resetRoadVignettes(),
 });
