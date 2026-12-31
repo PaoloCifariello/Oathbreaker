@@ -3,6 +3,9 @@ import type { CharacterAppearance, TimeOfDay } from '@/types/game';
 type EventMap = {
   'player:appearanceChanged': CharacterAppearance;
   'world:timeChanged': TimeOfDay;
+  'world:travel': { mapId: string; spawnId: string };
+  'combat:playerAction': { kind: 'attack' | 'skill' | 'guard' | 'flee' | 'item'; itemInstanceId?: string };
+  'combat:timingTap': void;
   'fx:petCat': { x: number; y: number };
   'fx:toast': { text: string; tone?: 'gold' | 'clue' | 'affinity' };
 };

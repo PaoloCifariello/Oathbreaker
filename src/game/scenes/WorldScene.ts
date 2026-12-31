@@ -38,7 +38,9 @@ export class WorldScene extends Phaser.Scene {
     space: Phaser.Input.Keyboard.Key;
     enter: Phaser.Input.Keyboard.Key;
     j: Phaser.Input.Keyboard.Key;
+    i: Phaser.Input.Keyboard.Key;
     t: Phaser.Input.Keyboard.Key;
+    esc: Phaser.Input.Keyboard.Key;
   };
 
   private waterTiles: Array<{ img: Phaser.GameObjects.Image; phase: number }> = [];
@@ -157,7 +159,9 @@ export class WorldScene extends Phaser.Scene {
       space: this.input.keyboard!.addKey(Phaser.Input.Keyboard.KeyCodes.SPACE),
       enter: this.input.keyboard!.addKey(Phaser.Input.Keyboard.KeyCodes.ENTER),
       j: this.input.keyboard!.addKey(Phaser.Input.Keyboard.KeyCodes.J),
+      i: this.input.keyboard!.addKey(Phaser.Input.Keyboard.KeyCodes.I),
       t: this.input.keyboard!.addKey(Phaser.Input.Keyboard.KeyCodes.T),
+      esc: this.input.keyboard!.addKey(Phaser.Input.Keyboard.KeyCodes.ESC),
     };
 
     // 9. Subscribe to live appearance & time-of-day updates from React UI
@@ -355,13 +359,19 @@ export class WorldScene extends Phaser.Scene {
       }
     }
 
-    // Hotkeys when playing (Journal 'J', Time of Day 'T')
-    if (store.screen === 'playing' && !store.activeDialogue) {
+    // Hotkeys when playing (Gear 'I', Journal 'J', Time of Day 'T', Escape closes modals)
+    if (store.screen === 'playing' && !store.activeDialogue && !store.combat) {
+      if (Phaser.Input.Keyboard.JustDown(this.keys.i)) {
+        store.toggleModal('inventory');
+      }
       if (Phaser.Input.Keyboard.JustDown(this.keys.j)) {
-        store.toggleJournal();
+        store.toggleModal('journal');
       }
       if (Phaser.Input.Keyboard.JustDown(this.keys.t)) {
         store.cycleTimeOfDay();
+      }
+      if (Phaser.Input.Keyboard.JustDown(this.keys.esc) && store.activeModal) {
+        store.openModal(null);
       }
     }
 

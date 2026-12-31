@@ -6,8 +6,8 @@ import { useGameStore } from '@/store/gameStore';
 type Tab = 'quests' | 'clues' | 'bonds';
 
 export function JournalModal() {
-  const journalOpen = useGameStore((s) => s.journalOpen);
-  const toggleJournal = useGameStore((s) => s.toggleJournal);
+  const activeModal = useGameStore((s) => s.activeModal);
+  const openModal = useGameStore((s) => s.openModal);
   const quests = useGameStore((s) => s.quests);
   const clues = useGameStore((s) => s.clues);
   const affinities = useGameStore((s) => s.affinities);
@@ -25,41 +25,46 @@ export function JournalModal() {
     [],
   );
 
-  if (!journalOpen) return null;
+  if (activeModal !== 'journal') return null;
 
   const questEntries = Object.values(quests);
 
   return (
-    <div className="modal-backdrop" onClick={() => toggleJournal(false)}>
-      <div className="journal-modal" onClick={(e) => e.stopPropagation()}>
-        <header className="journal-header">
-          <h2 className="title-serif">Traveler’s Chronicle</h2>
-          <button type="button" className="btn-tiny" onClick={() => toggleJournal(false)}>
+    <div className="modal-backdrop" onClick={() => openModal(null)}>
+      <div className="rpg-sheet-modal" onClick={(e) => e.stopPropagation()}>
+        <header className="sheet-header">
+          <div>
+            <h2 className="title-serif">Journal &amp; Leads</h2>
+            <span className="sheet-sub">
+              {questEntries.length} Quests • {clues.length} Clues Recorded
+            </span>
+          </div>
+          <button type="button" className="btn-tiny" onClick={() => openModal(null)}>
             ✕
           </button>
         </header>
 
-        <nav className="journal-tabs">
+        <nav className="sheet-tabs">
           <button
             type="button"
-            className={`journal-tab ${tab === 'quests' ? 'active' : ''}`}
+            className={`sheet-tab ${tab === 'quests' ? 'active' : ''}`}
             onClick={() => setTab('quests')}
           >
-            Quests ({questEntries.length})
+            Quests
           </button>
           <button
             type="button"
-            className={`journal-tab ${tab === 'clues' ? 'active' : ''}`}
+            className={`sheet-tab ${tab === 'clues' ? 'active' : ''}`}
             onClick={() => setTab('clues')}
           >
             Clues ({clues.length})
           </button>
           <button
             type="button"
-            className={`journal-tab ${tab === 'bonds' ? 'active' : ''}`}
+            className={`sheet-tab ${tab === 'bonds' ? 'active' : ''}`}
             onClick={() => setTab('bonds')}
           >
-            Companions &amp; Bonds
+            People
           </button>
         </nav>
 

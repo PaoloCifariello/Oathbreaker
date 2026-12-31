@@ -3,7 +3,9 @@ import { useGameStore } from '@/store/gameStore';
 import { CharacterCreator } from '@/ui/CharacterCreator';
 import { DialogueOverlay } from '@/ui/DialogueOverlay';
 import { HudOverlay } from '@/ui/HudOverlay';
+import { InventoryModal } from '@/ui/InventoryModal';
 import { JournalModal } from '@/ui/JournalModal';
+import { TailorModal } from '@/ui/TailorModal';
 
 export function App() {
   const screen = useGameStore((s) => s.screen);
@@ -18,6 +20,8 @@ export function App() {
           <HudOverlay />
           <DialogueOverlay />
           <JournalModal />
+          <InventoryModal />
+          <TailorModal />
         </>
       )}
     </div>

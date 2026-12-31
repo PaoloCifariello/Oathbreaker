@@ -238,6 +238,7 @@ export const ALDERBROOK_MAP: MapDefinition = {
     { npcId: 'npc_bram', tileX: 9, tileY: 18, facing: 'right' },
     { npcId: 'npc_mirella', tileX: 8, tileY: 9, facing: 'down' },
     { npcId: 'npc_pip', tileX: 10, tileY: 9, facing: 'down' },
+    { npcId: 'npc_corin', tileX: 20, tileY: 16, facing: 'left' },
   ],
   wildlife: [
     { kind: 'cat', tileX: 6, tileY: 9, name: 'Cinder' },

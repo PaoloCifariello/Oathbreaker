@@ -77,20 +77,37 @@ export interface AncestryDefinition {
   hasTail?: 'dragon' | 'tiefling';
 }
 
+export type GearSlot = 'weapon' | 'armor' | 'headgear' | 'cloak';
+
 export interface ItemDefinition {
   id: string;
   name: string;
-  slot: 'weapon' | 'offhand' | 'armor' | 'headgear' | 'accessory' | 'consumable' | 'material' | 'quest';
+  slot: GearSlot | 'consumable' | 'material' | 'rune' | 'quest';
   description: string;
   rarity: 'common' | 'uncommon' | 'rare' | 'relic';
   visualWeapon?: WeaponVisualId;
   visualAccessory?: AccessoryId;
+  visualOutfitColorIndex?: number;
+  visualCloakColorIndex?: number;
+  visualPauldrons?: boolean;
+  skillName?: string;
+  skillDescription?: string;
   attackBonus?: number;
   defenseBonus?: number;
-  upgradeLevel?: number;
-  rune?: RuneElement;
+  healAmount?: number;
+  runeElement?: RuneElement;
   value: number;
 }
+
+export interface InventoryItemInstance {
+  instanceId: string;
+  itemId: string;
+  qty: number;
+  upgradeLevel: number;
+  rune: RuneElement;
+}
+
+export type ActiveModal = null | 'journal' | 'inventory' | 'tailor' | 'forge';
 
 export type NpcRole = 'villager' | 'companion' | 'merchant' | 'romance' | 'guard';
 export type NpcBehavior = 'idle' | 'smith' | 'bard' | 'patrol' | 'watch' | 'cat';
@@ -125,6 +142,8 @@ export type DialogueEffect =
   | { type: 'changeAffinity'; npcId: string; delta: number }
   | { type: 'addGold'; amount: number }
   | { type: 'addClue'; clueId: string; title: string; text: string }
+  | { type: 'openModal'; modal: ActiveModal }
+  | { type: 'giveItem'; itemId: string; qty?: number }
   | { type: 'petCat' };
 
 export type ChoiceTag = 'quest' | 'insight' | 'flirt' | 'blunt' | 'oath' | 'origin';

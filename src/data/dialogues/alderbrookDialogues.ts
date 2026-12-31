@@ -381,8 +381,14 @@ export const ALDERBROOK_DIALOGUES: DialogueScript[] = [
         speakerName: 'Bram Ironfoot',
         speakerTitle: 'Master Blacksmith',
         speakerNpcId: 'npc_bram',
-        text: 'Sparks dance off his anvil as he sets down a glowing bar of steel and wipes his brow. "Afternoon, {playerName}. Half the fortune-hunters pouring into Alderbrook carry butter-knives they call swords. Once the Vault-shards start coming down from the hills, bring ’em here—I’ll reforge your gear up to +5 and bind Fire, Frost, or Shadow runes right into the fuller."',
+        text: 'Sparks dance off his anvil as he sets down a glowing bar of steel and wipes his brow. "Afternoon, {playerName}. Bring me Runeshards from the hills north of the arch—I’ll reforge your gear up to +5 and bind Fire, Frost, or Shadow runes right into the fuller."',
         choices: [
+          {
+            text: 'Let’s use the forge — upgrade gear or bind a rune.',
+            tag: 'quest',
+            nextNodeId: null,
+            effects: [{ type: 'openModal', modal: 'forge' }],
+          },
           {
             text: 'Wait—doesn’t the Third Oath forbid forging Vault-silver?',
             tag: 'oath',
@@ -534,6 +540,31 @@ export const ALDERBROOK_DIALOGUES: DialogueScript[] = [
               },
             ],
           },
+        ],
+      },
+    },
+  },
+  // ---------------------------------------------------------------------------
+  // CORIN WEAVER — Town Outfitter, Weapon Stall & Gear Dyer
+  // ---------------------------------------------------------------------------
+  {
+    id: 'dlg_corin',
+    entryNodeId: 'intro',
+    nodes: {
+      intro: {
+        id: 'intro',
+        speakerName: 'Corin Weaver',
+        speakerTitle: 'Outfitter & Dyer',
+        speakerNpcId: 'npc_corin',
+        text: 'He shakes out a bolt of wine-red wool with a bright grin. "Traveler! Need a pointed hat, a quiet cowl, a proper bow, or a fresh dye bath for that tunic? Everything I stitch is built for real roads—not parlor portraits."',
+        choices: [
+          {
+            text: 'Show me your gear, outfits, and fabric dyes.',
+            tag: 'quest',
+            nextNodeId: null,
+            effects: [{ type: 'openModal', modal: 'tailor' }],
+          },
+          { text: 'Just browsing the square for now.', nextNodeId: null },
         ],
       },
     },
