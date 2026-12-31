@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { audioSystem } from '@/game/systems/AudioSystem';
 import { useI18n } from '@/i18n/useI18n';
 import { useGameStore } from '@/store/gameStore';
+import { getLoadedAsset } from '@/systems/assets';
 import {
   createDefaultWorldMapSaveState,
   getWorldMapNodeForMapId,
@@ -18,6 +19,87 @@ interface PendingRoadTrip {
   dest: WorldMapNodeDef;
   vignette: RoadVignetteDef;
   outcomeText: string | null;
+}
+
+const DEFAULT_PARCHMENT_URL = '/assets/packs/worldMapSignposts/maps/aurelia_parchment.png';
+
+/** Crisp 10x10 pixel landmark glyphs for World Map pins (zero smooth vector curves) */
+function LandmarkPinIcon({ nodeId, locked }: { nodeId: string; locked?: boolean }) {
+  if (nodeId.includes('vault') || nodeId.includes('old_mill')) {
+    // Vault crimson seal / stone arch glyph
+    return (
+      <svg className="pin-pixel-svg" viewBox="0 0 10 10" shapeRendering="crispEdges" aria-hidden="true">
+        <rect x="2" y="1" width="6" height="8" fill="#5e1b22" />
+        <rect x="3" y="2" width="4" height="6" fill="#c9404b" />
+        <rect x="4" y="4" width="2" height="4" fill="#261a1e" />
+        <rect x="4" y="2" width="2" height="1" fill="#ffd980" />
+      </svg>
+    );
+  }
+  if (nodeId.includes('quay')) {
+    // Coastal anchor glyph
+    return (
+      <svg className="pin-pixel-svg" viewBox="0 0 10 10" shapeRendering="crispEdges" aria-hidden="true">
+        <rect x="4" y="1" width="2" height="2" fill="#d9e8f5" />
+        <rect x="4" y="3" width="2" height="5" fill="#89b4cf" />
+        <rect x="2" y="4" width="6" height="1" fill="#d9e8f5" />
+        <rect x="2" y="7" width="2" height="1" fill="#d9e8f5" />
+        <rect x="6" y="7" width="2" height="1" fill="#d9e8f5" />
+        <rect x="3" y="8" width="4" height="1" fill="#89b4cf" />
+      </svg>
+    );
+  }
+  if (nodeId.includes('coast') || nodeId.includes('harbor')) {
+    // Lighthouse beacon glyph
+    return (
+      <svg className="pin-pixel-svg" viewBox="0 0 10 10" shapeRendering="crispEdges" aria-hidden="true">
+        <rect x="3" y="1" width="4" height="2" fill={locked ? '#8d806d' : '#c9563c'} />
+        <rect x="4" y="3" width="2" height="1" fill={locked ? '#c4b8a2' : '#ffe380'} />
+        <rect x="3" y="4" width="4" height="4" fill={locked ? '#d4c8b4' : '#f5ebd4'} />
+        <rect x="2" y="8" width="6" height="1" fill="#4a3728" />
+      </svg>
+    );
+  }
+  // Village hearth diamond glyph (Alderbrook default)
+  return (
+    <svg className="pin-pixel-svg" viewBox="0 0 10 10" shapeRendering="crispEdges" aria-hidden="true">
+      <rect x="4" y="1" width="2" height="1" fill="#ffe699" />
+      <rect x="3" y="2" width="4" height="2" fill="#e8a941" />
+      <rect x="2" y="4" width="6" height="2" fill="#cf6c36" />
+      <rect x="3" y="6" width="4" height="2" fill="#a8432d" />
+      <rect x="4" y="8" width="2" height="1" fill="#6b231b" />
+    </svg>
+  );
+}
+
+/** Samples discrete pixel-snapped sepia ink dots along a gentle curved quadratic road between two pins */
+function sampleCurvedInkDots(
+  x0: number,
+  y0: number,
+  x1: number,
+  y1: number,
+): Array<{ x: number; y: number }> {
+  const mx = (x0 + x1) * 0.5;
+  const my = (y0 + y1) * 0.5;
+  const dx = x1 - x0;
+  const dy = y1 - y0;
+  const dist = Math.hypot(dx, dy) || 1;
+  // Gentle perpendicular bend so trails follow organic valleys/coasts rather than rigid ruler lines
+  const bend = Math.min(18, dist * 0.14) * (dy >= 0 ? -1 : 1);
+  const cx = mx + (-dy / dist) * bend;
+  const cy = my + (dx / dist) * bend;
+
+  const spacing = 6;
+  const steps = Math.max(4, Math.floor(dist / spacing));
+  const dots: Array<{ x: number; y: number }> = [];
+  for (let i = 2; i <= steps - 2; i++) {
+    const t = i / steps;
+    const inv = 1 - t;
+    const px = inv * inv * x0 + 2 * inv * t * cx + t * t * x1;
+    const py = inv * inv * y0 + 2 * inv * t * cy + t * t * y1;
+    dots.push({ x: Math.round(px), y: Math.round(py) });
+  }
+  return dots;
 }
 
 export function WorldMapModal() {
@@ -43,17 +125,23 @@ export function WorldMapModal() {
     return { ...createDefaultWorldMapSaveState(), ...(raw ?? {}) } as WorldMapPackSaveState;
   }, [packs]);
 
+  const parchmentSrc = useMemo(() => {
+    const loaded = getLoadedAsset('aurelia_parchment');
+    if (loaded) {
+      return `/assets/packs/${loaded.packFolder}/${loaded.manifest.sheet}`;
+    }
+    return DEFAULT_PARCHMENT_URL;
+  }, []);
+
   const allNodes = useMemo(() => getWorldMapNodes(), []);
   const currentNode = useMemo(() => getWorldMapNodeForMapId(currentMapId) ?? null, [currentMapId]);
   const discoveredSet = useMemo(() => new Set(mapState.discoveredNodes), [mapState.discoveredNodes]);
 
-  // Pins unlock strictly as discovered, plus visible locked Pass B road stub(s)
   const visibleNodes = useMemo(
     () => allNodes.filter((n) => n.lockedStub || discoveredSet.has(n.id)),
     [allNodes, discoveredSet],
   );
 
-  // Reset transient vignette / pick sensible default pin whenever modal opens
   useEffect(() => {
     if (activeModal !== 'world_map') {
       setPendingTrip(null);
@@ -87,8 +175,6 @@ export function WorldMapModal() {
     finishTravel(pendingTrip.dest);
   }, [finishTravel, markRoadVignetteSeen, pendingTrip]);
 
-  // Capture-phase Escape handler: when a roadside vignette is active, Esc skips it,
-  // records it in seenVignettes, and completes travel cleanly without stranding input.
   useEffect(() => {
     if (activeModal !== 'world_map' || !pendingTrip) return;
     const onKeyDown = (e: KeyboardEvent) => {
@@ -163,8 +249,12 @@ export function WorldMapModal() {
     }
   };
 
-  // Deduplicated road segments connecting visible pins
-  const roadSegments: Array<{ key: string; from: WorldMapNodeDef; to: WorldMapNodeDef; locked: boolean }> = [];
+  // Deduplicated curved sepia ink trails in exact 320x180 pixel space
+  const roadTrails: Array<{
+    key: string;
+    dots: Array<{ x: number; y: number }>;
+    locked: boolean;
+  }> = [];
   const seenSeg = new Set<string>();
   const visById = new Map(visibleNodes.map((n) => [n.id, n]));
   for (const node of visibleNodes) {
@@ -174,10 +264,14 @@ export function WorldMapModal() {
       const segKey = [node.id, other.id].sort().join('--');
       if (seenSeg.has(segKey)) continue;
       seenSeg.add(segKey);
-      roadSegments.push({
+      roadTrails.push({
         key: segKey,
-        from: node,
-        to: other,
+        dots: sampleCurvedInkDots(
+          (node.mapX / 100) * 320,
+          (node.mapY / 100) * 180,
+          (other.mapX / 100) * 320,
+          (other.mapY / 100) * 180,
+        ),
         locked: Boolean(node.lockedStub || other.lockedStub),
       });
     }
@@ -240,68 +334,56 @@ export function WorldMapModal() {
           </div>
         </header>
 
-        {/* Pixel Parchment Map Canvas */}
+        {/* Locked 16:9 Pixel-Art Parchment Map Container (320x180 nearest-neighbor PNG) */}
         <div className="world-map-parchment">
+          <img
+            src={parchmentSrc}
+            alt={t('worldMap.title')}
+            className="world-map-parchment-img"
+            draggable={false}
+          />
+
+          {/* Subtle curved pixel-dotted sepia ink trails aligned to 320x180 */}
           <svg
-            className="world-map-svg"
-            viewBox="0 0 100 62"
+            className="world-map-routes-svg"
+            viewBox="0 0 320 180"
             preserveAspectRatio="none"
+            shapeRendering="crispEdges"
             aria-hidden="true"
           >
-            {/* Subtle valley highlands & eastern sea silhouette (crisp stepped polygons) */}
-            <polygon
-              points="0,0 74,0 72,14 68,26 64,38 69,48 66,62 0,62"
-              fill="#e4d1ad"
-            />
-            <polygon
-              points="74,0 100,0 100,62 66,62 69,48 64,38 68,26 72,14"
-              fill="#bfd5d6"
-            />
-            <polyline
-              points="74,0 72,14 68,26 64,38 69,48 66,62"
-              fill="none"
-              stroke="#7a6852"
-              strokeWidth="0.6"
-              strokeDasharray="1.8 1.2"
-            />
-            {/* Inked ridge accents north of Alderbrook */}
-            <polyline points="20,10 24,6 28,10" fill="none" stroke="#9e8768" strokeWidth="0.55" />
-            <polyline points="35,9 39,5 43,9" fill="none" stroke="#9e8768" strokeWidth="0.55" />
-            <polyline points="11,45 15,41 19,45" fill="none" stroke="#9e8768" strokeWidth="0.55" />
-
-            {/* Connected road trails */}
-            {roadSegments.map((seg) => (
-              <line
-                key={seg.key}
-                x1={seg.from.mapX}
-                y1={seg.from.mapY * 0.62}
-                x2={seg.to.mapX}
-                y2={seg.to.mapY * 0.62}
-                stroke={seg.locked ? '#9a8970' : '#573d2c'}
-                strokeWidth={seg.locked ? '0.6' : '0.85'}
-                strokeDasharray={seg.locked ? '1.4 1.6' : '2.2 1.2'}
-              />
+            {roadTrails.map((trail) => (
+              <g key={trail.key}>
+                {trail.dots.map((dot, idx) => (
+                  <rect
+                    key={idx}
+                    x={dot.x}
+                    y={dot.y}
+                    width={trail.locked ? 1.5 : 2}
+                    height={trail.locked ? 1.5 : 2}
+                    fill={trail.locked ? '#877257' : '#4a3222'}
+                    opacity={trail.locked ? 0.62 : 0.85}
+                  />
+                ))}
+              </g>
             ))}
           </svg>
 
-          <div className="world-map-compass" aria-hidden="true">
-            <span>N</span>
-            <span className="compass-cross">+</span>
-          </div>
-
-          {/* Route Pins */}
+          {/* Distinct Pixel Landmark Pins + Offset Parchment Ribbon Labels */}
           {visibleNodes.map((node) => {
             const active = selectedNode?.id === node.id;
             const here = currentNode?.id === node.id;
+            const labelAbove = node.id === 'node_old_mill_woods';
             return (
               <button
                 key={node.id}
                 type="button"
-                className={`world-map-pin ${active ? 'selected' : ''} ${here ? 'is-here' : ''} ${node.lockedStub ? 'is-locked' : ''}`}
+                className={`world-map-pin ${active ? 'selected' : ''} ${here ? 'is-here' : ''} ${node.lockedStub ? 'is-locked' : ''} ${labelAbove ? 'label-above' : ''}`}
                 style={{ left: `${node.mapX}%`, top: `${node.mapY}%` }}
                 onClick={() => setSelectedNodeId(node.id)}
               >
-                <span className="world-map-pin-dot" />
+                <span className="world-map-pin-badge">
+                  <LandmarkPinIcon nodeId={node.id} locked={node.lockedStub} />
+                </span>
                 <span className="world-map-pin-label">
                   {t(node.nameKey)}
                   {here && <em className="pin-here-tag">{t('worldMap.here')}</em>}
@@ -323,7 +405,7 @@ export function WorldMapModal() {
                     <div className="road-vignette-choices">
                       <button
                         type="button"
-                        className="btn-primary"
+                        className="btn-primary-embark btn-world-travel"
                         onClick={() => finishTravel(pendingTrip.dest)}
                       >
                         {t('worldMap.continueJourney', { dest: t(pendingTrip.dest.nameKey) })}
@@ -395,7 +477,7 @@ export function WorldMapModal() {
               ) : (
                 <button
                   type="button"
-                  className="btn-primary"
+                  className="btn-primary-embark btn-world-travel"
                   disabled={!canTravelSelected}
                   onClick={() => handleStartTravel(selectedNode)}
                 >

@@ -3043,91 +3043,108 @@ button.action-pill:hover {
 .world-map-parchment {
   position: relative;
   width: 100%;
-  aspect-ratio: 100 / 62;
-  background: #e4d1ad;
+  aspect-ratio: 16 / 9;
+  background: #d5ba8a;
   border-bottom: 2px solid #261a1e;
-  box-shadow: inset 0 0 0 3px #c5ad82, inset 0 0 0 5px #8a724f;
   overflow: hidden;
 }
 
-.world-map-svg {
+.world-map-parchment-img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: fill;
+  image-rendering: pixelated;
+  display: block;
+  user-select: none;
+}
+
+.world-map-routes-svg {
   position: absolute;
   inset: 0;
   width: 100%;
   height: 100%;
   image-rendering: pixelated;
-}
-
-.world-map-compass {
-  position: absolute;
-  top: 10px;
-  left: 12px;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  font-family: 'Silkscreen', monospace;
-  font-size: 0.62rem;
-  line-height: 1;
-  color: #573d2c;
-  opacity: 0.82;
   pointer-events: none;
-}
-
-.compass-cross {
-  font-size: 0.85rem;
-  margin-top: 1px;
+  z-index: 2;
 }
 
 .world-map-pin {
   position: absolute;
   transform: translate(-50%, -50%);
   display: inline-flex;
-  flex-direction: column;
   align-items: center;
-  gap: 3px;
+  justify-content: center;
   background: transparent;
   border: 0;
-  padding: 2px;
+  padding: 0;
   cursor: pointer;
   z-index: 4;
 }
 
-.world-map-pin-dot {
-  width: 12px;
-  height: 12px;
-  background: #9e3a2e;
-  border: 2px solid #261a1e;
-  box-shadow: 0 2px 0 rgba(38, 26, 30, 0.45);
-  transition: transform 0.1s;
+.world-map-pin.selected {
+  z-index: 6;
 }
 
-.world-map-pin.is-here .world-map-pin-dot {
-  background: #e8b546;
-  box-shadow: 0 0 0 2px #261a1e, 0 0 0 4px #ffe494;
+.world-map-pin-badge {
+  width: 20px;
+  height: 20px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: #2b1d17;
+  border: 2px solid #e8cfa0;
+  box-shadow: 0 0 0 1px #261a1e, 0 2px 4px rgba(20, 12, 10, 0.55);
+  transition: transform 0.12s, border-color 0.12s;
 }
 
-.world-map-pin.is-locked .world-map-pin-dot {
-  background: #877a68;
+.pin-pixel-svg {
+  width: 13px;
+  height: 13px;
+  image-rendering: pixelated;
+  display: block;
+}
+
+.world-map-pin.is-here .world-map-pin-badge {
+  border-color: #ffe380;
+  box-shadow: 0 0 0 2px #261a1e, 0 0 0 4px #ffe380, 0 2px 6px rgba(20, 12, 10, 0.65);
+}
+
+.world-map-pin.is-locked .world-map-pin-badge {
+  background: #473c32;
+  border-color: #b5a389;
   border-style: dashed;
 }
 
-.world-map-pin.selected .world-map-pin-dot,
-.world-map-pin:hover .world-map-pin-dot {
-  transform: scale(1.2);
+.world-map-pin.selected .world-map-pin-badge,
+.world-map-pin:hover .world-map-pin-badge {
+  transform: scale(1.16);
+  border-color: #ffe8a3;
 }
 
 .world-map-pin-label {
+  position: absolute;
+  top: calc(100% + 5px);
+  left: 50%;
+  transform: translateX(-50%);
   font-family: 'Silkscreen', monospace;
-  font-size: 0.56rem;
+  font-size: 0.55rem;
   color: #261a1e;
-  background: rgba(246, 235, 210, 0.94);
-  border: 1px solid #573d2c;
-  padding: 2px 6px;
+  background: linear-gradient(180deg, #f8eed8 0%, #ead8b5 100%);
+  border: 1px solid #4a3425;
+  padding: 2px 7px;
   white-space: nowrap;
   display: inline-flex;
   align-items: center;
-  gap: 4px;
-  box-shadow: 0 2px 0 rgba(38, 26, 30, 0.28);
+  gap: 5px;
+  box-shadow: 0 2px 0 rgba(38, 26, 30, 0.45);
+  pointer-events: none;
+}
+
+.world-map-pin.label-above .world-map-pin-label {
+  top: auto;
+  bottom: calc(100% + 5px);
 }
 
 .world-map-pin.selected .world-map-pin-label {
@@ -3137,7 +3154,7 @@ button.action-pill:hover {
 }
 
 .world-map-pin.is-locked .world-map-pin-label {
-  background: rgba(226, 214, 190, 0.88);
+  background: rgba(232, 220, 198, 0.92);
   color: #5c5042;
   border-style: dashed;
 }
@@ -3145,9 +3162,25 @@ button.action-pill:hover {
 .pin-here-tag {
   font-style: normal;
   font-size: 0.48rem;
-  padding: 0 3px;
-  background: #d99b38;
+  padding: 1px 4px;
+  background: #e6b044;
   color: #1c1311;
+}
+
+.btn-world-travel {
+  padding: 8px 16px;
+  font-family: 'Silkscreen', monospace;
+  font-size: 0.66rem;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.45);
+}
+
+.btn-world-travel:disabled {
+  opacity: 0.48;
+  cursor: not-allowed;
+  filter: grayscale(0.45);
+  transform: none;
 }
 
 .world-map-footer {

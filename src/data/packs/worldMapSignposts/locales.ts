@@ -17,7 +17,7 @@ export const WORLD_MAP_LOCALES = {
     'mapNode.old_mill_woods.subtitle': 'Ruined watermill trail and cracked steps down to Vault I.',
     'mapNode.saltwood_coast.name': 'Saltwood Coast',
     'mapNode.saltwood_coast.subtitle': 'Sun-bleached cliff road, fishing harbor, and sea-cave ruins.',
-    'mapNode.saltwood_coast.locked': 'Coastal cliff road and Saltwood Harbor open next in Region II (Pass B).',
+    'mapNode.saltwood_coast.locked': 'The eastern cliff road to Saltwood lies washed out for now.',
     'mapNode.saltwood_quay.name': 'Saltwood Quay Alley',
     'mapNode.saltwood_quay.subtitle': 'Rain-damp under-dock piers hiding Brack\'s stall and the Shadow Cellar.',
 
@@ -57,7 +57,7 @@ export const WORLD_MAP_LOCALES = {
     'mapNode.old_mill_woods.subtitle': 'Sentiero del vecchio mulino e scalinata verso il Vault I.',
     'mapNode.saltwood_coast.name': 'Costa di Saltwood',
     'mapNode.saltwood_coast.subtitle': 'Strada sulle falesie, porto peschereccio e grotta marina.',
-    'mapNode.saltwood_coast.locked': 'La strada costiera e il Porto di Saltwood si aprono nella Regione II (Pass B).',
+    'mapNode.saltwood_coast.locked': 'La strada costiera verso Saltwood e franata, per ora.',
     'mapNode.saltwood_quay.name': 'Vicolo del Molo Saltwood',
     'mapNode.saltwood_quay.subtitle': 'Moli umidi sotto il porto che celano Brack e la Cantina d\'Ombra.',
 
