@@ -23,7 +23,15 @@ export const CHAR_FRAME_H = 40;
 
 const DIRECTIONS: Direction[] = ['down', 'left', 'right', 'up'];
 
-export function getAppearanceKey(appearance: CharacterAppearance): string {
+export interface SheetOptions {
+  sheathed?: boolean;
+  isPlayer?: boolean;
+}
+
+export function getAppearanceKey(
+  appearance: CharacterAppearance,
+  opts: SheetOptions = {},
+): string {
   return [
     'char32',
     appearance.ancestry,
@@ -38,6 +46,8 @@ export function getAppearanceKey(appearance: CharacterAppearance): string {
     appearance.hasPauldrons ? 'p1' : 'p0',
     appearance.weaponTier ?? 0,
     appearance.weaponRune ?? 'none',
+    opts.sheathed ? 'sh1' : 'sh0',
+    opts.isPlayer ? 'pl1' : 'pl0',
   ].join('_');
 }
 
@@ -56,6 +66,7 @@ function drawCharacterFrame(
   appearance: CharacterAppearance,
   dir: Direction,
   frameIdx: number,
+  opts: SheetOptions = {},
 ): void {
   const ancestry = ANCESTRY_BY_ID[appearance.ancestry];
   const skin = getSafeRamp(ancestry.skinRamps, appearance.skinIndex);
@@ -67,9 +78,15 @@ function drawCharacterFrame(
   const steel = STEEL_RAMPS[Math.min(5, Math.max(0, appearance.weaponTier ?? 0))] ?? STEEL_RAMPS[0]!;
   const runeGlow = RUNE_GLOW_COLORS[appearance.weaponRune ?? 'none'];
 
-  // Soft grounded shadow drawn beneath the outlined sprite
-  target.ellipse(offsetX + 15.5, offsetY + 35.5, 8.2, 2.8, 'rgba(26, 16, 18, 0.30)');
-  target.ellipse(offsetX + 15.5, offsetY + 35.5, 5.8, 1.8, 'rgba(26, 16, 18, 0.24)');
+  // Hue-shifted cool slate-violet grounded shadow slightly offset southeast for Golden Hour!
+  target.ellipse(offsetX + 16.5, offsetY + 35.8, 8.6, 2.9, 'rgba(30, 26, 52, 0.32)');
+  target.ellipse(offsetX + 15.5, offsetY + 35.4, 5.8, 1.8, 'rgba(26, 20, 42, 0.34)');
+  // Subtle crisp pixel-aligned hero ground rim so the player pops cleanly over cobble & grass
+  if (opts.isPlayer) {
+    target.hline(offsetX + 11, offsetY + 37, 10, 'rgba(250, 224, 146, 0.42)');
+    target.px(offsetX + 10, offsetY + 36, 'rgba(250, 224, 146, 0.34)');
+    target.px(offsetX + 21, offsetY + 36, 'rgba(250, 224, 146, 0.34)');
+  }
 
   const p = new PixelCanvas(CHAR_FRAME_W, CHAR_FRAME_H);
 
@@ -403,9 +420,14 @@ function drawCharacterFrame(
   // 11. Headgear & Accessories
   drawAccessory(p, appearance.accessory, dir, hy, ty, cloak);
 
-  // 12. Detailed Handheld Weapon (+ steel tier & elemental rune glow)
+  // 12. Handheld or Sheathed Weapon (peaceful tucked scabbard/sling in safe towns!)
   if (appearance.weapon !== 'none') {
-    drawWeapon(p, appearance.weapon, steel, runeGlow, dir, ty, isWalkA, isWalkB);
+    const keepDrawnInTown = appearance.weapon === 'lute' || appearance.weapon === 'hammer';
+    if (opts.sheathed && !keepDrawnInTown) {
+      drawSheathedWeapon(p, appearance.weapon, runeGlow, dir, ty);
+    } else {
+      drawWeapon(p, appearance.weapon, steel, runeGlow, dir, ty, isWalkA, isWalkB);
+    }
   }
 
   // Crisp 1px warm ink outline around entire sprite
@@ -592,6 +614,45 @@ function drawAccessory(
   }
 }
 
+/**
+ * Renders a relaxed, tucked scabbard or slung back-hilt for safe town idling
+ * so characters never look stiff waving upright weapons in the village square.
+ */
+function drawSheathedWeapon(
+  p: PixelCanvas,
+  weapon: CharacterAppearance['weapon'],
+  runeGlow: { core: string; glow: string } | null,
+  dir: Direction,
+  ty: number,
+): void {
+  if (weapon === 'sword' || weapon === 'dagger') {
+    if (dir === 'down') {
+      // Small tucked leather scabbard & brass pommel resting quietly at left hip
+      p.rect(9, ty + 5, 2, 4, LEATHER_RAMP.shadow);
+      p.px(8, ty + 4, '#e3ad42');
+      if (runeGlow) p.px(9, ty + 5, runeGlow.core);
+    } else if (dir === 'up') {
+      // Diagonal scabbard slung across back
+      p.rect(10, ty + 2, 2, 2, '#e3ad42');
+      p.rect(12, ty + 4, 2, 2, LEATHER_RAMP.base);
+      p.rect(14, ty + 6, 2, 2, LEATHER_RAMP.shadow);
+      p.rect(16, ty + 8, 2, 2, LEATHER_RAMP.shadow);
+    } else {
+      const sx = dir === 'left' ? 18 : 11;
+      p.rect(sx, ty + 5, 2, 4, LEATHER_RAMP.shadow);
+      p.px(sx, ty + 4, '#e3ad42');
+    }
+  } else if (weapon === 'staff' || weapon === 'bow') {
+    if (dir === 'up') {
+      // Slung peacefully across back
+      p.vline(19, ty - 2, 11, '#754b32');
+      if (weapon === 'staff') {
+        p.rect(18, ty - 4, 3, 2, runeGlow ? runeGlow.glow : '#48b8d6');
+      }
+    }
+  }
+}
+
 function drawWeapon(
   p: PixelCanvas,
   weapon: CharacterAppearance['weapon'],
@@ -680,15 +741,16 @@ function drawWeapon(
 export function ensureCharacterSheet(
   scene: Phaser.Scene,
   appearance: CharacterAppearance,
+  opts: SheetOptions = {},
 ): string {
-  const key = getAppearanceKey(appearance);
+  const key = getAppearanceKey(appearance, opts);
   if (scene.textures.exists(key)) return key;
 
   const sheet = new PixelCanvas(CHAR_FRAME_W * 4, CHAR_FRAME_H * 4);
   for (let row = 0; row < DIRECTIONS.length; row++) {
     const dir = DIRECTIONS[row]!;
     for (let col = 0; col < 4; col++) {
-      drawCharacterFrame(sheet, col * CHAR_FRAME_W, row * CHAR_FRAME_H, appearance, dir, col);
+      drawCharacterFrame(sheet, col * CHAR_FRAME_W, row * CHAR_FRAME_H, appearance, dir, col, opts);
     }
   }
 

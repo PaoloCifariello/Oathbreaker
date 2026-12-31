@@ -11,6 +11,7 @@ export interface ActiveNpc {
   sheetKey: string;
   facing: Direction;
   homeFacing: Direction;
+  glanceTimer: number;
   chatterTimer: number;
   behaviorTimer: number;
   bubble?: Phaser.GameObjects.Container;
@@ -31,14 +32,20 @@ export class NpcSystem {
     this.ambiance = ambiance;
   }
 
-  spawnNpcs(spawns: MapNpcSpawn[], staticGroup: Phaser.Physics.Arcade.StaticGroup): void {
+  spawnNpcs(
+    spawns: MapNpcSpawn[],
+    staticGroup: Phaser.Physics.Arcade.StaticGroup,
+    isSafeZone = true,
+  ): void {
     for (const sp of spawns) {
       const def = NPC_REGISTRY[sp.npcId];
       if (!def) continue;
 
-      const sheetKey = ensureCharacterSheet(this.scene, def.appearance);
-      const px = sp.tileX * TILE_SIZE + 8;
-      const py = sp.tileY * TILE_SIZE + 8;
+      const sheetKey = ensureCharacterSheet(this.scene, def.appearance, {
+        sheathed: isSafeZone,
+      });
+      const px = Math.round(sp.tileX * TILE_SIZE + 8);
+      const py = Math.round(sp.tileY * TILE_SIZE + 8);
 
       const sprite = this.scene.physics.add.sprite(px, py, sheetKey, 0);
       sprite.setOrigin(0.5, 0.85);
@@ -46,7 +53,6 @@ export class NpcSystem {
       sprite.setDepth(py);
       sprite.play(`${sheetKey}_idle_${sp.facing}`);
 
-      // Small foot collider so player doesn't walk through NPCs
       const blocker = this.scene.add.rectangle(px, py - 2, 12, 8);
       this.scene.physics.add.existing(blocker, true);
       staticGroup.add(blocker);
@@ -80,6 +86,7 @@ export class NpcSystem {
         sheetKey,
         facing: sp.facing,
         homeFacing: sp.facing,
+        glanceTimer: 3500 + Math.random() * 5500,
         chatterTimer: 2500 + Math.random() * 5500,
         behaviorTimer: Math.random() * 1400,
         questMark,
@@ -88,12 +95,14 @@ export class NpcSystem {
   }
 
   update(delta: number, playerX: number, playerY: number, isLocked: boolean): void {
+    const glanceDirs: Direction[] = ['down', 'left', 'right'];
+
     for (const npc of this.npcs) {
       const dist = Phaser.Math.Distance.Between(playerX, playerY, npc.sprite.x, npc.sprite.y);
 
-      // 1. Natural head-turning when the player walks close
-      let desiredFacing: Direction = npc.homeFacing;
-      if (dist < 42) {
+      // 1. Natural head-turning when approached + organic periodic glance-around when idling
+      let desiredFacing: Direction = npc.facing;
+      if (dist < 44) {
         const dx = playerX - npc.sprite.x;
         const dy = playerY - npc.sprite.y;
         if (Math.abs(dx) > Math.abs(dy)) {
@@ -101,6 +110,17 @@ export class NpcSystem {
         } else {
           desiredFacing = dy < 0 ? 'up' : 'down';
         }
+      } else if (npc.def.behavior === 'idle' || npc.def.behavior === 'watch') {
+        npc.glanceTimer -= delta;
+        if (npc.glanceTimer <= 0) {
+          npc.glanceTimer = 4200 + Math.random() * 5200;
+          desiredFacing =
+            Math.random() < 0.55
+              ? npc.homeFacing
+              : glanceDirs[Math.floor(Math.random() * glanceDirs.length)]!;
+        }
+      } else {
+        desiredFacing = npc.homeFacing;
       }
 
       if (desiredFacing !== npc.facing) {

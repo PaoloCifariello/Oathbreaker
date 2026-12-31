@@ -1,8 +1,7 @@
 import Phaser from 'phaser';
 import { MAP_REGISTRY } from '@/data/registries';
 import { ensureCharacterSheet } from '@/game/art/characterCompositor';
-import { hash2D } from '@/game/art/pixelCanvas';
-import { ensureBuildingTexture, TILE_SIZE } from '@/game/art/tilesetBuilder';
+import { bakeAutotiledGround, ensureBuildingTexture, TILE_SIZE } from '@/game/art/tilesetBuilder';
 import { gameEvents } from '@/game/events';
 import { AmbianceSystem } from '@/game/systems/AmbianceSystem';
 import { CombatSystem } from '@/game/systems/CombatSystem';
@@ -55,7 +54,7 @@ export class WorldScene extends Phaser.Scene {
   private combatSystem!: CombatSystem;
   private interactables: InteractableTarget[] = [];
   private currentTarget: InteractableTarget | null = null;
-  private focusRing!: Phaser.GameObjects.Arc;
+  private focusMarker!: Phaser.GameObjects.Text;
   private unsubEvents: Array<() => void> = [];
   private portalCooldown = 0;
 
@@ -113,8 +112,8 @@ export class WorldScene extends Phaser.Scene {
       });
     }
 
-    // 5. Spawn Y-sorted living NPCs
-    this.npcSystem.spawnNpcs(map.npcs, staticColliders);
+    // 5. Spawn Y-sorted living NPCs (sheathed peaceful stances in safe towns!)
+    this.npcSystem.spawnNpcs(map.npcs, staticColliders, Boolean(map.isSafeZone));
     for (const npc of this.npcSystem.npcs) {
       this.interactables.push({
         id: npc.def.id,
@@ -129,12 +128,15 @@ export class WorldScene extends Phaser.Scene {
       });
     }
 
-    // 6. Spawn player with live layered chibi appearance
+    // 6. Spawn player with live layered chibi appearance (sheathed in safe towns, drawn in wilds!)
     const spawn =
       map.spawnPoints[store.spawnPointId] ??
       Object.values(map.spawnPoints)[0] ?? { tileX: 17, tileY: 22, facing: 'up' as Direction };
     this.facing = spawn.facing;
-    this.playerSheetKey = ensureCharacterSheet(this, store.appearance);
+    this.playerSheetKey = ensureCharacterSheet(this, store.appearance, {
+      sheathed: Boolean(map.isSafeZone),
+      isPlayer: true,
+    });
     this.player = this.physics.add.sprite(
       spawn.tileX * TILE_SIZE + 8,
       spawn.tileY * TILE_SIZE + 8,
@@ -156,8 +158,8 @@ export class WorldScene extends Phaser.Scene {
 
     // 6c. Add subtle portal travel beacons
     for (const portal of map.portals) {
-      const px = (portal.tileX + portal.tileW / 2) * TILE_SIZE;
-      const py = (portal.tileY + portal.tileH / 2) * TILE_SIZE;
+      const px = Math.round((portal.tileX + portal.tileW / 2) * TILE_SIZE);
+      const py = Math.round((portal.tileY + portal.tileH / 2) * TILE_SIZE);
       const chevron = this.add
         .text(px, py - 4, portal.tileY <= 2 ? '▲' : '▼', {
           fontFamily: 'Silkscreen, monospace',
@@ -178,11 +180,18 @@ export class WorldScene extends Phaser.Scene {
       });
     }
 
-    // Subtle glowing ground ring highlighting the currently focused interactive object/NPC
-    this.focusRing = this.add.circle(0, 0, 12, 0xffe285, 0.14);
-    this.focusRing.setStrokeStyle(1, 0xffe285, 0.85);
-    this.focusRing.setDepth(5);
-    this.focusRing.setVisible(false);
+    // Crisp pixel-art chevron marker above focused interactive object/NPC (no vector circle!)
+    this.focusMarker = this.add
+      .text(0, 0, '▼', {
+        fontFamily: 'Silkscreen, monospace',
+        fontSize: '8px',
+        color: '#ffe999',
+        stroke: '#261a1e',
+        strokeThickness: 2,
+      })
+      .setOrigin(0.5)
+      .setDepth(1680)
+      .setVisible(false);
 
     // 7. Crisp pixel-perfect 2x integer camera (pairs cleanly with 32x40 high-detail chibi sprites!)
     const cam = this.cameras.main;
@@ -211,7 +220,10 @@ export class WorldScene extends Phaser.Scene {
     this.unsubEvents.push(
       gameEvents.on('player:appearanceChanged', (appearance) => {
         if (!this.scene.isActive()) return;
-        this.playerSheetKey = ensureCharacterSheet(this, appearance);
+        this.playerSheetKey = ensureCharacterSheet(this, appearance, {
+          sheathed: Boolean(this.mapDef.isSafeZone),
+          isPlayer: true,
+        });
         this.player.play(`${this.playerSheetKey}_idle_${this.facing}`, true);
       }),
       gameEvents.on('world:timeChanged', (tod) => {
@@ -284,35 +296,7 @@ export class WorldScene extends Phaser.Scene {
   }
 
   private renderGround(map: MapDefinition, staticColliders: Phaser.Physics.Arcade.StaticGroup): void {
-    // Bake all static ground tiles into a single seamless canvas texture (zero 1px camera seams!)
-    const groundKey = `baked_ground_${map.id}`;
-    const canvasW = map.width * TILE_SIZE;
-    const canvasH = map.height * TILE_SIZE;
-
-    if (!this.textures.exists(groundKey)) {
-      const canvas = document.createElement('canvas');
-      canvas.width = canvasW;
-      canvas.height = canvasH;
-      const ctx = canvas.getContext('2d');
-      if (ctx) {
-        ctx.imageSmoothingEnabled = false;
-        for (let y = 0; y < map.height; y++) {
-          for (let x = 0; x < map.width; x++) {
-            const t = map.ground[y]?.[x] ?? 'grass';
-            if (t === 'water') continue;
-            const v = Math.floor(hash2D(x, y, 77) * 4);
-            const tileTex = this.textures.get(`tile_${t}_${v}`).getSourceImage() as HTMLCanvasElement;
-            ctx.drawImage(tileTex, x * TILE_SIZE, y * TILE_SIZE);
-          }
-        }
-      }
-      const tex = this.textures.addCanvas(groundKey, canvas);
-      tex?.setFilter(Phaser.Textures.FilterMode.NEAREST);
-    }
-
-    this.add.image(0, 0, groundKey).setOrigin(0).setDepth(0);
-
-    // Animated water tiles & water colliders
+    // 1. Animated water tiles placed underneath baked riverbank lips so layered banks frame water crisply!
     for (let y = 0; y < map.height; y++) {
       for (let x = 0; x < map.width; x++) {
         const t = map.ground[y]?.[x] ?? 'grass';
@@ -327,6 +311,10 @@ export class WorldScene extends Phaser.Scene {
         staticColliders.add(block);
       }
     }
+
+    // 2. Seamless 8-neighbor autotiled terrain, rounded edges, riverbanks & crafted wooden bridge
+    const groundKey = bakeAutotiledGround(this, map);
+    this.add.image(0, 0, groundKey).setOrigin(0).setDepth(1);
   }
 
   private renderBuildings(
@@ -382,18 +370,25 @@ export class WorldScene extends Phaser.Scene {
       const isAnimated = pr.kind === 'fountain' || pr.kind === 'anvil_forge';
       const texKey = isAnimated ? `prop_${pr.kind}_0` : `prop_${pr.kind}`;
       const img = this.add.image(px, py, texKey).setOrigin(0.5, 0.85);
-      img.setDepth(pr.kind === 'stone_arch' ? py + 12 : py);
+      const isWaterSurfaceProp = pr.kind === 'lilypad' || pr.kind === 'river_rock';
+      img.setDepth(isWaterSurfaceProp ? 2 : pr.kind === 'stone_arch' ? py + 12 : py);
 
       if (isAnimated) {
         this.animatedProps.push({ img, prefix: `prop_${pr.kind}` });
       }
 
-      // Gentle breeze sway on oak & cypress trees
-      if (pr.kind === 'oak_tree' || pr.kind === 'cypress_tree') {
+      // Subtle breeze sway on all 4 organic tree silhouettes & riverbank reeds
+      if (
+        pr.kind === 'oak_tree' ||
+        pr.kind === 'cypress_tree' ||
+        pr.kind === 'pine_tree' ||
+        pr.kind === 'birch_tree' ||
+        pr.kind === 'reeds'
+      ) {
         this.tweens.add({
           targets: img,
-          angle: { from: -1.1, to: 1.1 },
-          duration: 2400 + Math.random() * 900,
+          angle: { from: -1.0, to: 1.0 },
+          duration: (pr.kind === 'reeds' ? 1600 : 2500) + Math.random() * 900,
           yoyo: true,
           repeat: -1,
           ease: 'Sine.easeInOut',
@@ -411,13 +406,15 @@ export class WorldScene extends Phaser.Scene {
       if (pr.solid) {
         const cw =
           pr.kind === 'fountain'
-            ? 36
+            ? 42
             : pr.kind === 'anvil_forge' || pr.kind === 'flower_cart'
-              ? 28
-              : pr.kind === 'notice_board' || pr.kind === 'bench'
+              ? 30
+              : pr.kind === 'notice_board' || pr.kind === 'bench' || pr.kind === 'planter'
                 ? 22
-                : 12;
-        const ch = pr.kind === 'fountain' ? 16 : 10;
+                : pr.kind === 'woodpile' || pr.kind === 'weapon_rack'
+                  ? 18
+                  : 12;
+        const ch = pr.kind === 'fountain' ? 18 : 10;
         const col = this.add.rectangle(px, py - 4, cw, ch);
         this.physics.add.existing(col, true);
         staticColliders.add(col);
@@ -503,7 +500,7 @@ export class WorldScene extends Phaser.Scene {
       if (!store.combat) {
         this.player.play(`${this.playerSheetKey}_idle_${this.facing}`, true);
       }
-      this.focusRing.setVisible(false);
+      this.focusMarker.setVisible(false);
       return;
     }
 
@@ -592,10 +589,11 @@ export class WorldScene extends Phaser.Scene {
     }
 
     if (closest) {
-      this.focusRing.setVisible(true);
-      this.focusRing.setPosition(closest.x, closest.y);
+      this.focusMarker.setVisible(true);
+      const bob = Math.round(Math.sin(time * 0.008) * 2);
+      this.focusMarker.setPosition(Math.round(closest.x), Math.round(closest.y - 30 + bob));
     } else {
-      this.focusRing.setVisible(false);
+      this.focusMarker.setVisible(false);
     }
 
     if (interactPressed && closest) {
