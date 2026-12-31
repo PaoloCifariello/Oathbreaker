@@ -20,6 +20,28 @@ export function App() {
     void preloadAssetPacks();
   }, []);
 
+  // Global [M] mute hotkey (strictly guarded when focus is in any text/form input)
+  useEffect(() => {
+    const onMuteKey = (e: KeyboardEvent) => {
+      if (e.metaKey || e.ctrlKey || e.altKey || e.repeat) return;
+      if (e.key !== 'm' && e.key !== 'M') return;
+      const el = document.activeElement as HTMLElement | null;
+      if (
+        el &&
+        (el.tagName === 'INPUT' ||
+          el.tagName === 'TEXTAREA' ||
+          el.tagName === 'SELECT' ||
+          el.isContentEditable)
+      ) {
+        return;
+      }
+      e.preventDefault();
+      useGameStore.getState().toggleAudioMute(true);
+    };
+    window.addEventListener('keydown', onMuteKey);
+    return () => window.removeEventListener('keydown', onMuteKey);
+  }, []);
+
   // Ensure Escape reliably closes any open modal even when a React button inside has focus
   useEffect(() => {
     if (!activeModal) return;

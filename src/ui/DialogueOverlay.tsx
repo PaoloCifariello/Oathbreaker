@@ -95,6 +95,7 @@ export function DialogueOverlay() {
                 key={`${rule.id}_${idx}`}
                 type="button"
                 className="dialogue-choice-btn"
+                onMouseEnter={() => audioSystem.playUiHover()}
                 onClick={() => {
                   audioSystem.playUiBlip();
                   selectChoice(idx);

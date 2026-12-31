@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { ITEM_REGISTRY, MAP_REGISTRY, QUEST_REGISTRY } from '@/data/registries';
+import { audioSystem } from '@/game/systems/AudioSystem';
 import { useI18n } from '@/i18n/useI18n';
 import { useGameStore } from '@/store/gameStore';
 import type { RuneElement } from '@/types/game';
@@ -29,6 +30,7 @@ export function HudOverlay() {
   const abilityVfxTier = useGameStore((s) => s.abilityVfxTier);
   const inventory = useGameStore((s) => s.inventory);
   const audioMuted = useGameStore((s) => s.audioMuted);
+  const audioSettings = useGameStore((s) => s.audioSettings);
   const toasts = useGameStore((s) => s.toasts);
   const toggleModal = useGameStore((s) => s.toggleModal);
   const cycleTimeOfDay = useGameStore((s) => s.cycleTimeOfDay);
@@ -36,6 +38,7 @@ export function HudOverlay() {
   const setAbilityVfxTier = useGameStore((s) => s.setAbilityVfxTier);
   const quickHeal = useGameStore((s) => s.quickHeal);
   const toggleAudioMute = useGameStore((s) => s.toggleAudioMute);
+  const setAudioSettings = useGameStore((s) => s.setAudioSettings);
   const closeExamine = useGameStore((s) => s.closeExamine);
   const saveToLocal = useGameStore((s) => s.saveToLocal);
 
@@ -138,16 +141,24 @@ export function HudOverlay() {
         <button
           type="button"
           className="hud-btn"
+          onMouseEnter={() => audioSystem.playUiHover()}
           onMouseDown={keepCanvasFocus}
-          onClick={() => toggleModal('inventory')}
+          onClick={() => {
+            audioSystem.playUiBlip();
+            toggleModal('inventory');
+          }}
         >
           {t('hud.gear')}
         </button>
         <button
           type="button"
           className="hud-btn"
+          onMouseEnter={() => audioSystem.playUiHover()}
           onMouseDown={keepCanvasFocus}
-          onClick={() => toggleModal('journal')}
+          onClick={() => {
+            audioSystem.playUiBlip();
+            toggleModal('journal');
+          }}
         >
           {t('hud.quests')}
         </button>
@@ -155,8 +166,12 @@ export function HudOverlay() {
           type="button"
           className="hud-btn"
           title={ambientLabel}
+          onMouseEnter={() => audioSystem.playUiHover()}
           onMouseDown={keepCanvasFocus}
-          onClick={() => cycleTimeOfDay()}
+          onClick={() => {
+            audioSystem.playUiBlip();
+            cycleTimeOfDay();
+          }}
         >
           [T] {timeOfDay === 'dusk' ? '☾' : '☀'} {t('hud.time')}
         </button>
@@ -165,8 +180,12 @@ export function HudOverlay() {
             type="button"
             className={`hud-btn ${settingsOpen ? 'active' : ''}`}
             title={t('common.settings')}
+            onMouseEnter={() => audioSystem.playUiHover()}
             onMouseDown={keepCanvasFocus}
-            onClick={() => setSettingsOpen((v) => !v)}
+            onClick={() => {
+              audioSystem.playUiBlip();
+              setSettingsOpen((v) => !v);
+            }}
           >
             ⚙ {t('hud.save')}
           </button>
@@ -175,8 +194,10 @@ export function HudOverlay() {
               <button
                 type="button"
                 className="popover-save-btn"
+                onMouseEnter={() => audioSystem.playUiHover()}
                 onMouseDown={keepCanvasFocus}
                 onClick={() => {
+                  audioSystem.playUiBlip();
                   saveToLocal();
                   setSettingsOpen(false);
                 }}
@@ -190,7 +211,10 @@ export function HudOverlay() {
                     type="button"
                     className={`lang-btn ${locale === 'en' ? 'active' : ''}`}
                     onMouseDown={keepCanvasFocus}
-                    onClick={() => setLocale('en')}
+                    onClick={() => {
+                      audioSystem.playUiBlip();
+                      setLocale('en');
+                    }}
                   >
                     EN
                   </button>
@@ -198,22 +222,79 @@ export function HudOverlay() {
                     type="button"
                     className={`lang-btn ${locale === 'it' ? 'active' : ''}`}
                     onMouseDown={keepCanvasFocus}
-                    onClick={() => setLocale('it')}
+                    onClick={() => {
+                      audioSystem.playUiBlip();
+                      setLocale('it');
+                    }}
                   >
                     IT
                   </button>
                 </div>
               </div>
               <div className="popover-row">
-                <span className="popover-label">{t('common.audio')}</span>
+                <span className="popover-label">
+                  {t('common.audio')} <span className="popover-hotkey">{t('audio.muteHint')}</span>
+                </span>
                 <button
                   type="button"
-                  className="lang-btn"
+                  className={`lang-btn ${!audioMuted ? 'active' : ''}`}
                   onMouseDown={keepCanvasFocus}
-                  onClick={() => toggleAudioMute()}
+                  onClick={() => toggleAudioMute(false)}
                 >
                   {audioMuted ? `🔇 ${t('common.muted')}` : `🔊 ${t('common.on')}`}
                 </button>
+              </div>
+              <div className={`popover-slider-group ${audioMuted ? 'is-muted' : ''}`}>
+                <label className="popover-slider-row">
+                  <span className="popover-slider-label">{t('audio.master')}</span>
+                  <input
+                    type="range"
+                    min={0}
+                    max={100}
+                    step={5}
+                    className="audio-range-slider"
+                    value={Math.round(audioSettings.master * 100)}
+                    onChange={(e) => setAudioSettings({ master: Number(e.target.value) / 100 })}
+                    onPointerUp={(e) => {
+                      audioSystem.playUiBlip();
+                      e.currentTarget.blur();
+                    }}
+                  />
+                  <span className="popover-slider-pct">{Math.round(audioSettings.master * 100)}%</span>
+                </label>
+                <label className="popover-slider-row">
+                  <span className="popover-slider-label">{t('audio.sfx')}</span>
+                  <input
+                    type="range"
+                    min={0}
+                    max={100}
+                    step={5}
+                    className="audio-range-slider"
+                    value={Math.round(audioSettings.sfx * 100)}
+                    onChange={(e) => setAudioSettings({ sfx: Number(e.target.value) / 100 })}
+                    onPointerUp={(e) => {
+                      audioSystem.playUiBlip();
+                      e.currentTarget.blur();
+                    }}
+                  />
+                  <span className="popover-slider-pct">{Math.round(audioSettings.sfx * 100)}%</span>
+                </label>
+                <label className="popover-slider-row">
+                  <span className="popover-slider-label">{t('audio.ambience')}</span>
+                  <input
+                    type="range"
+                    min={0}
+                    max={100}
+                    step={5}
+                    className="audio-range-slider"
+                    value={Math.round(audioSettings.ambience * 100)}
+                    onChange={(e) => setAudioSettings({ ambience: Number(e.target.value) / 100 })}
+                    onPointerUp={(e) => e.currentTarget.blur()}
+                  />
+                  <span className="popover-slider-pct">
+                    {Math.round(audioSettings.ambience * 100)}%
+                  </span>
+                </label>
               </div>
               <div className="popover-row">
                 <span className="popover-label">{t('combat.vfxTier')}</span>
@@ -224,7 +305,10 @@ export function HudOverlay() {
                       type="button"
                       className={`lang-btn ${abilityVfxTier === tier ? 'active' : ''}`}
                       onMouseDown={keepCanvasFocus}
-                      onClick={() => setAbilityVfxTier(tier)}
+                      onClick={() => {
+                        audioSystem.playUiBlip();
+                        setAbilityVfxTier(tier);
+                      }}
                     >
                       T{tier}
                     </button>
