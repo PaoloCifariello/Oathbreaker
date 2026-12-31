@@ -24,6 +24,8 @@ Read this file first before modifying code. You do **not** need to read the enti
 npm run dev                # Start local dev server (http://localhost:5173)
 npm run typecheck          # Strict TypeScript check (must pass with 0 errors)
 npm run validate:narrative # Validate Fact Blackboard rules, references & EN/IT parity
+npm run assets:export      # Bake deterministic PNG sheets & sorted JSON manifests offline
+npm run validate:assets    # Validate pack PNGs, bounds, anchors, palette keys & registry links
 npm run build              # Typecheck + production bundle
 ```
 
@@ -57,7 +59,8 @@ npm run build              # Typecheck + production bundle
    - Keep combat encounters deliberate, fast (**~30–60s**), visible on the map, and **non-respawning by default** unless tied to a specific repeatable activity.
 6. **Short-Session Friendly & Consistent Pixel Craft:**
    - Players must be able to **save or pause anywhere in ~2 seconds**.
-   - Every character uses the multi-tone shaded `32×40` layered chibi renderer (`src/game/art/characterCompositor.ts`) with warm dark colored outlines (never flat untextured placeholders or harsh `#000` boxes).
+   - **Pack-scoped `.png` + `.json` sprite rule:** Never hardcode new character, NPC, enemy, boss, or weapon pixel matrices inside runtime `src/`. Author/bake them via `scripts/assets/` (`npm run assets:export`) or drop `"source": "external"` PNG/JSON assets into `public/assets/packs/<packId>/`, register via `registerAssetPack(...)`, and verify with `npm run validate:assets`.
+   - Every character uses the `32×40` PNG + palette-key compositor (`src/game/art/characterCompositor.ts`) with warm dark colored outlines (`#261a1e`, never flat untextured placeholders or harsh `#000` boxes).
    - **Strict pixel-art lighting consistency:** Never layer smooth blurred vector glows over pixel art; use **stepped, pixel-aligned lighting masks/halos** matching the virtual pixel resolution.
 7. **Keep Docs & Git Hygiene Clean:**
    - Update `docs/ARCHITECTURE.md` and `docs/ADDING_CONTENT.md` whenever adding a core system or DLC pack contract. Commit changes in small, atomic feature commits.

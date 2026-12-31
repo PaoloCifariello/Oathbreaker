@@ -1,6 +1,65 @@
 # Pixel Art & Sprite System Guide
 
-**Oath & Vault** uses a **high-craft procedural layered pixel-art pipeline** built on offscreen HTML5 canvases converted into crisp nearest-neighbor Phaser textures (`pixelArt: true`, integer `2×` zoom, zero mixels).
+**Oath & Vault** uses a **pack-scoped `.png` + `.json` Asset & Animation Pipeline** for characters, NPCs, enemies, bosses, decoupled `40×40` weapons, and slash smears (baked offline via `scripts/assets/` and loaded through `src/systems/assets/`), paired with our existing crisp nearest-neighbor terrain/building/prop renderer (`pixelArt: true`, integer zoom, zero mixels).
+
+---
+
+## 0. Pack-Scoped `.png` + `.json` Pipeline (`src/systems/assets/` & `scripts/assets/`)
+
+- **Directory Layout (mirrors `src/data/packs/`):**
+  ```text
+  public/assets/packs/
+    core/            # Hero 32x40 customizable layers (body/hair/cloak/acc/sheath/held), 40x40 core weapons, 60x60 slash smears
+      sheets/*.png
+      manifests/*.json
+    alderbrook/      # 7 Alderbrook NPCs + 3 Alderbrook Hills enemies
+    region1Vault1/   # Cistern Oathblade (40x40) + Vault I enemies & Ironbound Automaton boss
+  ```
+- **Commands:**
+  - `npm run assets:export` — runs offline pure-Node bakers (`scripts/assets/`) to emit deterministic RGBA PNGs and sorted JSON manifests.
+  - `npm run validate:assets` — validates every registered manifest, PNG integrity/bounds, frame indices, required directional animations, `hitFrame`/`anchors`, palette key hexes, and registry coverage.
+- **One Shared Pipeline for Phaser & React UI:** `App.tsx` and `BootScene.ts` share one deduplicated `preloadAssetPacks()` barrier; React modals (`CharacterCreator`, `InventoryModal`, `JournalModal`, `DialogueOverlay`, `ForgeModal`, `VisualShopModal`, `PixelIcons`) subscribe via `useAssetsReady()` and composite directly from the loaded PNGs using `swapPaletteCached()` (`imageSmoothingEnabled = false`, Phaser `NEAREST`).
+
+### Fixed Key-Color Hex Ramp Table (`src/systems/assets/paletteKeys.ts`)
+
+Dynamic layers (Hero body/hair/tunic/cloak/eyes, weapons, and slash smears) are painted with these exact, non-colliding key hexes so runtime RGBA substitution stays pixel-exact with zero anti-aliasing haloing:
+
+| Slot | Role | `outline` / `core` | `shadow` / `glow` | `base` / `trail` | `highlight` / `spark` |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| `skin` | Hero skin tone | `#520024` | `#a8004a` | `#e00063` | `#ff4da6` |
+| `hair` | Hero hair & brows | `#003838` | `#007a7a` | `#00b8b8` | `#5ef2f2` |
+| `eye` | Hero iris (`color` / `iris`) | — | — | `#0044aa` (`color`) | `#44bbff` (`iris`) |
+| `tunic` | Starter tunic / outfit | `#0a3a0a` | `#187518` | `#2cc42c` | `#7ef57e` |
+| `dyePrimary` | Cloak / Woodland Hood | `#380054` | `#7300ad` | `#b01aff` | `#dc85ff` |
+| `dyeAccent` | Tunic sash / trim | — | `#4d2b00` | `#9e5900` | `#f59e00` |
+| `metal` | Blade steel / tier / pauldrons | `#101854` | `#283ba3` | `#4c6ef5` | `#a5b8ff` |
+| `rune` | Rune glow & slash smear | `#fff500` (`core`) | `#ff8800` (`glow`) | `#ff00cc` (`trail`) | `#00ffaa` (`spark`) |
+
+### Declarative `.json` Manifest Schema
+
+```json
+{
+  "id": "wpn_oathbreaker_edge",
+  "packId": "pack-region1-vault1",
+  "category": "weapon",
+  "source": "generated",
+  "sheet": "sheets/wpn_oathbreaker_edge.png",
+  "frameWidth": 40,
+  "frameHeight": 40,
+  "columns": 8,
+  "rows": 1,
+  "animStyle": "longsword",
+  "paletteKeyMap": { "metal": { "...": "..." }, "rune": { "...": "..." } },
+  "animations": { "idle_down": { "frames": [1], "fps": 4, "loop": true }, "swing_down": { "frames": [0, 3, 4], "fps": 12, "loop": false, "hitFrame": 1 } },
+  "anchors": { "down": { "handPivot": { "x": 7, "y": -10 }, "headPivot": { "x": 0, "y": -22 }, "backSheathPivot": { "x": 6, "y": -18 }, "smearOffset": { "x": 0, "y": 17 }, "zOrder": 2, "vfxTierAnchor": { "x": 0, "y": 19 } } }
+}
+```
+
+### Swapping In Hand-Drawn or AI-Polished Art (`"source": "external"`)
+
+1. Drop your crisp, transparent-background RGBA `.png` into `public/assets/packs/<packFolder>/sheets/<id>.png` matching the manifest's `frameWidth × columns` and `frameHeight × rows` (using the Key-Color table above if the sheet supports live dyes/customization).
+2. Set `"source": "external"` in `public/assets/packs/<packFolder>/manifests/<id>.json`.
+3. `npm run assets:export` automatically **skips** any manifest marked `"source": "external"` (unless `--force` is explicitly passed), protecting your polished art while `npm run validate:assets` still verifies its PNG bounds, anchors, and metadata.
 
 ---
 

@@ -18,6 +18,7 @@ The engine owns **only reusable mechanics** and never hardcodes region IDs, NPC 
 - **Real-Time Action Combat & Direct Rune Casting** (`ActionCombatSystem.ts`, `HudOverlay.tsx`)
 - **Procedural Web Audio / SFX** (`AudioSystem.ts`)
 - **Modular Multi-Language (`i18n`) Layer** (`src/i18n/`, `registerLocaleSlice()`, gender-agreement `{m|f}` + EN/IT dictionaries, dev warnings on missing keys)
+- **Pack-Scoped PNG/JSON Asset & Palette-Swap Pipeline** (`src/systems/assets/`, `public/assets/packs/{core,alderbrook,region1Vault1}/`, offline baker `scripts/assets/`)
 - **Fact Blackboard & Rule-Scored Dialogue Engine** (`src/systems/narrative/`, `registerDialogueRules()`, live derived `player.equipTags`, composable `NarrativeEffect`s, `window.__OATH_DEBUG__`)
 - **Save / Load & Hydration** (`gameStore.ts`, `schemaVersion: 5`, automatic legacy migration into `facts` blackboard)
 - **UI Shell** (`HudOverlay.tsx`, `DialogueOverlay.tsx`, `JournalModal.tsx` People Directory, `VisualShopModal.tsx`)
@@ -44,6 +45,7 @@ src/
       alderbrook/        # Base Region I pack: index.ts, locales.ts, npcs.ts, quests.ts, enemies.ts, maps/, dialogues/
       region1Vault1/     # Expansion pack: index.ts, locales.ts, dialogueRules.ts, enemies.ts, items.ts, maps.ts
   systems/
+    assets/              # Pack-scoped PNG/JSON asset loader, preload barrier, indexed RGBA palette-key swapper & cache
     narrative/           # Scoped Fact Blackboard, predicate evaluator, rule-scored dialogue selector & effect runner
   i18n/                  # Modular EN/IT localization engine (registerLocaleSlice, gender agreement, fallback, dev warnings)
   store/
@@ -52,7 +54,8 @@ src/
     events.ts            # Typed event bus (appearance, travel, time, direct rune casts & shadow echo)
     art/
       pixelCanvas.ts     # Low-level crisp pixel drawing helpers (shading, outlines, palettes)
-      characterCompositor.ts  # High-detail 32x40 layered chibi spritesheet + portrait generator
+      characterCompositor.ts  # Runtime 32x40 PNG + indexed palette-key compositor (Phaser + React previews)
+      weaponRenderer.ts       # Manifest-driven 40x40 weapon rig + 60x60 slash-smear PNG palette swapper
       tilesetBuilder.ts  # Hand-crafted 16x16 terrain tiles, roofs, walls, animated water, windows
       propBuilder.ts     # Hand-crafted props (trees, forge, fountain, chests, puzzle & Vault props, FX)
     systems/

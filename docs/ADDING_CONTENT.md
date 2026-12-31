@@ -12,7 +12,7 @@
 - **No chores or spam:** Hobbies, homes, and side quests are opt-in and tactile—no forced deadlines, no punishing daily decay meters, no cluttered map-icon spam.
 - **Anti-bloat prose:** Keep dialogue boxes to **~18–25 words max** and **2–3 choices max**. Deliver clues visually/environmentally (props, tracks, braziers, levers) rather than notebook essays.
 - **Puzzles first, scarce combat:** Favor spatial exploration and Fire/Frost/Shadow rune puzzles. Enemies placed on maps are visible, fast (~30–60s), and **non-respawning by default** (tracked via `defeatedSpawns`) unless tied to an explicit repeatable activity.
-- **Pixel-art consistency:** Characters use the `32×40` compositor; lights/halos use **stepped, pixel-aligned masks** matching virtual resolution (no smooth blurred vector glows).
+- **Pixel-art & `.png` + `.json` asset pipeline:** Never hardcode new character, NPC, enemy, boss, or weapon pixel matrices inside runtime `src/`. Author or bake them into `public/assets/packs/<packId>/{sheets,manifests}/` (using the fixed Key-Color table in [docs/SPRITE_SYSTEM.md](SPRITE_SYSTEM.md) for customizable/dyeable layers, or `"source": "external"` for hand-drawn/AI-polished sheets), register them via `registerAssetPack(...)` in your pack's `index.ts`, and run `npm run validate:assets`. Keep lights/halos stepped and pixel-aligned (no smooth blurred vector glows).
 
 ---
 
@@ -128,7 +128,7 @@ See [docs/ROADMAP.md](ROADMAP.md) for the **Parked Future DLC Backlog** (never i
 - **Pack ID:** `<snake_case_pack_id>` (lives in `src/data/packs/<pack_id>/`)
 - **Player Fantasy & Opt-In Loop:** 1–2 sentences on why it's fun, tactile, and chore-free (no deadlines / decay meters / icon spam).
 - **Map / Portal Hook:** Which existing map(s) connect to it (or which existing map gains a new interactable/NPC) via `{ targetMapId, targetSpawnId }` or declarative spawn hook.
-- **Data Registries Touched:** Exact registries updated (`MAP_REGISTRY`, `NPC_REGISTRY`, `registerDialogueRules`, `registerLocaleSlice`, `QUEST_REGISTRY`, `ENEMY_REGISTRY`, `ITEM_REGISTRY`, `PACK_REGISTRY`).
+- **Data Registries Touched:** Exact registries updated (`MAP_REGISTRY`, `NPC_REGISTRY`, `registerDialogueRules`, `registerLocaleSlice`, `registerAssetPack`, `QUEST_REGISTRY`, `ENEMY_REGISTRY`, `ITEM_REGISTRY`, `PACK_REGISTRY`).
 - **Save-State Slice & Migration Defaults:**
   - Namespace: `packs.<pack_id>`
   - Default hydrated state shape (guarantees older saves load cleanly with zero data loss):
