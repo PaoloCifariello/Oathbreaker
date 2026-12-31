@@ -16,7 +16,7 @@ export const CORE_IT: LocaleDictionary = {
 
   // Time of Day & Ambient
   'time.afternoon': 'Pomeriggio',
-  'time.golden_hour': 'Ora d’Oro',
+  'time.golden_hour': 'Ora d\'Oro',
   'time.dusk': 'Crepuscolo',
   'time.interior': 'Interno Caldo',
   'time.vault': 'Cripta a Torce',
@@ -49,7 +49,7 @@ export const CORE_IT: LocaleDictionary = {
   // World Notices, Chests, Cat & Toasts
   'notice.arrival.title': 'Arrivo ad Alderbrook',
   'notice.arrival.text':
-    'Una scossa ha incrinato il Vault I, cacciatori di reliquie affollano Alderbrook—e all’alba Sir Haldor è stato trovato morto dietro la porta sbarrata della sua torre.',
+    'Una scossa ha incrinato il Vault I, cacciatori di reliquie affollano Alderbrook—e all\'alba Sir Haldor è stato trovato morto dietro la porta sbarrata della sua torre.',
   'cat.cinder.title': 'Cenere, il Gatto della Locanda',
   'cat.cinder.0':
     'Cenere fa fusa rauche e strofina la fronte rossa contro le tue nocche.',
@@ -89,13 +89,13 @@ export const CORE_IT: LocaleDictionary = {
   'toast.needForgeMats': 'Servono più Oro o Schegge di Runa',
   'toast.reforged': 'Riforgiato {name} +{level}!',
   'toast.needRuneGold': 'Servono 15g per saldare la runa',
-  'toast.boundRune': 'Saldata {name} nell’acciaio!',
+  'toast.boundRune': 'Saldata {name} nell\'acciaio!',
 
   // Puzzle Generic Strings
-  'puzzle.brazier.label': 'Braciere d’Olio',
-  'puzzle.brazier.title': 'Antico Braciere d’Olio',
-  'puzzle.brazier.lit': 'Fiamme d’ambra ardono regolari nella conca di ferro.',
-  'puzzle.brazier.unlit': 'Resina secca riempie la conca. Una Runa di Fuoco [Q] l’accenderebbe.',
+  'puzzle.brazier.label': 'Braciere d\'Olio',
+  'puzzle.brazier.title': 'Antico Braciere d\'Olio',
+  'puzzle.brazier.lit': 'Fiamme d\'ambra ardono regolari nella conca di ferro.',
+  'puzzle.brazier.unlit': 'Resina secca riempie la conca. Una Runa di Fuoco [Q] l\'accenderebbe.',
   'puzzle.brazier.toastOne': 'Braciere acceso!',
   'puzzle.brazier.toastGate': 'Entrambi i bracieri accesi — il cancello di ferro si solleva!',
   'puzzle.spillway.label': 'Sfioratore del Mulino',
@@ -103,14 +103,14 @@ export const CORE_IT: LocaleDictionary = {
   'puzzle.spillway.rushing':
     'Un glifo azzurro di Gelo brilla sul bordo—lancia Runa di Gelo [Q] per congelare la cascata.',
   'puzzle.spillway.frozenToast': 'Sfioratore congelato — attraversa in fretta!',
-  'puzzle.valve.drainedText': 'La ruota di bronzo è bloccata aperta. L’atrio sottostante è drenato.',
-  'puzzle.valve.drainToast': 'Chiusa aperta — l’atrio e lo sfioratore si svuotano!',
+  'puzzle.valve.drainedText': 'La ruota di bronzo è bloccata aperta. L\'atrio sottostante è drenato.',
+  'puzzle.valve.drainToast': 'Chiusa aperta — l\'atrio e lo sfioratore si svuotano!',
   'puzzle.latch.label': 'Chiavistello della Saracinesca',
   'puzzle.latch.openText': 'La saracinesca di ferro è bloccata aperta in modo permanente.',
   'puzzle.latch.toast': 'Scorciatoia bloccata aperta!',
 
   // Character Creator
-  'creator.eyebrow': 'Aurelia • Quarant’anni dopo i Cinque Giuramenti',
+  'creator.eyebrow': 'Aurelia • Quarant\'anni dopo i Cinque Giuramenti',
   'creator.title': 'Oath & Vault',
   'creator.continue': 'Continua Cronaca',
   'creator.randomize': '✦ Casuale',
@@ -143,7 +143,7 @@ export const CORE_IT: LocaleDictionary = {
   'color.skin.0': 'Avorio Caldo',
   'color.skin.1': 'Miele Dorato',
   'color.skin.2': 'Bronzo Olivastro',
-  'color.skin.3': 'Terra d’Ombra',
+  'color.skin.3': 'Terra d\'Ombra',
   'color.eye.dark_brown': 'Marrone Scuro',
   'color.eye.steel_blue': 'Blu Acciaio',
   'color.eye.emerald': 'Smeraldo',
@@ -186,14 +186,14 @@ export const CORE_IT: LocaleDictionary = {
   'forge.tab.upgrade': 'Riforgia (+1 a +5)',
   'forge.tab.runes': 'Rune Elementali',
   'forge.quote':
-    '“Ogni riforgia tempra acciaio più fine sulla lama—e una runa saldata risveglia fuoco, gelo o ombra a ogni colpo.”',
+    '"Ogni riforgia tempra acciaio più fine sulla lama—e una runa saldata risveglia fuoco, gelo o ombra a ogni colpo."',
   'forge.maxedDesc': 'Grado capolavoro raggiunto — impossibile temprare oltre.',
   'forge.nextTier': 'Prossimo grado: {tier} (+{level}) • {bonus}',
   'forge.cost': 'Costo: {gold}g',
   'forge.shardReq': 'Schegge: {have}/{need}',
   'forge.maxed': 'Massimo',
   'forge.btnForge': 'Forgia +{level}',
-  'forge.selectWeapon': 'Scegli l’Arma da Incidere',
+  'forge.selectWeapon': 'Scegli l\'Arma da Incidere',
   'forge.owned': 'Possedute ×{count}',
   'forge.active': 'Attiva',
   'forge.bound': 'Saldata',
@@ -245,13 +245,13 @@ export const CORE_IT: LocaleDictionary = {
     'Sir Haldor—uno dei Cinque Giurati—è stato trovato morto dietro la porta sbarrata della sua torre, con la Chiave del Vault rubata e una moneta senza stemma sulla lingua.',
   'quest.sq_maple_cottage.title': 'Un Tetto in Via degli Aceri',
   'quest.sq_maple_cottage.summary':
-    'Un modesto cottage di pietra e legno oltre il ruscello orientale è vuoto. Chiedi a Mirella dell’atto di proprietà.',
+    'Un modesto cottage di pietra e legno oltre il ruscello orientale è vuoto. Chiedi a Mirella dell\'atto di proprietà.',
   'quest.sq_maple_cottage.stage.check_deed': 'Chiedi a Mirella del cottage in Via degli Aceri',
   'quest.sq_maple_cottage.stage.earn_standing': 'Risparmia oro e fama per il Cottage di Via degli Aceri',
   'quest.sq_whispering_rune.title': 'Il Testimone Sotto la Pietra',
   'quest.sq_whispering_rune.summary':
-    'La runomante Maren Kael sospetta che la chiave di volta dell’Arco Nord vibri di risonanza dei Vault.',
-  'quest.sq_whispering_rune.stage.inspect_arch_rune': 'Tocca la chiave di volta dell’Arco Nord',
+    'La runomante Maren Kael sospetta che la chiave di volta dell\'Arco Nord vibri di risonanza dei Vault.',
+  'quest.sq_whispering_rune.stage.inspect_arch_rune': 'Tocca la chiave di volta dell\'Arco Nord',
   'quest.sq_whispering_rune.stage.share_findings': 'Torna da Maren lungo il ruscello',
 
   // Core Clues
@@ -260,7 +260,7 @@ export const CORE_IT: LocaleDictionary = {
     'Rowan ha sentito Haldor parlare col suo assassino dietro la porta sbarrata; aleggiava cenere di cedro.',
   'clue.clue_sera_coin.title': 'Moneta Raschiata di Sera',
   'clue.clue_sera_coin.text':
-    'Sera Vance porta una moneta d’argento raschiata di 40 anni fa, identica al segno di Haldor.',
+    'Sera Vance porta una moneta d\'argento raschiata di 40 anni fa, identica al segno di Haldor.',
   'clue.clue_haldor_coin.title': 'Moneta sulla Lingua',
   'clue.clue_haldor_coin.text':
     'La Chiave del Vault di Haldor è stata rubata; sulla lingua gli hanno lasciato una moneta senza stemma.',
@@ -269,16 +269,16 @@ export const CORE_IT: LocaleDictionary = {
     'La chiave di volta del Vault I pulsa come un faro che richiama gli altri quattro Vault.',
   'clue.clue_sixth_verse.title': 'La Sesta Strofa',
   'clue.clue_sixth_verse.text':
-    'La vecchia ballata suggerisce che dai Vault tornarono in sei, non in cinque, quarant’anni fa.',
+    'La vecchia ballata suggerisce che dai Vault tornarono in sei, non in cinque, quarant\'anni fa.',
   'clue.clue_tower_wax.title': 'Sigillo della Moneta Raschiata',
   'clue.clue_tower_wax.text':
-    'La cera sul tavolo di Haldor porta l’impronta di una moneta d’argento scalpellata di quarant’anni fa.',
-  'clue.clue_tower_mud.title': 'Impronte d’Argilla',
+    'La cera sul tavolo di Haldor porta l\'impronta di una moneta d\'argento scalpellata di quarant\'anni fa.',
+  'clue.clue_tower_mud.title': 'Impronte d\'Argilla',
   'clue.clue_tower_mud.text':
-    'Impronte umide d’argilla di fiume dentro la torre chiusa di Haldor puntano verso i Colli di Alderbrook.',
-  'clue.clue_inn_ledger.title': 'Partenza Prima dell’Alba',
+    'Impronte umide d\'argilla di fiume dentro la torre chiusa di Haldor puntano verso i Colli di Alderbrook.',
+  'clue.clue_inn_ledger.title': 'Partenza Prima dell\'Alba',
   'clue.clue_inn_ledger.text':
-    'Il registro di Mirella annota un ospite incappucciato sparito prima dell’alba verso il crinale dei cedri.',
+    'Il registro di Mirella annota un ospite incappucciato sparito prima dell\'alba verso il crinale dei cedri.',
   'clue.clue_hills_fissure.title': 'Crepa dal Sottosuolo',
   'clue.clue_hills_fissure.text':
     'La Pietra del Giuramento sui colli si è spaccata dal basso—la scossa è esplosa direttamente dal Vault I.',

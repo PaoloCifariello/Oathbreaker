@@ -79,6 +79,19 @@ export function getAllLocaleKeys(locale: LocaleCode): Set<string> {
   return keys;
 }
 
+/**
+ * Returns every registered [key, entry] pair across all slices for a given locale (used by validator).
+ */
+export function getAllLocaleEntries(locale: LocaleCode): Array<[string, LocalizedEntry]> {
+  const out: Array<[string, LocalizedEntry]> = [];
+  for (const slice of Object.values(slices)) {
+    const dict = slice[locale];
+    if (!dict) continue;
+    for (const pair of Object.entries(dict)) out.push(pair);
+  }
+  return out;
+}
+
 function lookupEntry(
   key: string,
   locale: LocaleCode,

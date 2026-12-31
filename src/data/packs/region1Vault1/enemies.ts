@@ -33,7 +33,7 @@ export const VAULT1_ENEMIES: EnemyDefinition[] = [
   {
     id: 'enemy_ironbound_automaton',
     name: 'The Ironbound Automaton',
-    title: 'Haldor’s Vault Guardian',
+    title: 'Haldor\'s Vault Guardian',
     maxHp: 132,
     attack: 15,
     defense: 5,

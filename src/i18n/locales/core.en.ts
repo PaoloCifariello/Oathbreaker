@@ -58,7 +58,7 @@ export const CORE_EN: LocaleDictionary = {
   'cat.cinder.2':
     'Cinder approves of you completely. Even Mirella smirks from the doorway.',
   'chest.label': 'Ironbound Chest',
-  'chest.empty': 'Empty—you’ve already claimed its contents.',
+  'chest.empty': 'Empty—you\'ve already claimed its contents.',
   'chest.foundTitle': 'Treasure Found!',
   'chest.defaultLoot': 'You pry open the ironbound chest and stow its loot.',
   'door.lockedDefault': 'The door is barred.',
@@ -114,7 +114,7 @@ export const CORE_EN: LocaleDictionary = {
   'creator.title': 'Oath & Vault',
   'creator.continue': 'Continue Chronicle',
   'creator.randomize': '✦ Randomize',
-  'creator.nameLabel': 'Traveler’s Name',
+  'creator.nameLabel': 'Traveler\'s Name',
   'creator.namePlaceholder': 'Enter your name...',
   'creator.presentation': 'Presentation',
   'creator.male': 'Male',
@@ -180,13 +180,13 @@ export const CORE_EN: LocaleDictionary = {
   'gear.sameStats': 'Same stats',
 
   // Forge Modal
-  'forge.title': 'Bram’s Hearth & Anvil',
+  'forge.title': 'Bram\'s Hearth & Anvil',
   'forge.shards': 'Raw Runeshards: {count}',
-  'forge.discount': 'Bram’s -20% Discount Active',
+  'forge.discount': 'Bram\'s -20% Discount Active',
   'forge.tab.upgrade': 'Reforge Gear (+1 to +5)',
   'forge.tab.runes': 'Elemental Runes',
   'forge.quote':
-    '“Each reforging tempers a higher steel grade right onto your blade—and a bound rune wakes fire, frost, or shadow on every strike.”',
+    '"Each reforging tempers a higher steel grade right onto your blade—and a bound rune wakes fire, frost, or shadow on every strike."',
   'forge.maxedDesc': 'Masterwork tier reached — cannot be tempered further.',
   'forge.nextTier': 'Next tier: {tier} (+{level}) • {bonus}',
   'forge.cost': 'Cost: {gold}g',
@@ -214,7 +214,7 @@ export const CORE_EN: LocaleDictionary = {
   'journal.completed': 'Completed',
   'journal.tracking': '◆ Tracking · Unpin',
   'journal.track': '◇ Track',
-  'journal.noClues': 'No clues recorded yet. Inspect Alderbrook’s landmarks or speak with locals.',
+  'journal.noClues': 'No clues recorded yet. Inspect Alderbrook\'s landmarks or speak with locals.',
   'quest.cat.main': 'Main',
   'quest.cat.side': 'Side',
   'quest.cat.companion': 'Companion',
@@ -258,34 +258,34 @@ export const CORE_EN: LocaleDictionary = {
   'clue.clue_haldor_visitor.title': 'Invited Killer',
   'clue.clue_haldor_visitor.text':
     'Rowan heard Haldor speak to his killer behind the barred door; cedar ash lingered.',
-  'clue.clue_sera_coin.title': 'Sera’s Unmarked Coin',
+  'clue.clue_sera_coin.title': 'Sera\'s Unmarked Coin',
   'clue.clue_sera_coin.text':
-    'Sera Vance carries a 40-year-old unmarked silver coin matching Haldor’s death mark.',
-  'clue.clue_haldor_coin.title': 'Coin on Haldor’s Tongue',
+    'Sera Vance carries a 40-year-old unmarked silver coin matching Haldor\'s death mark.',
+  'clue.clue_haldor_coin.title': 'Coin on Haldor\'s Tongue',
   'clue.clue_haldor_coin.text':
-    'Haldor’s Vault-Key was stolen; an unmarked silver coin was left on his tongue.',
+    'Haldor\'s Vault-Key was stolen; an unmarked silver coin was left on his tongue.',
   'clue.clue_vault_beacon.title': 'The Singing Stones',
   'clue.clue_vault_beacon.text':
-    'Vault I’s keystone is pulsing like a waking beacon calling the other four Vaults.',
+    'Vault I\'s keystone is pulsing like a waking beacon calling the other four Vaults.',
   'clue.clue_sixth_verse.title': 'The Sixth Verse',
   'clue.clue_sixth_verse.text':
     'Old ballad hints six—not five—returned from the Vaults forty years ago.',
   'clue.clue_tower_wax.title': 'Unmarked Coin Seal',
   'clue.clue_tower_wax.text':
-    'Wax on Haldor’s desk holds the imprint of a chiselled-off forty-year-old silver coin.',
+    'Wax on Haldor\'s desk holds the imprint of a chiselled-off forty-year-old silver coin.',
   'clue.clue_tower_mud.title': 'Cistern-Clay Footprints',
   'clue.clue_tower_mud.text':
-    'Wet river-clay footprints inside Haldor’s locked tower point north toward Alderbrook Hills.',
+    'Wet river-clay footprints inside Haldor\'s locked tower point north toward Alderbrook Hills.',
   'clue.clue_inn_ledger.title': 'The Dawn Checkout',
   'clue.clue_inn_ledger.text':
-    'Mirella’s ledger logs a cloaked guest asking about the cedar ridge who vanished before dawn.',
+    'Mirella\'s ledger logs a cloaked guest asking about the cedar ridge who vanished before dawn.',
   'clue.clue_hills_fissure.title': 'Outward Tremor Crack',
   'clue.clue_hills_fissure.text':
     'The hillside Oath Stone cracked from below—the tremor erupted directly from Vault I.',
 
   // Visual Shop Modal (Corin's Outfitter & Dye Vat)
-  'shop.corin.title': 'Corin’s Outfitter & Dye Vat',
-  'shop.corin.greeting': 'Try anything on before you pay—mirror’s right beside the vat.',
+  'shop.corin.title': 'Corin\'s Outfitter & Dye Vat',
+  'shop.corin.greeting': 'Try anything on before you pay—mirror\'s right beside the vat.',
   'shop.tab.gear': 'Outfitter & Gear',
   'shop.tab.dye': 'Dye Vat ({cost}g)',
   'shop.cat.all': 'All',

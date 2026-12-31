@@ -5,7 +5,7 @@ import {
   PACK_REGISTRY,
   QUEST_REGISTRY,
 } from '@/data/registries';
-import { getAllLocaleKeys, hasTranslationKey } from '@/i18n';
+import { getAllLocaleEntries, getAllLocaleKeys, hasTranslationKey } from '@/i18n';
 import {
   ALLOWED_FACT_PREFIXES,
   getAllRegisteredRules,
@@ -284,13 +284,30 @@ for (const k of itKeys) {
 }
 
 // =============================================================================
+// 4. ASCII QUOTE / ENCODING CHECK (prevent curly quote / U+FFFD glyph boxes)
+// =============================================================================
+const BAD_QUOTE_RE = /[\u2018\u2019\u201C\u201D\uFFFD]/;
+for (const locale of ['en', 'it'] as const) {
+  for (const [key, entry] of getAllLocaleEntries(locale)) {
+    const texts = typeof entry === 'string' ? [entry] : [entry.m, entry.f];
+    for (const txt of texts) {
+      if (BAD_QUOTE_RE.test(txt)) {
+        err(
+          `[TYPOGRAPHIC_QUOTE] Locale "${locale}" key "${key}" contains a curly quote/apostrophe or replacement char — use straight ASCII ' or ".`,
+        );
+      }
+    }
+  }
+}
+
+// =============================================================================
 // REPORT
 // =============================================================================
-const packCount = Object.keys(PACK_REGISTRY).length + 1; // +1 for core-alderbrook
+const packIds = Object.keys(PACK_REGISTRY);
 console.log('============================================================');
 console.log('Oath & Vault — Narrative & i18n Validator');
 console.log('============================================================');
-console.log(`Packs scanned:    ${packCount} (core-alderbrook + ${Object.keys(PACK_REGISTRY).join(', ')})`);
+console.log(`Packs scanned:    ${packIds.length} (${packIds.join(', ')})`);
 console.log(`Dialogue rules:   ${allRules.length}`);
 console.log(`NPCs / Quests:    ${Object.keys(NPC_REGISTRY).length} NPCs · ${Object.keys(QUEST_REGISTRY).length} Quests`);
 console.log(`Maps scanned:     ${Object.keys(MAP_REGISTRY).length}`);

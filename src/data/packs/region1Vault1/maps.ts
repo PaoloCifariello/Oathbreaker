@@ -368,7 +368,7 @@ export const VAULT1_CISTERN_MAP: MapDefinition = {
       lightRadius: 84,
       examineTitle: 'Warm Cedar Hearth',
       examineText:
-        'Still-glowing cedar logs crackle softly—the exact resinous ash from Sir Haldor’s barred watchtower.',
+        'Still-glowing cedar logs crackle softly—the exact resinous ash from Sir Haldor\'s barred watchtower.',
     },
     {
       id: 'v1_sanctum_chair',
@@ -399,7 +399,7 @@ export const VAULT1_CISTERN_MAP: MapDefinition = {
       solid: false,
       examineTitle: 'Freshly Chiselled Silver Coins',
       examineText:
-        'Dozens of silver coins with the royal crest scraped cleanly off—matching the coin left on Haldor’s tongue.',
+        'Dozens of silver coins with the royal crest scraped cleanly off—matching the coin left on Haldor\'s tongue.',
       onExamineFlag: 'inspected_sanctum_coins',
     },
     {

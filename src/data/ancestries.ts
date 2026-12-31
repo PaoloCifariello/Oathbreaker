@@ -1,10 +1,14 @@
 import type { AncestryDefinition, AncestryId } from '@/types/game';
 
+/**
+ * Shared visual sprite anatomies & skin color ramps used by characterCompositor.ts
+ * (NPCs, enemies, and hero) and CharacterCreator.tsx. Kept at src/data/ root as shared art data.
+ */
 export const ANCESTRIES: AncestryDefinition[] = [
   {
     id: 'human',
     name: 'Human',
-    tagline: 'Adaptable travelers of Aurelia’s coastal roads and market towns.',
+    tagline: 'Adaptable travelers of Aurelia\'s coastal roads and market towns.',
     perkName: 'Silver Tongue',
     perkDescription: 'Locals open up more easily; unlocks extra persuasion & barter lines.',
     skinRamps: [
