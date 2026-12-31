@@ -9,20 +9,15 @@ import {
   HAIR_RAMPS,
   OUTFIT_RAMPS,
 } from '@/data/palettes';
-import { renderCharacterPreviewDataUrl } from '@/game/art/characterCompositor';
+import {
+  renderCharacterPreviewDataUrl,
+  renderHairThumbnailDataUrl,
+} from '@/game/art/characterCompositor';
 import { useI18n } from '@/i18n/useI18n';
 import { useGameStore } from '@/store/gameStore';
 import type { BodyFrame, Direction, HairStyleId } from '@/types/game';
 
-const HAIR_STYLES: HairStyleId[] = [
-  'tousled',
-  'topknot',
-  'ponytail',
-  'long',
-  'braided',
-  'wild',
-  'buzzed',
-];
+const HAIR_STYLES: HairStyleId[] = ['ponytail', 'spiky', 'long', 'topknot', 'tousled'];
 
 const DIRS: Direction[] = ['down', 'left', 'up', 'right'];
 
@@ -56,7 +51,7 @@ export function CharacterCreator() {
   const skinRamps = ANCESTRY_BY_ID.human.skinRamps;
   const previewDir = DIRS[previewDirIdx]!;
 
-  // Always preview the honest, unobstructed base Traveler outfit & basic sword (no helmets/masks/cloaks!)
+  // Honest, unobstructed fitted starter tunic & basic blade (no masks, helmets, cloaks, or free gear!)
   const creatorPreviewAppearance = useMemo(
     () => ({
       ...appearance,
@@ -77,6 +72,28 @@ export function CharacterCreator() {
         isPlayer: true,
       }),
     [creatorPreviewAppearance, previewDir, animFrame, sheathedPreview],
+  );
+
+  // Live visual pixel-head thumbnails for all 5 bold hair silhouettes (updates with hair/skin/eye color & frame!)
+  const hairThumbnails = useMemo(
+    () =>
+      HAIR_STYLES.map((style) => ({
+        style,
+        src: renderHairThumbnailDataUrl(
+          {
+            ...creatorPreviewAppearance,
+            hairStyle: style,
+          },
+          2,
+        ),
+      })),
+    [
+      creatorPreviewAppearance.bodyFrame,
+      creatorPreviewAppearance.skinIndex,
+      creatorPreviewAppearance.hairColorIndex,
+      creatorPreviewAppearance.eyeColorIndex,
+      creatorPreviewAppearance.outfitColorIndex,
+    ],
   );
 
   const randomizeHero = () => {
@@ -137,7 +154,7 @@ export function CharacterCreator() {
         </header>
 
         <div className="creator-grid creator-grid-overhaul">
-          {/* Left: Unobstructed Live Turnable Preview */}
+          {/* Left: Live Turnable Preview with Front/Side/Back + Town/Armed Toggle */}
           <section className="creator-stage">
             <div className="stage-pedestal">
               <div className="stage-glow" />
@@ -185,7 +202,7 @@ export function CharacterCreator() {
             </div>
           </section>
 
-          {/* Right: Pure Identity Customization (Name, Presentation, Hair, Skin, Eyes, Starter Tunic Tint) */}
+          {/* Right: Clean Single-Row Identity Controls (Zero Orphan Wrapping!) */}
           <section className="creator-controls">
             <div className="creator-top-row">
               <div className="control-group creator-name-col">
@@ -224,27 +241,34 @@ export function CharacterCreator() {
               </div>
             </div>
 
+            {/* 5 Visual Pixel-Head Hair Preview Thumbnails (Single Horizontal Row!) */}
             <div className="control-group">
               <div className="field-label">{t('creator.hairStyle')}</div>
-              <div className="pill-grid">
-                {HAIR_STYLES.map((style) => (
-                  <button
-                    key={style}
-                    type="button"
-                    className={`pill-btn ${appearance.hairStyle === style ? 'active' : ''}`}
-                    onClick={() => setAppearance({ hairStyle: style })}
-                  >
-                    {t(`creator.hair.${style}`)}
-                  </button>
-                ))}
+              <div className="hair-thumb-strip">
+                {hairThumbnails.map(({ style, src }) => {
+                  const label = t(`creator.hair.${style}`);
+                  return (
+                    <button
+                      key={style}
+                      type="button"
+                      title={label}
+                      aria-label={label}
+                      className={`hair-thumb-btn ${appearance.hairStyle === style ? 'active' : ''}`}
+                      onClick={() => setAppearance({ hairStyle: style })}
+                    >
+                      <img src={src} alt={label} className="hair-thumb-img" draggable={false} />
+                      <span className="hair-thumb-label">{label}</span>
+                    </button>
+                  );
+                })}
               </div>
             </div>
 
-            {/* 4 Clean Readable Swatch Pickers: Skin (6), Eye (8), Hair (10), Starter Tunic (8) */}
+            {/* 4 Clean Single-Row Swatch Pickers (4 Skin / 5 Eye / 6 Hair / 4 Starter Tunic) */}
             <div className="creator-swatch-grid">
               <div className="control-group">
                 <div className="field-label">{t('creator.skin')}</div>
-                <div className="swatch-row swatch-row-compact">
+                <div className="swatch-row swatch-row-single">
                   {CREATOR_SKIN_INDICES.map((idx) => {
                     const r = skinRamps[idx]!;
                     const label = t(`color.skin.${idx}`, undefined, r.name);
@@ -265,7 +289,7 @@ export function CharacterCreator() {
 
               <div className="control-group">
                 <div className="field-label">{t('creator.eyeColor')}</div>
-                <div className="swatch-row swatch-row-compact">
+                <div className="swatch-row swatch-row-single">
                   {CREATOR_EYE_INDICES.map((idx) => {
                     const e = EYE_COLORS[idx]!;
                     const label = t(`color.eye.${e.id}`, undefined, e.name);
@@ -289,7 +313,7 @@ export function CharacterCreator() {
 
               <div className="control-group">
                 <div className="field-label">{t('creator.hairColor')}</div>
-                <div className="swatch-row swatch-row-compact">
+                <div className="swatch-row swatch-row-single">
                   {CREATOR_HAIR_INDICES.map((idx) => {
                     const h = HAIR_RAMPS[idx]!;
                     const label = t(`color.hair.${idx}`, undefined, h.name);
@@ -313,7 +337,7 @@ export function CharacterCreator() {
 
               <div className="control-group">
                 <div className="field-label">{t('creator.tunicColor')}</div>
-                <div className="swatch-row swatch-row-compact">
+                <div className="swatch-row swatch-row-single">
                   {CREATOR_TUNIC_INDICES.map((idx) => {
                     const o = OUTFIT_RAMPS[idx]!;
                     const label = t(`color.tunic.${idx}`, undefined, o.name);

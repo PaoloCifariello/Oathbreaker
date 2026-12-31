@@ -1,4 +1,10 @@
 import { create } from 'zustand';
+import {
+  CREATOR_EYE_INDICES,
+  CREATOR_HAIR_INDICES,
+  CREATOR_SKIN_INDICES,
+  CREATOR_TUNIC_INDICES,
+} from '@/data/palettes';
 import { DIALOGUE_REGISTRY, ITEM_REGISTRY, PACK_REGISTRY, QUEST_REGISTRY } from '@/data/registries';
 import { gameEvents } from '@/game/events';
 import { getSavedLocale, persistLocale, type LocaleCode } from '@/i18n';
@@ -171,9 +177,9 @@ export const DEFAULT_APPEARANCE: CharacterAppearance = {
   bodyFrame: 'male',
   skinIndex: 0,
   hairStyle: 'tousled',
-  hairColorIndex: 1,
+  hairColorIndex: 2,
   eyeColorIndex: 0,
-  outfitColorIndex: 0,
+  outfitColorIndex: 3,
   outfitStyle: 'tunic',
   cloakColorIndex: -1,
   cloakStyle: 'cape',
@@ -183,6 +189,28 @@ export const DEFAULT_APPEARANCE: CharacterAppearance = {
   weaponTier: 0,
   weaponRune: 'none',
 };
+
+const VALID_CREATOR_HAIRS = new Set<CharacterAppearance['hairStyle']>([
+  'ponytail',
+  'spiky',
+  'long',
+  'topknot',
+  'tousled',
+]);
+
+function hydrateLegacyHairStyle(raw: unknown): CharacterAppearance['hairStyle'] {
+  if (typeof raw === 'string' && VALID_CREATOR_HAIRS.has(raw as CharacterAppearance['hairStyle'])) {
+    return raw as CharacterAppearance['hairStyle'];
+  }
+  if (raw === 'wild') return 'long';
+  if (raw === 'braided') return 'ponytail';
+  return 'tousled';
+}
+
+function hydratePaletteIndex(raw: unknown, allowed: readonly number[], fallback: number): number {
+  if (typeof raw === 'number' && allowed.includes(raw)) return raw;
+  return fallback;
+}
 
 let toastSeq = 1;
 let itemSeq = 100;
@@ -1105,17 +1133,17 @@ export const useGameStore = create<GameState>((set, get) => ({
       const bodyFrame: BodyFrame = parsed.bodyFrame === 'female' ? 'female' : 'male';
       const pronouns: PronounSet = parsed.pronouns === 'she' || bodyFrame === 'female' ? 'she' : 'he';
       const locale: LocaleCode = parsed.locale === 'it' ? 'it' : getSavedLocale();
-      // Gracefully ignore legacy eyeStyle / faceScar / starterPreset fields and hydrate missing eyeColor/tunicColor cleanly
+      // Gracefully ignore legacy eyeStyle / faceScar / starterPreset fields and hydrate missing/removed appearance values cleanly
       const rawApp = (parsed.appearance ?? {}) as Record<string, unknown>;
       const cleanBase: CharacterAppearance = {
         ...DEFAULT_APPEARANCE,
         ancestry: (rawApp.ancestry as CharacterAppearance['ancestry']) ?? 'human',
         bodyFrame,
-        skinIndex: typeof rawApp.skinIndex === 'number' ? rawApp.skinIndex : 0,
-        hairStyle: (rawApp.hairStyle as CharacterAppearance['hairStyle']) ?? 'tousled',
-        hairColorIndex: typeof rawApp.hairColorIndex === 'number' ? rawApp.hairColorIndex : 1,
-        eyeColorIndex: typeof rawApp.eyeColorIndex === 'number' ? rawApp.eyeColorIndex : 0,
-        outfitColorIndex: typeof rawApp.outfitColorIndex === 'number' ? rawApp.outfitColorIndex : 0,
+        skinIndex: hydratePaletteIndex(rawApp.skinIndex, CREATOR_SKIN_INDICES, 0),
+        hairStyle: hydrateLegacyHairStyle(rawApp.hairStyle),
+        hairColorIndex: hydratePaletteIndex(rawApp.hairColorIndex, CREATOR_HAIR_INDICES, 2),
+        eyeColorIndex: hydratePaletteIndex(rawApp.eyeColorIndex, CREATOR_EYE_INDICES, 0),
+        outfitColorIndex: hydratePaletteIndex(rawApp.outfitColorIndex, CREATOR_TUNIC_INDICES, 3),
       };
       const synced = computeSyncedAppearance(cleanBase, inv, eq, tunicDye, cloakDye);
       const styleTag = deriveStyleTag(inv, eq);

@@ -193,49 +193,89 @@ function drawCharacterFrame(
     }
   }
 
-  // 3. Legs & Cuffed Leather Boots
-  const leftFootY = 31 + (isWalkA ? -1 : isWalkB ? 1 : 0);
-  const rightFootY = 31 + (isWalkB ? -1 : isWalkA ? 1 : 0);
-  if (dir === 'down' || dir === 'up') {
-    // Pants peeking beneath tunic
-    p.rect(11, 30, 4, 2, '#3d3436');
-    p.rect(17, 30, 4, 2, '#2e2628');
-    // Left cuffed boot
-    p.rect(11, leftFootY, 4, 4, LEATHER_RAMP.shadow);
-    p.rect(11, leftFootY, 3, 3, LEATHER_RAMP.base);
-    p.hline(11, leftFootY, 4, LEATHER_RAMP.highlight); // cuff
-    p.hline(11, leftFootY + 3, 4, LEATHER_RAMP.outline); // sole
-    // Right cuffed boot
-    p.rect(17, rightFootY, 4, 4, LEATHER_RAMP.shadow);
-    p.rect(17, rightFootY, 3, 3, LEATHER_RAMP.base);
-    p.hline(17, rightFootY, 4, LEATHER_RAMP.highlight);
-    p.hline(17, rightFootY + 3, 4, LEATHER_RAMP.outline);
-  } else {
-    const stride = isWalkA ? -2 : isWalkB ? 2 : 0;
-    // Back boot
-    p.rect(13 - stride, 31, 4, 4, LEATHER_RAMP.shadow);
-    p.hline(13 - stride, 34, 4, LEATHER_RAMP.outline);
-    // Front boot
-    p.rect(15 + stride, 31, 4, 4, LEATHER_RAMP.base);
-    p.hline(15 + stride, 31, 4, LEATHER_RAMP.highlight);
-    p.hline(15 + stride, 34, 4, LEATHER_RAMP.outline);
+  // 2b. Rear Flowing Hair Layer (drawn behind torso/shoulders so Long & High Ponytail jut cleanly past the silhouette!)
+  if (appearance.hairStyle !== 'bald' && ancestry.hasHorns !== 'dragon' && dir !== 'up') {
+    drawBackHair(p, appearance.hairStyle, hair, dir, hy, ty, swayX);
   }
 
-  // 4. Layered Tunic / Bold Silhouette Torso (Tunic, Shinobi Wrap, Heavy Brigandine, Monster-Hunter Longcoat!)
+  // 3. Legs & Sleek Fitted Dark Leather Boots (Male = wider sturdy stance; Female = sleeker closer stance)
+  const leftFootY = 31 + (isWalkA ? -1 : isWalkB ? 1 : 0);
+  const rightFootY = 31 + (isWalkB ? -1 : isWalkA ? 1 : 0);
+  const bootShadow = '#2b1e1c';
+  const bootBase = '#4a332e';
+  const bootHi = '#6e4f45';
   if (dir === 'down' || dir === 'up') {
-    const torsoW = isFemale ? 10 : 12;
-    const torsoX = isFemale ? 11 : 10;
+    const lLegX = isFemale ? 11 : 10;
+    const rLegX = isFemale ? 17 : 18;
+    const legW = 4;
+    // Fitted dark trousers
+    p.rect(lLegX, 29, legW, 3, '#29242b');
+    p.rect(rLegX, 29, legW, 3, '#1f1b21');
+    // Left boot
+    p.rect(lLegX, leftFootY, legW, 4, bootShadow);
+    p.rect(lLegX, leftFootY, 3, 3, bootBase);
+    p.hline(lLegX, leftFootY, legW, bootHi);
+    p.hline(lLegX, leftFootY + 3, legW, INK_DARK);
+    // Right boot
+    p.rect(rLegX, rightFootY, legW, 4, bootShadow);
+    p.rect(rLegX, rightFootY, 3, 3, bootBase);
+    p.hline(rLegX, rightFootY, legW, bootHi);
+    p.hline(rLegX, rightFootY + 3, legW, INK_DARK);
+  } else {
+    const stride = isWalkA ? -2 : isWalkB ? 2 : 0;
+    p.rect(13 - stride, 31, 4, 4, bootShadow);
+    p.hline(13 - stride, 34, 4, INK_DARK);
+    p.rect(15 + stride, 31, 4, 4, bootBase);
+    p.hline(15 + stride, 31, 4, bootHi);
+    p.hline(15 + stride, 34, 4, INK_DARK);
+  }
+
+  // 4. Layered Torso (Unmistakably Distinct Male Broad vs. Female Tapered Waist + Flared Skirt Hem!)
+  const sashMain =
+    appearance.outfitColorIndex === 2 || appearance.outfitColorIndex === 0 ? '#3a3e4f' : '#9c2d3c';
+  const sashHi =
+    appearance.outfitColorIndex === 2 || appearance.outfitColorIndex === 0 ? '#5c6278' : '#cf4c5c';
+  const sashDark =
+    appearance.outfitColorIndex === 2 || appearance.outfitColorIndex === 0 ? '#232530' : '#631b26';
+
+  if (dir === 'down' || dir === 'up') {
     const coatExtraH = outfitStyle === 'hunter_coat' ? 2 : 0;
 
-    p.rect(torsoX, ty, torsoW, 9 + coatExtraH, outfit.base);
-    p.vline(torsoX, ty + 1, 8 + coatExtraH, outfit.highlight);
-    p.vline(torsoX + 1, ty + 1, 7 + coatExtraH, outfit.highlight);
-    p.vline(torsoX + torsoW - 1, ty + 1, 8 + coatExtraH, outfit.shadow);
-    p.vline(torsoX + torsoW - 2, ty + 2, 7 + coatExtraH, outfit.shadow);
-    p.hline(torsoX, ty + 8 + coatExtraH, torsoW, outfit.shadow);
+    if (isFemale) {
+      // FEMALE GEOMETRY: Slim 10px shoulders -> cinched 8px hourglass waist -> flared 12px tunic skirt/hem!
+      p.rect(11, ty, 10, 4, outfit.base); // slim upper bodice
+      p.vline(11, ty, 4, outfit.highlight);
+      p.vline(20, ty, 4, outfit.shadow);
+
+      p.rect(12, ty + 4, 8, 2, outfit.base); // clearly tapered waist (8px!)
+      p.vline(12, ty + 4, 2, outfit.highlight);
+      p.vline(19, ty + 4, 2, outfit.shadow);
+
+      // Flared skirt / tunic hem widening to 12px (immediately readable from front & back!)
+      p.rect(11, ty + 6, 10, 1, outfit.base);
+      p.rect(10, ty + 7, 12, 3 + coatExtraH, outfit.base);
+      p.vline(10, ty + 7, 3 + coatExtraH, outfit.highlight);
+      p.vline(11, ty + 6, 4 + coatExtraH, outfit.highlight);
+      p.vline(21, ty + 7, 3 + coatExtraH, outfit.shadow);
+      p.vline(20, ty + 6, 4 + coatExtraH, outfit.shadow);
+      p.vline(14, ty + 7, 2 + coatExtraH, outfit.shadow); // skirt pleat
+      p.vline(17, ty + 7, 2 + coatExtraH, outfit.shadow);
+      p.hline(10, ty + 9 + coatExtraH, 12, outfit.shadow);
+    } else {
+      // MALE GEOMETRY: Broad 12px squared shoulders & athletic straight torso
+      p.rect(10, ty, 12, 9 + coatExtraH, outfit.base);
+      p.vline(10, ty, 9 + coatExtraH, outfit.highlight);
+      p.vline(11, ty + 1, 7 + coatExtraH, outfit.highlight);
+      p.vline(21, ty, 9 + coatExtraH, outfit.shadow);
+      p.vline(20, ty + 1, 8 + coatExtraH, outfit.shadow);
+      p.hline(10, ty + 8 + coatExtraH, 12, outfit.shadow);
+    }
+
+    const waistX = isFemale ? 12 : 10;
+    const waistW = isFemale ? 8 : 12;
+    const waistY = isFemale ? ty + 4 : ty + 5;
 
     if (outfitStyle === 'shinobi_wrap') {
-      // Cross-strapped shinobi chest wrap + bold waist sash!
       if (dir === 'down') {
         p.px(12, ty + 1, '#261e26');
         p.px(13, ty + 2, '#261e26');
@@ -245,79 +285,92 @@ function drawCharacterFrame(
         p.px(17, ty + 3, '#261e26');
         p.rect(15, ty + 2, 2, 2, '#4e556e');
       }
-      // Vivid tied waist sash
-      p.hline(torsoX, ty + 5, torsoW, '#a33240');
-      p.hline(torsoX, ty + 6, torsoW, '#6e1e2b');
+      p.hline(waistX, waistY, waistW, '#a33240');
+      p.hline(waistX, waistY + 1, waistW, '#6e1e2b');
       if (dir === 'down') {
-        p.rect(14, ty + 5, 3, 2, '#d95763');
-        p.vline(14, ty + 7, 3, '#a33240');
+        p.rect(14, waistY, 3, 2, '#d95763');
+        p.vline(14, waistY + 2, 3, '#a33240');
       }
     } else if (outfitStyle === 'brigandine') {
-      // Heavy riveted sellsword brigandine plates + studded chest & iron buckle
-      p.vline(13, ty + 1, 4, outfit.shadow);
-      p.vline(18, ty + 1, 4, outfit.shadow);
+      p.vline(13, ty + 1, 3, outfit.shadow);
+      p.vline(18, ty + 1, 3, outfit.shadow);
       if (dir === 'down') {
         p.px(12, ty + 2, '#d9e3f0');
         p.px(15, ty + 2, '#d9e3f0');
         p.px(19, ty + 2, '#d9e3f0');
-        p.px(12, ty + 4, '#d9e3f0');
-        p.px(19, ty + 4, '#d9e3f0');
       }
-      p.hline(torsoX, ty + 5, torsoW, LEATHER_RAMP.shadow);
-      p.hline(torsoX, ty + 6, torsoW, LEATHER_RAMP.base);
+      p.hline(waistX, waistY, waistW, LEATHER_RAMP.shadow);
+      p.hline(waistX, waistY + 1, waistW, LEATHER_RAMP.base);
       if (dir === 'down') {
-        p.rect(14, ty + 5, 4, 2, steel.highlight);
-        p.rect(15, ty + 5, 2, 2, '#e8be5a');
+        p.rect(14, waistY, 4, 2, steel.highlight);
+        p.rect(15, waistY, 2, 2, '#e8be5a');
       }
     } else if (outfitStyle === 'hunter_coat') {
-      // High-collar Witcher-style studded longcoat + diagonal leather harness + gleaming silver medallion!
-      p.hline(torsoX, ty, torsoW, '#252633');
-      p.hline(torsoX + 1, ty, torsoW - 2, '#474b61');
+      p.hline(isFemale ? 11 : 10, ty, isFemale ? 10 : 12, '#252633');
+      p.hline(isFemale ? 12 : 11, ty, isFemale ? 8 : 10, '#474b61');
       if (dir === 'down') {
-        // Diagonal chest harness strap
-        p.px(11, ty + 1, LEATHER_RAMP.base);
-        p.px(12, ty + 2, LEATHER_RAMP.base);
-        p.px(13, ty + 3, LEATHER_RAMP.base);
-        p.px(14, ty + 4, LEATHER_RAMP.base);
-        // Subtle gleaming silver hunter medallion at sternum!
+        p.px(12, ty + 1, LEATHER_RAMP.base);
+        p.px(13, ty + 2, LEATHER_RAMP.base);
+        p.px(14, ty + 3, LEATHER_RAMP.base);
         p.rect(15, ty + 2, 2, 2, '#d9e8ff');
         p.px(15, ty + 2, '#ffffff');
-        // Split coat tails at bottom
         p.vline(15, ty + 7, 4, INK_DARK);
-        p.px(12, ty + 8, '#b8c4d9'); // coat studs
+        p.px(12, ty + 8, '#b8c4d9');
         p.px(19, ty + 8, '#b8c4d9');
       }
-      p.hline(torsoX, ty + 5, torsoW, LEATHER_RAMP.shadow);
-      p.hline(torsoX, ty + 6, torsoW, LEATHER_RAMP.base);
-      if (dir === 'down') p.rect(15, ty + 5, 2, 2, '#d9e3f0');
+      p.hline(waistX, waistY, waistW, LEATHER_RAMP.shadow);
+      p.hline(waistX, waistY + 1, waistW, LEATHER_RAMP.base);
+      if (dir === 'down') p.rect(15, waistY, 2, 2, '#d9e3f0');
     } else {
-      // Classic Traveler Tunic
-      p.vline(14, ty + 2, 4, outfit.shadow);
-      p.vline(18, ty + 2, 4, outfit.shadow);
+      // SLEEK FITTED METIN 2-STYLE STARTER TUNIC (fitted V-neck cross-wrap collar + trim angled sash!)
       if (dir === 'down') {
-        p.hline(12, ty, 8, '#ebe0cc');
-        p.hline(13, ty + 1, 6, '#cfc0a7');
-        p.rect(15, ty + 1, 2, 2, outfit.highlight);
+        // Fitted cross-wrapped V-neck lapel & crisp dark trim (zero puffy peasant ruffle!)
+        p.px(13, ty, outfit.shadow);
+        p.px(14, ty + 1, outfit.shadow);
+        p.px(18, ty, outfit.shadow);
+        p.px(17, ty + 1, outfit.shadow);
+        p.rect(15, ty, 2, 2, '#dfd4c0'); // clean under-tunic V peek
+        p.px(15, ty + 2, outfit.shadow);
+        p.px(16, ty + 2, outfit.highlight); // diagonal wrap fold
+        p.px(17, ty + 3, outfit.shadow);
+      } else {
+        // Clean fitted shoulder seam from back
+        p.hline(isFemale ? 11 : 10, ty, isFemale ? 10 : 12, outfit.shadow);
       }
-      p.hline(torsoX, ty + 5, torsoW, LEATHER_RAMP.base);
-      p.hline(torsoX, ty + 6, torsoW, LEATHER_RAMP.shadow);
+
+      // Trim angled cloth sash / waist belt + dangling knot accent
+      p.hline(waistX, waistY, waistW, sashMain);
+      p.hline(waistX, waistY + 1, waistW, sashDark);
+      p.hline(waistX + 1, waistY, Math.max(4, waistW - 3), sashHi);
       if (dir === 'down') {
-        p.rect(15, ty + 5, 2, 2, '#e8be5a');
-        p.px(15, ty + 5, '#fff4b8');
-        p.rect(19, ty + 6, 2, 2, LEATHER_RAMP.highlight);
+        // Subtle angled sash knot & short fluttering sash end on left hip
+        p.rect(13, waistY, 2, 2, sashHi);
+        p.px(13, waistY + 2, sashMain);
+        p.px(12, waistY + 3, sashDark);
       }
     }
   } else {
     const coatExtraH = outfitStyle === 'hunter_coat' ? 2 : 0;
-    p.rect(12, ty, 8, 9 + coatExtraH, outfit.base);
     const frontX = dir === 'left' ? 12 : 19;
     const backX = dir === 'left' ? 19 : 12;
-    p.vline(frontX, ty, 9 + coatExtraH, outfit.highlight);
-    p.vline(backX, ty, 9 + coatExtraH, outfit.shadow);
-    p.hline(12, ty, 8, outfitStyle === 'hunter_coat' ? '#474b61' : '#ebe0cc');
-    p.hline(12, ty + 5, 8, outfitStyle === 'shinobi_wrap' ? '#a33240' : LEATHER_RAMP.base);
-    p.hline(12, ty + 6, 8, outfitStyle === 'shinobi_wrap' ? '#6e1e2b' : LEATHER_RAMP.shadow);
-    p.px(frontX + (dir === 'left' ? 1 : -1), ty + 5, '#f2ca5c');
+    if (isFemale) {
+      // Side silhouette: slimmer bodice -> cinched waist -> flared tunic skirt hem!
+      const bx = dir === 'left' ? 13 : 12;
+      p.rect(bx, ty, 7, 4, outfit.base);
+      p.rect(bx + (dir === 'left' ? 1 : 0), ty + 4, 6, 2, outfit.base);
+      p.rect(12, ty + 6, 8, 4 + coatExtraH, outfit.base);
+      p.vline(frontX, ty + 6, 4 + coatExtraH, outfit.highlight);
+      p.vline(backX, ty + 6, 4 + coatExtraH, outfit.shadow);
+      p.hline(bx + (dir === 'left' ? 1 : 0), ty + 4, 6, sashMain);
+      p.hline(bx + (dir === 'left' ? 1 : 0), ty + 5, 6, sashDark);
+    } else {
+      p.rect(12, ty, 8, 9 + coatExtraH, outfit.base);
+      p.vline(frontX, ty, 9 + coatExtraH, outfit.highlight);
+      p.vline(backX, ty, 9 + coatExtraH, outfit.shadow);
+      p.hline(12, ty, 8, outfitStyle === 'hunter_coat' ? '#474b61' : outfit.shadow);
+      p.hline(12, ty + 5, 8, outfitStyle === 'tunic' ? sashMain : LEATHER_RAMP.base);
+      p.hline(12, ty + 6, 8, outfitStyle === 'tunic' ? sashDark : LEATHER_RAMP.shadow);
+    }
   }
 
   // Front Cloak drape when facing UP
@@ -343,36 +396,49 @@ function drawCharacterFrame(
     }
   }
 
-  // 5. Sleeved Arms, Gauntlets/Arm-Wraps & Hands
+  // 5. Sleeved Arms, Darker Fitted Wrist Wraps & Hands (Male = 3px broader arms; Female = 2px slender sleeves!)
   const cuffColor =
     outfitStyle === 'brigandine'
       ? steel.base
-      : outfitStyle === 'shinobi_wrap'
-        ? '#262938'
+      : outfitStyle === 'shinobi_wrap' || outfitStyle === 'tunic'
+        ? '#2c2730'
         : LEATHER_RAMP.base;
   if (dir === 'down' || dir === 'up') {
     const lArmY = ty + 1 + (isWalkB ? -1 : 0);
     const rArmY = ty + 1 + (isWalkA ? -1 : 0);
-    const lArmX = isFemale ? 8 : 7;
-    const rArmX = isFemale ? 21 : 22;
-    p.rect(lArmX, lArmY, 3, 5, outfit.base);
-    p.vline(lArmX, lArmY, 4, outfit.highlight);
-    p.rect(lArmX, lArmY + 3, 3, 2, cuffColor);
-    p.rect(lArmX, lArmY + 5, 3, 2, skin.base);
-    p.px(lArmX, lArmY + 5, skin.highlight);
+    if (isFemale) {
+      // Narrower 2px feminine sleeves tucked closely against slimmer shoulders
+      p.rect(9, lArmY, 2, 5, outfit.base);
+      p.vline(9, lArmY, 4, outfit.highlight);
+      p.rect(9, lArmY + 3, 2, 2, cuffColor);
+      p.rect(9, lArmY + 5, 2, 2, skin.base);
 
-    p.rect(rArmX, rArmY, 3, 5, outfit.shadow);
-    p.vline(rArmX, rArmY, 4, outfit.base);
-    p.rect(rArmX, rArmY + 3, 3, 2, cuffColor);
-    p.rect(rArmX, rArmY + 5, 3, 2, skin.shadow);
-    p.px(rArmX + 1, rArmY + 5, skin.base);
+      p.rect(21, rArmY, 2, 5, outfit.shadow);
+      p.vline(21, rArmY, 4, outfit.base);
+      p.rect(21, rArmY + 3, 2, 2, cuffColor);
+      p.rect(21, rArmY + 5, 2, 2, skin.shadow);
+    } else {
+      // Broader 3px masculine shoulders & arms
+      p.rect(7, lArmY, 3, 5, outfit.base);
+      p.vline(7, lArmY, 4, outfit.highlight);
+      p.rect(7, lArmY + 3, 3, 2, cuffColor);
+      p.rect(7, lArmY + 5, 3, 2, skin.base);
+      p.px(7, lArmY + 5, skin.highlight);
+
+      p.rect(22, rArmY, 3, 5, outfit.shadow);
+      p.vline(22, rArmY, 4, outfit.base);
+      p.rect(22, rArmY + 3, 3, 2, cuffColor);
+      p.rect(22, rArmY + 5, 3, 2, skin.shadow);
+      p.px(23, rArmY + 5, skin.base);
+    }
   } else {
     const swing = isWalkA ? -1 : isWalkB ? 1 : 0;
     const ax = 14 + swing;
-    p.rect(ax, ty + 1, 4, 5, outfit.base);
+    const aw = isFemale ? 3 : 4;
+    p.rect(ax, ty + 1, aw, 5, outfit.base);
     p.vline(ax, ty + 1, 4, outfit.highlight);
-    p.rect(ax, ty + 4, 4, 2, cuffColor);
-    p.rect(ax, ty + 6, 3, 2, skin.base);
+    p.rect(ax, ty + 4, aw, 2, cuffColor);
+    p.rect(ax, ty + 6, Math.max(2, aw - 1), 2, skin.base);
   }
 
   // 6. Cloak Shoulder Clasps, Fur Mantle Collar, Scarf Neck-Wrap & Steel Pauldrons
@@ -381,7 +447,6 @@ function drawCharacterFrame(
       p.rect(9, ty - 1, 14, 3, cloak.base);
       p.hline(10, ty - 1, 12, cloak.highlight);
     } else if (cloakStyle === 'fur_mantle') {
-      // Plush textured fur-lined shoulder mantle!
       p.rect(7, ty - 1, 18, 3, '#d9cfc1');
       p.hline(8, ty - 1, 16, '#f5efe2');
       p.px(10, ty + 1, '#9c8e80');
@@ -400,12 +465,12 @@ function drawCharacterFrame(
   }
   if (appearance.hasPauldrons) {
     if (dir === 'down' || dir === 'up') {
-      p.rect(7, ty, 4, 3, steel.base);
-      p.hline(7, ty, 4, steel.highlight);
-      p.hline(7, ty + 2, 4, steel.shadow);
-      p.rect(21, ty, 4, 3, steel.shadow);
-      p.hline(21, ty, 4, steel.base);
-      p.hline(21, ty + 2, 4, steel.outline);
+      p.rect(isFemale ? 8 : 7, ty, 4, 3, steel.base);
+      p.hline(isFemale ? 8 : 7, ty, 4, steel.highlight);
+      p.hline(isFemale ? 8 : 7, ty + 2, 4, steel.shadow);
+      p.rect(isFemale ? 20 : 21, ty, 4, 3, steel.shadow);
+      p.hline(isFemale ? 20 : 21, ty, 4, steel.base);
+      p.hline(isFemale ? 20 : 21, ty + 2, 4, steel.outline);
     } else {
       p.rect(13, ty, 5, 3, steel.base);
       p.hline(13, ty, 5, steel.highlight);
@@ -413,30 +478,37 @@ function drawCharacterFrame(
     }
   }
 
-  // 7. Expressive Sculpted Chibi Head (16px wide x 13px tall — smooth rounded contours!)
+  // 7. Expressive Sculpted Chibi Head (Male = stronger angular jaw; Female = softer tapered chin!)
   if (dir === 'down' || dir === 'up') {
-    p.rect(8, hy + 2, 16, 9, skin.base);
-    p.rect(9, hy + 1, 14, 11, skin.base);
+    p.rect(8, hy + 2, 16, 8, skin.base);
+    p.rect(9, hy + 1, 14, 9, skin.base);
     p.hline(10, hy, 12, skin.highlight);
-    p.hline(10, hy + 12, 12, skin.shadow); // gentle clean chin contour
-    // Warm sunlit left rim & soft right shading
-    p.vline(8, hy + 3, 7, skin.highlight);
+    if (isFemale) {
+      // Softly tapered feminine chin contour
+      p.hline(10, hy + 10, 12, skin.base);
+      p.hline(11, hy + 11, 10, skin.base);
+      p.hline(12, hy + 12, 8, skin.shadow);
+    } else {
+      // Straight angular masculine jawline
+      p.rect(9, hy + 10, 14, 2, skin.base);
+      p.hline(10, hy + 12, 12, skin.shadow);
+    }
+    p.vline(8, hy + 3, 6, skin.highlight);
     p.vline(9, hy + 2, 8, skin.highlight);
-    p.vline(23, hy + 3, 7, skin.shadow);
-    p.vline(22, hy + 4, 7, skin.shadow);
-    p.hline(11, hy + 11, 10, skin.base); // keep chin clean (no mouth-smudge!)
+    p.vline(23, hy + 3, 6, skin.shadow);
+    p.vline(22, hy + 4, 6, skin.shadow);
   } else {
     const shift = dir === 'left' ? -1 : 1;
-    p.rect(9 + shift, hy + 2, 14, 9, skin.base);
-    p.rect(10 + shift, hy + 1, 12, 11, skin.base);
+    p.rect(9 + shift, hy + 2, 14, 8, skin.base);
+    p.rect(10 + shift, hy + 1, 12, 10, skin.base);
     p.hline(11 + shift, hy, 10, skin.highlight);
-    p.hline(11 + shift, hy + 12, 10, skin.shadow);
+    p.hline(isFemale ? 12 + shift : 11 + shift, hy + 12, isFemale ? 8 : 10, skin.shadow);
     if (dir === 'left') {
-      p.vline(9 + shift, hy + 3, 7, skin.highlight);
-      p.vline(22 + shift, hy + 3, 7, skin.shadow);
+      p.vline(9 + shift, hy + 3, 6, skin.highlight);
+      p.vline(22 + shift, hy + 3, 6, skin.shadow);
     } else {
-      p.vline(22 + shift, hy + 3, 7, skin.highlight);
-      p.vline(9 + shift, hy + 3, 7, skin.shadow);
+      p.vline(22 + shift, hy + 3, 6, skin.highlight);
+      p.vline(9 + shift, hy + 3, 6, skin.shadow);
     }
   }
 
@@ -465,7 +537,6 @@ function drawCharacterFrame(
       p.rect(ex, hy + 6, 4, 2, skin.base);
     }
   } else if (dir === 'down') {
-    // Subtle rounded human ears
     p.rect(7, hy + 6, 1, 3, skin.highlight);
     p.rect(24, hy + 6, 1, 3, skin.shadow);
   }
@@ -476,7 +547,6 @@ function drawCharacterFrame(
     p.rect(21, hy - 3, 2, 4, '#b59d6e');
     p.px(23, hy - 4, '#d9c598');
   } else if (ancestry.hasHorns === 'tiefling') {
-    // Sculpted curved tiefling horns
     p.rect(9, hy - 3, 2, 4, '#4a303a');
     p.rect(7, hy - 5, 2, 3, '#6e4957');
     p.px(6, hy - 4, '#301d25');
@@ -485,40 +555,71 @@ function drawCharacterFrame(
     p.px(25, hy - 4, '#2b1920');
   }
 
-  // 9. Expressive High-Detail Face (Crisp, Immediately Readable Eye Color + Female Lash Accent!)
+  // 9. Distinct Male Focused vs. Female Winged-Lash Expressive Eyes & Cheek Tone!
   if (dir === 'down') {
-    // Warm rosy cheek pixels
-    p.rect(9, hy + 9, 2, 1, skin.shadow);
-    p.rect(21, hy + 9, 2, 1, skin.shadow);
+    // Cheek blush (warmer rosy accent on female)
+    p.rect(9, hy + 9, 2, 1, isFemale ? '#d9888a' : skin.shadow);
+    p.rect(21, hy + 9, 2, 1, isFemale ? '#d9888a' : skin.shadow);
 
-    // Expressive eyebrows
-    p.hline(10, hy + 5, 3, hair.shadow);
-    p.hline(19, hy + 5, 3, hair.shadow);
+    if (isFemale) {
+      // Soft arched brows
+      p.hline(10, hy + 4, 2, hair.shadow);
+      p.px(12, hy + 5, hair.shadow);
+      p.hline(20, hy + 4, 2, hair.shadow);
+      p.px(19, hy + 5, hair.shadow);
 
-    if (blink) {
-      p.hline(10, hy + 8, 3, INK_DARK);
-      p.hline(19, hy + 8, 3, INK_DARK);
+      if (blink) {
+        p.hline(10, hy + 8, 3, INK_DARK);
+        p.px(9, hy + 7, INK_DARK);
+        p.hline(19, hy + 8, 3, INK_DARK);
+        p.px(22, hy + 7, INK_DARK);
+      } else {
+        // Larger 4px tall expressive eyes + winged outer eyelashes!
+        p.rect(10, hy + 6, 3, 4, '#fff9f2');
+        p.hline(10, hy + 6, 3, INK_DARK); // upper lash line
+        p.px(9, hy + 6, INK_DARK);
+        p.px(8, hy + 5, INK_DARK); // winged outer lash flick!
+        p.rect(11, hy + 7, 2, 3, eye.color);
+        p.hline(11, hy + 9, 2, eye.iris);
+        p.px(11, hy + 8, eye.iris);
+        p.px(12, hy + 8, INK_DARK);
+        p.px(11, hy + 7, '#ffffff');
+
+        p.rect(19, hy + 6, 3, 4, '#fff9f2');
+        p.hline(19, hy + 6, 3, INK_DARK);
+        p.px(22, hy + 6, INK_DARK);
+        p.px(23, hy + 5, INK_DARK);
+        p.rect(19, hy + 7, 2, 3, eye.color);
+        p.hline(19, hy + 9, 2, eye.iris);
+        p.px(20, hy + 8, eye.iris);
+        p.px(19, hy + 8, INK_DARK);
+        p.px(20, hy + 7, '#ffffff');
+      }
     } else {
-      // Left 3x3 eye: crisp sclera + 2x3 vibrant colored iris + dark pupil dot + catchlight
-      p.rect(10, hy + 6, 3, 3, '#fff9f2');
-      p.rect(11, hy + 6, 2, 3, eye.color);
-      p.hline(11, hy + 8, 2, eye.iris);
-      p.px(11, hy + 7, eye.iris);
-      p.px(12, hy + 7, INK_DARK); // crisp pupil core
-      p.px(11, hy + 6, '#ffffff'); // bright catchlight
-      if (isFemale) p.px(9, hy + 6, INK_DARK);
+      // Straight angular masculine brow + crisp focused 3x3 eyes with straight dark top lash line
+      p.hline(10, hy + 5, 3, hair.shadow);
+      p.hline(19, hy + 5, 3, hair.shadow);
 
-      // Right 3x3 eye
-      p.rect(19, hy + 6, 3, 3, '#fff9f2');
-      p.rect(19, hy + 6, 2, 3, eye.color);
-      p.hline(19, hy + 8, 2, eye.iris);
-      p.px(20, hy + 7, eye.iris);
-      p.px(19, hy + 7, INK_DARK);
-      p.px(20, hy + 6, '#ffffff');
-      if (isFemale) p.px(22, hy + 6, INK_DARK);
+      if (blink) {
+        p.hline(10, hy + 8, 3, INK_DARK);
+        p.hline(19, hy + 8, 3, INK_DARK);
+      } else {
+        p.rect(10, hy + 6, 3, 3, '#fff9f2');
+        p.hline(10, hy + 6, 3, INK_DARK);
+        p.rect(11, hy + 7, 2, 2, eye.color);
+        p.hline(11, hy + 8, 2, eye.iris);
+        p.px(12, hy + 7, INK_DARK);
+        p.px(11, hy + 7, '#ffffff');
+
+        p.rect(19, hy + 6, 3, 3, '#fff9f2');
+        p.hline(19, hy + 6, 3, INK_DARK);
+        p.rect(19, hy + 7, 2, 2, eye.color);
+        p.hline(19, hy + 8, 2, eye.iris);
+        p.px(19, hy + 7, INK_DARK);
+        p.px(20, hy + 7, '#ffffff');
+      }
     }
 
-    // Subtle tiny nose highlight + gentle warm 2px smile
     p.px(15, hy + 8, skin.highlight);
     p.hline(15, hy + 10, 2, skin.shadow);
 
@@ -528,20 +629,26 @@ function drawCharacterFrame(
     }
   } else if (dir === 'left' || dir === 'right') {
     const ex = dir === 'left' ? 10 : 19;
-    p.hline(ex, hy + 5, 3, hair.shadow);
+    p.hline(ex, hy + (isFemale ? 4 : 5), 3, hair.shadow);
     if (blink) {
       p.hline(ex, hy + 8, 3, INK_DARK);
     } else {
-      p.rect(ex, hy + 6, 3, 3, '#fff9f2');
+      const eh = isFemale ? 4 : 3;
+      p.rect(ex, hy + 6, 3, eh, '#fff9f2');
+      p.hline(ex, hy + 6, 3, INK_DARK);
       const ix = dir === 'left' ? ex : ex + 1;
-      p.rect(ix, hy + 6, 2, 3, eye.color);
-      p.hline(ix, hy + 8, 2, eye.iris);
+      p.rect(ix, hy + 7, 2, eh - 1, eye.color);
+      p.hline(ix, hy + 6 + eh - 1, 2, eye.iris);
       p.px(dir === 'left' ? ix : ix + 1, hy + 7, INK_DARK);
-      p.px(dir === 'left' ? ix + 1 : ix, hy + 6, '#ffffff');
-      if (isFemale) p.px(dir === 'left' ? ex + 3 : ex - 1, hy + 6, INK_DARK);
+      p.px(dir === 'left' ? ix + 1 : ix, hy + 7, '#ffffff');
+      if (isFemale) {
+        const wingX = dir === 'left' ? ex + 3 : ex - 1;
+        p.px(wingX, hy + 6, INK_DARK);
+        p.px(wingX + (dir === 'left' ? 1 : -1), hy + 5, INK_DARK);
+      }
     }
     const cheekX = dir === 'left' ? ex + 2 : ex - 1;
-    p.px(cheekX, hy + 9, skin.shadow);
+    p.px(cheekX, hy + 9, isFemale ? '#d9888a' : skin.shadow);
     p.px(dir === 'left' ? 10 : 21, hy + 10, skin.shadow);
   }
 
@@ -591,6 +698,79 @@ function drawCharacterFrame(
   target.blitFrom(p, 0, 0, CHAR_FRAME_W, CHAR_FRAME_H, offsetX, offsetY);
 }
 
+/**
+ * Rear hair layer rendered behind the body/head so High Ponytail, Long Side-Swept,
+ * and Warrior Topknot tails visibly spill past the head & shoulder boundaries.
+ */
+function drawBackHair(
+  p: PixelCanvas,
+  style: CharacterAppearance['hairStyle'],
+  hair: ColorRamp,
+  dir: Direction,
+  hy: number,
+  ty: number,
+  swayX: number,
+): void {
+  if (style === 'ponytail') {
+    if (dir === 'down') {
+      // Dramatic high ninja ponytail jutting cleanly out past the upper-right outline!
+      p.rect(22, hy - 2, 3, 2, '#b83240'); // visible crimson tie
+      p.rect(24, hy - 3, 4, 4, hair.base);
+      p.hline(24, hy - 3, 3, hair.highlight);
+      p.rect(25, hy + 1, 4, 5, hair.base);
+      p.vline(26, hy, 5, hair.highlight);
+      p.vline(28, hy + 2, 5, hair.shadow);
+      p.rect(26 + (swayX > 0 ? 1 : 0), hy + 6, 3, 5, hair.shadow);
+      p.vline(26 + (swayX > 0 ? 1 : 0), hy + 6, 4, hair.base);
+      p.px(28 + (swayX > 0 ? 1 : 0), hy + 11, hair.shadow); // tapered sharp tip
+    } else {
+      // Side view: long swept ninja tail arcing dramatically behind the skull!
+      const isLeft = dir === 'left';
+      const tieX = isLeft ? 21 : 8;
+      const s = isLeft ? 1 : -1;
+      p.rect(tieX, hy - 1, 3, 2, '#b83240');
+      p.rect(tieX + s * 2, hy - 3, 4, 4, hair.base);
+      p.hline(tieX + s * 2, hy - 3, 4, hair.highlight);
+      p.rect(tieX + s * 4, hy, 4, 5, hair.base);
+      p.rect(tieX + s * 5, hy + 5, 3, 6, hair.shadow);
+      p.vline(tieX + s * 5 + (isLeft ? 0 : 2), hy + 3, 6, hair.highlight);
+      p.px(tieX + s * 6, hy + 11, hair.shadow);
+      p.px(tieX + s * 4, hy + 9, hair.base); // secondary forked tip
+    }
+  } else if (style === 'long') {
+    if (dir === 'down') {
+      // Lush layered rear hair spilling past BOTH shoulders down to mid-back
+      p.rect(5, hy + 6, 22, 11, hair.shadow);
+      p.rect(6, hy + 5, 20, 10, hair.base);
+      p.vline(6, hy + 6, 9, hair.highlight);
+      p.vline(25, hy + 6, 9, hair.shadow);
+      p.rect(5, ty + 3, 4, 4, hair.shadow);
+      p.rect(23, ty + 3, 4, 4, hair.shadow);
+      p.px(5, ty + 7, hair.shadow);
+      p.px(26, ty + 7, hair.shadow);
+    } else {
+      const bx = dir === 'left' ? 18 : 5;
+      p.rect(bx, hy + 4, 9, 15, hair.shadow);
+      p.rect(bx + (dir === 'left' ? 0 : 1), hy + 4, 7, 13, hair.base);
+      p.vline(bx + (dir === 'left' ? 2 : 6), hy + 5, 11, hair.highlight);
+      p.rect(bx + (dir === 'left' ? 3 : 1), ty + 4, 4, 4, hair.shadow);
+    }
+  } else if (style === 'topknot' && (dir === 'left' || dir === 'right')) {
+    // Crisp hanging warrior tail jutting cleanly out behind the raised knot in side view!
+    const isLeft = dir === 'left';
+    const kx = isLeft ? 20 : 8;
+    const s = isLeft ? 1 : -1;
+    p.rect(kx + s * 2, hy - 5, 4, 3, hair.base);
+    p.hline(kx + s * 2, hy - 5, 3, hair.highlight);
+    p.rect(kx + s * 3, hy - 2, 3, 5, hair.shadow);
+    p.px(kx + s * 4, hy + 3, hair.shadow);
+  }
+}
+
+/**
+ * 5 bold, boundary-breaking Metin 2 / anime-RPG hair silhouettes with 3-tone glossy lock shading
+ * (plus preserved NPC styles 'braided' & 'bob' for town characters).
+ */
 function drawHair(
   p: PixelCanvas,
   style: CharacterAppearance['hairStyle'],
@@ -599,131 +779,247 @@ function drawHair(
   hy: number,
   swayX: number,
 ): void {
+  // ---------------- BACK VIEW (dir === 'up') ----------------
   if (dir === 'up') {
-    // Full sculpted back of head
-    p.rect(8, hy - 1, 16, 12, hair.base);
+    p.rect(8, hy - 1, 16, 11, hair.base);
     p.hline(10, hy - 2, 12, hair.highlight);
-    p.hline(9, hy, 14, hair.highlight);
-    p.hline(10, hy + 2, 12, hair.highlight); // crown sheen band
-    p.rect(8, hy + 8, 16, 4, hair.shadow);
-    p.vline(8, hy + 1, 9, hair.highlight);
-    p.vline(23, hy + 1, 9, hair.shadow);
+    p.hline(9, hy + 1, 14, hair.highlight);
+    p.rect(8, hy + 8, 16, 3, hair.shadow);
+    p.vline(8, hy + 1, 8, hair.highlight);
+    p.vline(23, hy + 1, 8, hair.shadow);
 
-    if (style === 'long' || style === 'braided') {
-      p.rect(8, hy + 10, 16, 7, hair.base);
-      p.rect(9, hy + 15, 14, 2, hair.shadow);
-      p.vline(11, hy + 11, 5, hair.highlight);
-      p.vline(20, hy + 11, 5, hair.shadow);
-      if (style === 'braided') {
-        p.rect(13, hy + 15, 6, 4, hair.highlight);
-        p.hline(14, hy + 18, 4, '#e8be5a');
-      }
-    } else if (style === 'ponytail') {
-      p.rect(13, hy + 8, 6, 2, '#e8be5a');
-      p.rect(13 + swayX, hy + 10, 6, 8, hair.base);
-      p.rect(14 + swayX, hy + 11, 3, 5, hair.highlight);
-      p.rect(14 + swayX, hy + 17, 4, 2, hair.shadow);
+    if (style === 'ponytail') {
+      // High crimson tie + dramatic swaying layered ninja ponytail cascading past shoulders!
+      p.rect(12, hy - 2, 8, 3, hair.highlight);
+      p.rect(13, hy + 1, 6, 2, '#b83240'); // high crimson wrap
+      p.rect(12 + swayX, hy + 3, 8, 10, hair.base);
+      p.rect(11 + swayX, hy + 5, 10, 7, hair.base);
+      p.vline(13 + swayX, hy + 3, 9, hair.highlight);
+      p.vline(15 + swayX, hy + 4, 9, hair.highlight);
+      p.vline(19 + swayX, hy + 4, 9, hair.shadow);
+      p.rect(13 + swayX, hy + 12, 6, 4, hair.shadow);
+      p.px(12 + swayX, hy + 14, hair.shadow);
+      p.px(18 + swayX, hy + 15, hair.shadow);
+      p.px(15 + swayX, hy + 16, hair.shadow); // pointed center tip
     } else if (style === 'spiky') {
-      p.rect(10, hy - 4, 3, 3, hair.highlight);
-      p.rect(15, hy - 5, 3, 4, hair.highlight);
-      p.rect(20, hy - 4, 2, 3, hair.base);
+      // Jagged multi-point rogue spikes jutting high & wide!
+      p.rect(7, hy - 4, 4, 4, hair.highlight);
+      p.px(6, hy - 5, hair.highlight);
+      p.rect(12, hy - 6, 4, 5, hair.highlight);
+      p.px(13, hy - 7, hair.highlight);
+      p.rect(17, hy - 5, 4, 4, hair.base);
+      p.px(21, hy - 6, hair.highlight);
+      // Kicked-out side & nape spikes
+      p.rect(5, hy + 2, 3, 3, hair.base);
+      p.px(4, hy + 3, hair.highlight);
+      p.rect(24, hy + 2, 3, 3, hair.shadow);
+      p.px(27, hy + 3, hair.shadow);
+      p.rect(7, hy + 9, 3, 3, hair.shadow);
+      p.rect(22, hy + 9, 3, 3, hair.shadow);
+      p.rect(14, hy + 10, 4, 3, hair.shadow);
+    } else if (style === 'long') {
+      // Sleek layered long hair tapering gracefully past the shoulders
+      p.rect(6, hy + 8, 20, 9, hair.base);
+      p.rect(7, hy + 15, 18, 4, hair.shadow);
+      p.rect(9, hy + 18, 14, 2, hair.shadow);
+      p.vline(9, hy + 6, 11, hair.highlight);
+      p.vline(13, hy + 5, 12, hair.highlight);
+      p.vline(22, hy + 8, 10, hair.shadow);
+      p.px(8, hy + 19, hair.shadow);
+      p.px(15, hy + 20, hair.shadow);
+      p.px(22, hy + 19, hair.shadow);
     } else if (style === 'topknot') {
-      p.rect(13, hy - 5, 6, 4, hair.base);
-      p.hline(14, hy - 5, 4, hair.highlight);
-      p.hline(13, hy - 2, 6, '#c93842');
-    } else if (style === 'wild') {
-      p.rect(7, hy + 9, 18, 8, hair.base);
-      p.rect(9, hy + 14, 14, 4, hair.shadow);
-      p.vline(10, hy + 10, 6, hair.highlight);
-      p.vline(21, hy + 10, 6, hair.shadow);
+      // Raised Eastern bladesman topknot + crimson tie + short flicked rear warrior tail!
+      p.rect(13, hy - 6, 6, 4, hair.base);
+      p.hline(14, hy - 7, 4, hair.highlight);
+      p.hline(13, hy - 3, 6, '#b83240');
+      p.rect(13 + swayX, hy - 1, 6, 7, hair.highlight);
+      p.rect(14 + swayX, hy + 4, 4, 4, hair.shadow);
+      p.px(15 + swayX, hy + 8, hair.shadow);
+    } else if (style === 'tousled') {
+      // Windswept feathered rogue back tufts (breaks outline cleanly!)
+      p.rect(9, hy - 4, 4, 3, hair.highlight);
+      p.rect(15, hy - 5, 4, 4, hair.highlight);
+      p.rect(20, hy - 3, 3, 3, hair.base);
+      p.rect(6, hy + 3, 2, 4, hair.base);
+      p.rect(24, hy + 3, 2, 4, hair.shadow);
+      p.rect(9, hy + 10, 3, 2, hair.shadow);
+      p.rect(19, hy + 10, 3, 2, hair.shadow);
+    } else if (style === 'braided') {
+      p.rect(8, hy + 10, 16, 6, hair.base);
+      p.rect(13, hy + 15, 6, 4, hair.highlight);
+      p.hline(14, hy + 18, 4, '#e8be5a');
     }
     return;
   }
 
-  // Sculpted top crown + sheen band (Front & Side)
-  p.rect(8, hy - 2, 16, 6, hair.base);
-  p.hline(10, hy - 3, 12, hair.highlight);
-  p.hline(10, hy - 1, 11, hair.highlight);
-  p.hline(9, hy + 1, 14, hair.shadow);
+  // ---------------- FRONT & SIDE VIEWS (NO FLAT HELMET SLAB!) ----------------
+  if (style === 'ponytail') {
+    // 1. SHARP HIGH PONYTAIL — Slept off forehead + sharp angled bang + dramatic side/back tail (from drawBackHair)
+    p.rect(8, hy - 2, 16, 4, hair.base);
+    p.hline(10, hy - 3, 12, hair.highlight);
+    p.hline(11, hy - 1, 10, hair.highlight);
+    p.hline(9, hy + 1, 14, hair.shadow);
+    // Slicked temple sides
+    p.rect(7, hy, 2, 6, hair.base);
+    p.vline(7, hy + 1, 4, hair.highlight);
+    p.rect(23, hy, 2, 6, hair.shadow);
+    // Sharp asymmetrical swept bang angling across one brow!
+    if (dir === 'down') {
+      p.rect(11, hy + 1, 4, 2, hair.highlight);
+      p.rect(15, hy + 1, 5, 3, hair.base);
+      p.rect(18, hy + 3, 4, 2, hair.shadow);
+      p.px(21, hy + 5, hair.shadow); // pointed tip over right brow
+      p.px(9, hy + 2, hair.highlight);
+    } else {
+      const fx = dir === 'left' ? 8 : 19;
+      p.rect(fx, hy + 1, 5, 3, hair.highlight);
+      p.px(dir === 'left' ? fx : fx + 4, hy + 4, hair.base);
+    }
+  } else if (style === 'spiky') {
+    // 2. SPIKY SWEPT ROGUE — Jagged multi-point top/side spikes breaking well outside the skull!
+    p.rect(8, hy - 2, 16, 4, hair.base);
+    p.hline(9, hy - 1, 14, hair.shadow);
+    // Dramatic jagged top spikes (reaching hy-7!)
+    p.rect(7, hy - 5, 3, 4, hair.highlight);
+    p.px(6, hy - 6, hair.highlight);
+    p.rect(11, hy - 6, 4, 5, hair.base);
+    p.rect(12, hy - 7, 2, 3, hair.highlight);
+    p.rect(16, hy - 6, 4, 5, hair.highlight);
+    p.px(19, hy - 7, hair.highlight);
+    p.rect(21, hy - 5, 3, 4, hair.base);
+    p.px(24, hy - 6, hair.highlight);
+    // Kicked-out jagged side tufts breaking outside x=8..23!
+    p.rect(5, hy + 1, 3, 4, hair.base);
+    p.px(4, hy + 2, hair.highlight);
+    p.px(5, hy + 6, hair.shadow);
+    p.rect(24, hy + 1, 3, 4, hair.shadow);
+    p.px(27, hy + 2, hair.base);
+    p.px(26, hy + 6, hair.shadow);
 
-  if (style === 'tousled') {
-    // Sweeping expressive bangs & side locks (inspired by the tavern heroes!)
-    p.rect(7, hy, 3, 8, hair.base);
-    p.vline(7, hy + 1, 6, hair.highlight);
-    p.rect(22, hy, 3, 8, hair.shadow);
-    p.rect(10, hy + 2, 3, 3, hair.base);
-    p.rect(14, hy + 2, 3, 4, hair.highlight);
-    p.rect(18, hy + 2, 4, 3, hair.base);
-    p.px(12, hy - 4, hair.highlight);
-    p.px(17, hy - 4, hair.base);
+    if (dir === 'down') {
+      // Asymmetrical diagonal fringe sweeping sharply down past left brow!
+      p.rect(9, hy + 1, 5, 3, hair.base);
+      p.rect(10, hy + 3, 3, 3, hair.highlight);
+      p.px(11, hy + 6, hair.shadow); // grazes eye edge!
+      p.rect(15, hy + 1, 4, 3, hair.highlight);
+      p.px(16, hy + 4, hair.base);
+      p.rect(20, hy + 1, 3, 3, hair.shadow);
+    } else {
+      // Swept backward rogue spikes & nape kick in side view
+      const isLeft = dir === 'left';
+      const backX = isLeft ? 23 : 4;
+      p.rect(backX, hy - 2, 4, 4, hair.base);
+      p.px(isLeft ? 27 : 3, hy - 3, hair.highlight);
+      p.rect(backX, hy + 4, 4, 3, hair.shadow);
+      p.px(isLeft ? 27 : 3, hy + 5, hair.shadow);
+      const frontX = isLeft ? 7 : 21;
+      p.rect(frontX, hy + 1, 4, 4, hair.highlight);
+      p.px(isLeft ? 7 : 24, hy + 5, hair.base);
+    }
   } else if (style === 'long') {
-    // Flowing locks framing both cheeks down over shoulders
-    p.rect(6, hy, 3, 14, hair.base);
-    p.vline(6, hy + 1, 12, hair.highlight);
-    p.rect(23, hy, 3, 14, hair.shadow);
+    // 3. SLEEK LONG SIDE-SWEPT — Clean parted bangs + pointed cheek locks dropping past jaw!
+    p.rect(8, hy - 2, 16, 4, hair.base);
+    p.hline(10, hy - 3, 12, hair.highlight);
+    p.hline(9, hy, 14, hair.highlight);
+    p.hline(9, hy + 1, 14, hair.shadow);
+    // Slender pointed face-framing cheek locks dropping over chest!
+    p.rect(6, hy + 1, 3, 13, hair.base);
+    p.vline(6, hy + 2, 10, hair.highlight);
+    p.px(7, hy + 14, hair.shadow);
+    p.rect(23, hy + 1, 3, 13, hair.shadow);
     p.vline(24, hy + 2, 10, hair.base);
-    p.rect(9, hy + 2, 4, 3, hair.highlight);
-    p.rect(18, hy + 2, 4, 3, hair.base);
+    p.px(24, hy + 14, hair.shadow);
+    // Clean asymmetric parted bangs
+    if (dir === 'down') {
+      p.rect(9, hy + 1, 6, 3, hair.highlight);
+      p.px(13, hy + 4, hair.base);
+      p.rect(17, hy + 1, 6, 3, hair.base);
+      p.px(18, hy + 4, hair.shadow);
+    } else {
+      const fx = dir === 'left' ? 8 : 19;
+      p.rect(fx, hy + 1, 5, 4, hair.highlight);
+      p.px(dir === 'left' ? 8 : 23, hy + 5, hair.base);
+    }
+  } else if (style === 'topknot') {
+    // 4. HALF-UP TOPKNOT / WARRIOR TAIL — Tall crisp raised knot + crimson wrap + 2 sharp face-framing strands!
+    p.rect(8, hy - 2, 16, 4, hair.base);
+    p.hline(10, hy - 2, 12, hair.highlight);
+    p.hline(9, hy + 1, 14, hair.shadow);
+    // Raised crisp topknot breaking well above crown (hy-8..hy-3)
+    p.rect(13, hy - 7, 6, 4, hair.base);
+    p.hline(14, hy - 8, 4, hair.highlight);
+    p.vline(14, hy - 7, 3, hair.highlight);
+    p.hline(13, hy - 3, 6, '#b83240'); // bold crimson tie
+    // Short flicked crest tip sticking off topknot
+    p.rect(18, hy - 6, 3, 2, hair.highlight);
+    p.px(21, hy - 5, hair.base);
+    // Sharp temple sweeps + two iconic face-framing warrior strands!
+    p.rect(7, hy, 2, 5, hair.base);
+    p.rect(23, hy, 2, 5, hair.shadow);
+    if (dir === 'down') {
+      p.vline(8, hy + 2, 8, hair.highlight);
+      p.px(8, hy + 10, hair.shadow);
+      p.vline(23, hy + 2, 8, hair.base);
+      p.px(23, hy + 10, hair.shadow);
+      p.rect(11, hy + 1, 3, 2, hair.shadow);
+      p.rect(18, hy + 1, 3, 2, hair.shadow);
+    } else {
+      const fx = dir === 'left' ? 9 : 22;
+      p.vline(fx, hy + 2, 8, hair.highlight);
+    }
+  } else if (style === 'tousled') {
+    // 5. WINDSWEPT SHORT — Feathered asymmetric diagonal fringe + kicked-out side locks (zero bowl edge!)
+    p.rect(8, hy - 2, 16, 4, hair.base);
+    p.hline(9, hy + 1, 14, hair.shadow);
+    // Asymmetric wind-swept crown tufts breaking outline
+    p.rect(10, hy - 4, 4, 3, hair.highlight);
+    p.px(9, hy - 5, hair.highlight);
+    p.rect(15, hy - 5, 5, 4, hair.highlight);
+    p.px(20, hy - 4, hair.base);
+    // Feathered kicked-out side locks
+    p.rect(6, hy + 1, 3, 7, hair.base);
+    p.vline(6, hy + 2, 5, hair.highlight);
+    p.px(5, hy + 5, hair.highlight);
+    p.rect(23, hy + 1, 3, 7, hair.shadow);
+    p.px(26, hy + 4, hair.base);
+    // Swept right-to-left diagonal layered fringe
+    if (dir === 'down') {
+      p.rect(9, hy + 1, 4, 3, hair.base);
+      p.rect(13, hy + 1, 4, 4, hair.highlight);
+      p.px(14, hy + 5, hair.base);
+      p.rect(18, hy + 1, 5, 3, hair.base);
+      p.px(21, hy + 4, hair.shadow);
+    } else {
+      const fx = dir === 'left' ? 7 : 20;
+      p.rect(fx, hy + 1, 5, 4, hair.highlight);
+      const bx = dir === 'left' ? 23 : 5;
+      p.rect(bx, hy + 2, 3, 5, hair.shadow);
+      p.px(dir === 'left' ? 26 : 4, hy + 5, hair.shadow);
+    }
   } else if (style === 'braided') {
+    // Preserved for town NPCs (e.g., Bram)
+    p.rect(8, hy - 2, 16, 5, hair.base);
+    p.hline(10, hy - 3, 12, hair.highlight);
     p.rect(6, hy, 3, 13, hair.base);
-    p.vline(7, hy + 2, 10, hair.highlight);
     p.rect(23, hy, 3, 13, hair.shadow);
-    // Golden braid ties
     p.hline(6, hy + 11, 3, '#f2ca5c');
     p.hline(23, hy + 11, 3, '#f2ca5c');
-    p.hline(10, hy + 2, 12, hair.highlight);
-  } else if (style === 'spiky') {
-    p.rect(7, hy - 1, 2, 6, hair.base);
-    p.rect(23, hy - 1, 2, 6, hair.shadow);
-    p.rect(9, hy - 5, 3, 3, hair.highlight);
-    p.rect(14, hy - 6, 4, 4, hair.highlight);
-    p.rect(19, hy - 5, 3, 3, hair.base);
-    p.rect(11, hy + 3, 2, 2, hair.shadow);
-    p.rect(16, hy + 3, 2, 3, hair.base);
-    p.rect(20, hy + 3, 2, 2, hair.shadow);
   } else if (style === 'bob') {
+    // Preserved for town NPCs (e.g., Mirella, Corin)
+    p.rect(8, hy - 2, 16, 5, hair.base);
+    p.hline(10, hy - 3, 12, hair.highlight);
     p.rect(6, hy, 3, 10, hair.base);
     p.vline(7, hy + 1, 8, hair.highlight);
     p.rect(23, hy, 3, 10, hair.shadow);
     p.rect(9, hy + 2, 14, 3, hair.base);
     p.hline(10, hy + 1, 12, hair.highlight);
-  } else if (style === 'ponytail') {
-    p.rect(8, hy, 16, 4, hair.base);
-    p.hline(10, hy - 1, 11, hair.highlight);
-    p.rect(7, hy + 1, 2, 6, hair.base);
-    p.rect(23, hy + 1, 2, 6, hair.shadow);
-    if (dir === 'left' || dir === 'right') {
-      const px = dir === 'left' ? 23 : 5;
-      p.rect(px, hy + 3, 4, 9, hair.base);
-      p.vline(px + 1, hy + 4, 7, hair.highlight);
-      p.hline(px, hy + 3, 4, '#e8be5a');
-    } else {
-      p.rect(23, hy + 4, 3, 8, hair.shadow);
-      p.vline(24, hy + 5, 6, hair.base);
-    }
-  } else if (style === 'topknot') {
-    // High tied shinobi/samurai topknot + sharp side bangs
-    p.rect(13, hy - 6, 6, 4, hair.base);
-    p.hline(14, hy - 6, 4, hair.highlight);
-    p.hline(13, hy - 3, 6, '#c93842'); // crimson tie
-    p.rect(7, hy + 1, 2, 7, hair.base);
-    p.rect(23, hy + 1, 2, 7, hair.shadow);
-    p.rect(10, hy + 2, 3, 2, hair.highlight);
-    p.rect(19, hy + 2, 3, 2, hair.base);
-  } else if (style === 'wild') {
-    // Swept Witcher-style layered mane framing both shoulders!
-    p.rect(6, hy - 1, 3, 14, hair.base);
-    p.vline(6, hy + 1, 12, hair.highlight);
-    p.rect(23, hy - 1, 3, 14, hair.shadow);
-    p.rect(10, hy - 4, 4, 2, hair.highlight);
-    p.rect(17, hy - 4, 5, 2, hair.base);
-    p.rect(9, hy + 2, 4, 3, hair.highlight);
-    p.rect(19, hy + 2, 4, 3, hair.base);
-  } else if (style === 'buzzed') {
-    // Cropped scarred-veteran cut
-    p.rect(8, hy - 1, 16, 4, hair.shadow);
-    p.hline(10, hy - 2, 12, hair.base);
-    p.hline(11, hy - 1, 10, hair.highlight);
+  } else {
+    // Fallback for any legacy style id
+    p.rect(8, hy - 2, 16, 5, hair.base);
+    p.hline(10, hy - 3, 12, hair.highlight);
+    p.rect(7, hy, 2, 6, hair.base);
+    p.rect(23, hy, 2, 6, hair.shadow);
   }
 }
 
@@ -1100,6 +1396,43 @@ export function renderCharacterPreviewDataUrl(
   if (ctx) {
     ctx.imageSmoothingEnabled = false;
     ctx.drawImage(frame.canvas, 0, 0, out.width, out.height);
+  }
+  return out.toDataURL('image/png');
+}
+
+/**
+ * Renders a crisp zoomed-in head-and-shoulders pixel thumbnail (32x26 crop)
+ * for visual hair style preview tiles inside the Character Creator.
+ */
+export function renderHairThumbnailDataUrl(
+  appearance: CharacterAppearance,
+  scale = 2,
+): string {
+  const frame = new PixelCanvas(CHAR_FRAME_W, CHAR_FRAME_H);
+  drawCharacterFrame(
+    frame,
+    0,
+    0,
+    {
+      ...appearance,
+      accessory: 'none',
+      cloakColorIndex: -1,
+      weapon: 'none',
+      hasPauldrons: false,
+    },
+    'down',
+    0,
+    { sheathed: true, isPlayer: false },
+  );
+
+  const cropH = 26;
+  const out = document.createElement('canvas');
+  out.width = CHAR_FRAME_W * scale;
+  out.height = cropH * scale;
+  const ctx = out.getContext('2d');
+  if (ctx) {
+    ctx.imageSmoothingEnabled = false;
+    ctx.drawImage(frame.canvas, 0, 0, CHAR_FRAME_W, cropH, 0, 0, out.width, out.height);
   }
   return out.toDataURL('image/png');
 }

@@ -1686,9 +1686,67 @@ body,
   gap: 6px;
 }
 
+.swatch-row-single {
+  display: flex;
+  flex-wrap: nowrap;
+  gap: 7px;
+}
+
 .swatch-sm {
   width: 24px;
   height: 24px;
+  flex-shrink: 0;
+}
+
+.hair-thumb-strip {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 7px;
+}
+
+.hair-thumb-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  padding: 5px 4px 5px;
+  background: rgba(20, 14, 13, 0.72);
+  border: 1px solid rgba(217, 167, 74, 0.28);
+  border-radius: 4px;
+  color: #cbbba3;
+  cursor: pointer;
+  transition: border-color 0.12s, background 0.12s, transform 0.1s;
+}
+
+.hair-thumb-btn:hover {
+  border-color: rgba(247, 217, 131, 0.65);
+  transform: translateY(-1px);
+}
+
+.hair-thumb-btn.active {
+  border-color: var(--brass-bright);
+  background: rgba(184, 123, 52, 0.24);
+  color: var(--brass-bright);
+  box-shadow: 0 0 0 1px rgba(247, 217, 131, 0.35);
+}
+
+.hair-thumb-img {
+  width: 56px;
+  height: 46px;
+  image-rendering: pixelated;
+  image-rendering: crisp-edges;
+  object-fit: contain;
+}
+
+.hair-thumb-label {
+  font-family: 'Crimson Pro', Georgia, serif;
+  font-size: 0.74rem;
+  font-weight: 600;
+  line-height: 1.05;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 100%;
 }
 
 .pill-xs {
