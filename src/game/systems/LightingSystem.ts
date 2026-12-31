@@ -21,13 +21,15 @@ export class LightingSystem {
 
   constructor(scene: Phaser.Scene, worldW: number, worldH: number, initial: TimeOfDay) {
     this.scene = scene;
-    // Cool/warm atmospheric grading overlay
+    // Cool/warm atmospheric grading overlay strictly aligned to map bounds
     this.tintOverlay = scene.add
-      .rectangle(worldW / 2, worldH / 2, worldW + 200, worldH + 200, 0x000000, 0)
+      .rectangle(0, 0, worldW, worldH, 0x000000, 0)
+      .setOrigin(0)
       .setDepth(1600);
     // Warm sunlit directional golden wash (ADD blend on Golden Hour!)
     this.sunWashOverlay = scene.add
-      .rectangle(worldW / 2, worldH / 2, worldW + 200, worldH + 200, 0xf5a94c, 0)
+      .rectangle(0, 0, worldW, worldH, 0xf5a94c, 0)
+      .setOrigin(0)
       .setBlendMode(Phaser.BlendModes.ADD)
       .setDepth(1602);
 

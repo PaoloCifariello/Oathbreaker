@@ -33,6 +33,7 @@ export class CombatSystem {
 
   private player!: Phaser.Physics.Arcade.Sprite;
   private getPlayerSheetKey!: () => string;
+  private getBaseZoom: () => number = () => 2;
 
   private activeEnemy: RoamingEnemy | null = null;
   private playerOrigin = { x: 0, y: 0 };
@@ -47,9 +48,14 @@ export class CombatSystem {
     this.scene = scene;
   }
 
-  bindPlayer(player: Phaser.Physics.Arcade.Sprite, getSheetKey: () => string): void {
+  bindPlayer(
+    player: Phaser.Physics.Arcade.Sprite,
+    getSheetKey: () => string,
+    getBaseZoom?: () => number,
+  ): void {
     this.player = player;
     this.getPlayerSheetKey = getSheetKey;
+    if (getBaseZoom) this.getBaseZoom = getBaseZoom;
 
     this.unsubEvents.push(
       gameEvents.on('combat:playerAction', (action) => this.handlePlayerAction(action)),
@@ -180,7 +186,7 @@ export class CombatSystem {
     const cam = this.scene.cameras.main;
     cam.stopFollow();
     cam.pan(midX, midY, 320, 'Sine.easeOut');
-    cam.zoomTo(2.5, 320, 'Sine.easeOut');
+    cam.zoomTo(this.getBaseZoom() * 1.25, 320, 'Sine.easeOut');
 
     useGameStore.getState().setCombat({
       enemyId: enemy.def.id,
@@ -543,7 +549,7 @@ export class CombatSystem {
     useGameStore.getState().setCombat(null);
 
     const cam = this.scene.cameras.main;
-    cam.zoomTo(2, 280, 'Sine.easeOut');
+    cam.zoomTo(this.getBaseZoom(), 280, 'Sine.easeOut');
     cam.startFollow(this.player, true, 0.12, 0.12);
   }
 

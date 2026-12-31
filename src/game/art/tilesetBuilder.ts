@@ -200,7 +200,7 @@ function isPathFamily(t: GroundTileType | undefined): boolean {
  * - Crafted wooden bridge planks, side rail posts, bank abutments & cast water shadow
  */
 export function bakeAutotiledGround(scene: Phaser.Scene, map: MapDefinition): string {
-  const groundKey = `baked_ground_v2_${map.id}`;
+  const groundKey = `baked_ground_v2_${map.id}_${map.width}x${map.height}`;
   if (scene.textures.exists(groundKey)) return groundKey;
 
   const canvasW = map.width * TILE_SIZE;

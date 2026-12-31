@@ -1,7 +1,7 @@
 import type { GroundTileType, MapDefinition } from '@/types/game';
 
-const W = 38;
-const H = 28;
+const W = 48;
+const H = 32;
 
 function buildAlderbrookGround(): GroundTileType[][] {
   const grid: GroundTileType[][] = Array.from({ length: H }, () =>
@@ -22,7 +22,8 @@ function buildAlderbrookGround(): GroundTileType[][] {
     [25, 4], [25, 3], [24, 4], [24, 3], [24, 3], [24, 3],
     [25, 3], [25, 3], [25, 3], [25, 3], [25, 4], [26, 4],
     [26, 3], [26, 4], [27, 3], [27, 3], [27, 4], [26, 4],
-    [26, 3], [25, 4], [25, 4], [25, 4],
+    [26, 3], [25, 4], [25, 4], [25, 4], [25, 4], [26, 4],
+    [26, 4], [26, 4],
   ];
   for (let y = 0; y < H; y++) {
     const [rx, rw] = riverProfile[y] ?? [25, 3];
@@ -32,7 +33,7 @@ function buildAlderbrookGround(): GroundTileType[][] {
   // Sunlit central limestone market plaza around the fountain (autotiler rounds every edge!)
   fill(12, 10, 10, 9, 'stone_plaza');
   // Main village cobble avenues: North (to Arch), South (entrance), East (to Bridge)
-  fill(16, 2, 3, 25, 'cobble');
+  fill(16, 2, 3, 29, 'cobble');
   fill(11, 13, 14, 3, 'cobble');
 
   // Organic packed-dirt wear paths leading cleanly up to every building doorway!
@@ -48,7 +49,7 @@ function buildAlderbrookGround(): GroundTileType[][] {
   fill(28, 13, 5, 2, 'dirt');
   fill(31, 10, 2, 4, 'dirt');
 
-  // Lush meadow pockets (flowers & rustling tall grass)
+  // Lush meadow pockets (flowers & rustling tall grass + eastern woodland meadow)
   fill(2, 20, 7, 5, 'tall_grass');
   fill(10, 21, 5, 4, 'flowers');
   fill(20, 20, 4, 5, 'tall_grass');
@@ -57,6 +58,11 @@ function buildAlderbrookGround(): GroundTileType[][] {
   fill(30, 2, 5, 3, 'tall_grass');
   fill(2, 3, 3, 5, 'tall_grass');
   fill(20, 2, 4, 2, 'flowers');
+  fill(38, 4, 8, 9, 'tall_grass');
+  fill(39, 14, 7, 8, 'flowers');
+  fill(38, 23, 8, 7, 'tall_grass');
+  fill(3, 27, 12, 4, 'flowers');
+  fill(20, 27, 5, 4, 'tall_grass');
 
   return grid;
 }
@@ -288,6 +294,19 @@ export const ALDERBROOK_MAP: MapDefinition = {
     { id: 'pine_e1', kind: 'pine_tree', tileX: 35, tileY: 18, solid: true },
     { id: 'oak_e2', kind: 'oak_tree', tileX: 32, tileY: 22, solid: true },
     { id: 'birch_e2', kind: 'birch_tree', tileX: 35, tileY: 24, solid: true },
+    // Extended eastern & southern woodland framing (prevents viewport edge cutoff on wide screens!)
+    { id: 'oak_far_e1', kind: 'oak_tree', tileX: 40, tileY: 4, solid: true },
+    { id: 'pine_far_e1', kind: 'pine_tree', tileX: 44, tileY: 7, solid: true },
+    { id: 'birch_far_e1', kind: 'birch_tree', tileX: 39, tileY: 11, solid: true },
+    { id: 'oak_far_e2', kind: 'oak_tree', tileX: 43, tileY: 14, solid: true },
+    { id: 'cypress_far_e1', kind: 'cypress_tree', tileX: 40, tileY: 19, solid: true },
+    { id: 'pine_far_e2', kind: 'pine_tree', tileX: 45, tileY: 21, solid: true },
+    { id: 'oak_far_e3', kind: 'oak_tree', tileX: 41, tileY: 26, solid: true },
+    { id: 'birch_far_e2', kind: 'birch_tree', tileX: 45, tileY: 28, solid: true },
+    { id: 'pine_far_s1', kind: 'pine_tree', tileX: 6, tileY: 29, solid: true },
+    { id: 'oak_far_s1', kind: 'oak_tree', tileX: 12, tileY: 29, solid: true },
+    { id: 'birch_far_s1', kind: 'birch_tree', tileX: 22, tileY: 29, solid: true },
+    { id: 'oak_far_s2', kind: 'oak_tree', tileX: 32, tileY: 29, solid: true },
 
     // Clustered Flowering Shrubs tucked near walls & trees
     { id: 'shrub_1', kind: 'shrub', tileX: 5, tileY: 10, solid: false },

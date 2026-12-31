@@ -153,7 +153,11 @@ export class WorldScene extends Phaser.Scene {
     this.physics.add.collider(this.player, staticColliders);
 
     // 6b. Bind CombatSystem & spawn roaming map enemies
-    this.combatSystem.bindPlayer(this.player, () => this.playerSheetKey);
+    this.combatSystem.bindPlayer(
+      this.player,
+      () => this.playerSheetKey,
+      () => this.computeCoverZoom(worldW, worldH),
+    );
     this.combatSystem.spawnEnemies(map.enemies, map.id);
 
     // 6c. Add subtle portal travel beacons
@@ -193,12 +197,19 @@ export class WorldScene extends Phaser.Scene {
       .setDepth(1680)
       .setVisible(false);
 
-    // 7. Crisp pixel-perfect 2x integer camera (pairs cleanly with 32x40 high-detail chibi sprites!)
+    // 7. Crisp integer pixel-perfect camera that ALWAYS covers 100% of the viewport (zero side bands!)
     const cam = this.cameras.main;
-    cam.setZoom(2);
+    cam.setZoom(this.computeCoverZoom(worldW, worldH));
     cam.setRoundPixels(true);
     cam.setBounds(0, 0, worldW, worldH);
     cam.startFollow(this.player, true, 0.12, 0.12);
+
+    const onResize = () => {
+      if (!this.scene.isActive() || useGameStore.getState().combat) return;
+      cam.setZoom(this.computeCoverZoom(worldW, worldH));
+      cam.setBounds(0, 0, worldW, worldH);
+    };
+    this.scale.on(Phaser.Scale.Events.RESIZE, onResize);
 
     // 8. Input bindings
     this.cursors = this.input.keyboard!.createCursorKeys();
@@ -237,10 +248,22 @@ export class WorldScene extends Phaser.Scene {
     );
 
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
+      this.scale.off(Phaser.Scale.Events.RESIZE, onResize);
       this.unsubEvents.forEach((fn) => fn());
       this.unsubEvents = [];
       this.combatSystem.destroy();
     });
+  }
+
+  /**
+   * Computes the minimum crisp integer zoom (>= 2) needed so the map fills
+   * the entire viewport with zero dark side or bottom bands at any resolution.
+   */
+  private computeCoverZoom(worldW: number, worldH: number): number {
+    const cam = this.cameras.main;
+    const minZoomX = cam.width / worldW;
+    const minZoomY = cam.height / worldH;
+    return Math.max(2, Math.ceil(Math.max(minZoomX, minZoomY)));
   }
 
   private renderChests(

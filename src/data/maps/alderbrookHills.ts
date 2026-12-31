@@ -1,7 +1,7 @@
 import type { GroundTileType, MapDefinition } from '@/types/game';
 
-const W = 34;
-const H = 26;
+const W = 46;
+const H = 30;
 
 function buildHillsGround(): GroundTileType[][] {
   const grid: GroundTileType[][] = Array.from({ length: H }, () =>
@@ -23,7 +23,7 @@ function buildHillsGround(): GroundTileType[][] {
   }
 
   // Winding dirt road from Alderbrook's south arch up through the hills
-  fill(15, 11, 3, 15, 'dirt');
+  fill(15, 11, 3, 19, 'dirt');
   fill(15, 8, 3, 3, 'bridge'); // wooden bridge over hill brook
   fill(15, 3, 3, 5, 'dirt');
   // West clearing trail (Bandit camp)
@@ -53,7 +53,7 @@ export const ALDERBROOK_HILLS_MAP: MapDefinition = {
   height: H,
   lightingPreset: 'golden_hour',
   spawnPoints: {
-    from_alderbrook: { tileX: 16, tileY: 23, facing: 'up' },
+    from_alderbrook: { tileX: 16, tileY: 27, facing: 'up' },
   },
   ground: buildHillsGround(),
   buildings: [],
@@ -99,6 +99,15 @@ export const ALDERBROOK_HILLS_MAP: MapDefinition = {
     { id: 'h_lily_1', kind: 'lilypad', tileX: 8, tileY: 9, solid: false },
     { id: 'h_shrub_1', kind: 'shrub', tileX: 12, tileY: 14, solid: false },
     { id: 'h_shrub_2', kind: 'shrub', tileX: 21, tileY: 15, solid: false },
+    // Extended eastern & southern hill woodland
+    { id: 'h_oak_far1', kind: 'oak_tree', tileX: 36, tileY: 4, solid: true },
+    { id: 'h_pine_far1', kind: 'pine_tree', tileX: 41, tileY: 6, solid: true },
+    { id: 'h_birch_far1', kind: 'birch_tree', tileX: 35, tileY: 14, solid: true },
+    { id: 'h_oak_far2', kind: 'oak_tree', tileX: 40, tileY: 18, solid: true },
+    { id: 'h_pine_far2', kind: 'pine_tree', tileX: 37, tileY: 24, solid: true },
+    { id: 'h_birch_far2', kind: 'birch_tree', tileX: 42, tileY: 26, solid: true },
+    { id: 'h_oak_s1', kind: 'oak_tree', tileX: 9, tileY: 27, solid: true },
+    { id: 'h_pine_s1', kind: 'pine_tree', tileX: 24, tileY: 27, solid: true },
   ],
   npcs: [],
   enemies: [
@@ -129,7 +138,7 @@ export const ALDERBROOK_HILLS_MAP: MapDefinition = {
     {
       id: 'portal_back_alderbrook',
       tileX: 15,
-      tileY: 25,
+      tileY: 29,
       tileW: 3,
       tileH: 1,
       label: 'Return to Alderbrook',
