@@ -66,3 +66,13 @@ npm run build              # Typecheck + production bundle
    - Update `docs/ARCHITECTURE.md` and `docs/ADDING_CONTENT.md` whenever adding a core system or DLC pack contract. Commit changes in small, atomic feature commits.
 8. **Respect the Parked Future Backlog:**
    - **Never pull items from the Parked Future DLC & Feature Backlog in [docs/ROADMAP.md](docs/ROADMAP.md) (`dlc-living-world-basics`, `dlc-hearts-and-flings`, `feature-levelup-abilities`) into current tasks unless explicitly asked.**
+
+---
+
+## 4. Git & Commit Discipline
+
+- **One logical change per commit:** Keep commits small and single-purpose—never bundle unrelated refactors, formatting sweeps, docs, or new features into a bugfix commit.
+- **Explicit staging:** Stage files explicitly by path (or `git add -p` when one file mixes two changes); avoid blind `git add -A` / `git add .`.
+- **Conventional Commit subjects:** Keep subjects concise (`type(scope): imperative summary`, `<= 72` chars), adding a short body only when explaining *why*.
+- **Verify before finalizing:** Run `npm run typecheck`, relevant validators (`validate:narrative`, `validate:assets`), and `npm run build` before finalizing commits, and confirm `git status` is clean at the end of a task.
+- **Safety boundaries:** Never commit `.env`, secrets, build artifacts, or stray debug files; never run `git push`, amend published commits, or rewrite history unless explicitly requested.
