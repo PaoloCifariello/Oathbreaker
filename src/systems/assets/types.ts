@@ -7,7 +7,8 @@ export type AssetCategory =
   | 'npc'
   | 'enemy'
   | 'weapon'
-  | 'smear';
+  | 'smear'
+  | 'fx';
 
 export type PaletteKeySlot =
   | 'skin'

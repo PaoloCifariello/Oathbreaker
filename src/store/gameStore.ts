@@ -86,6 +86,16 @@ export interface BossHudState {
 export interface PlayerCombatStats {
   attack: number;
   defense: number;
+  /** Visible Arcane Rune stat (4th core stat; shown in UI when non-zero) */
+  runePower: number;
+  /** Visible signed STEALTH integer stat (+ quieter/harder to spot, - heavier/noisier) */
+  stealth: number;
+  /** Derived stealth sight-fill margin (positive = slower detection, negative = louder/faster) */
+  stealthBonus: number;
+  /** Weapon-native ambush multiplier bonus on boss BACKSTAB!, Night-Step, and smoke-blinded hits */
+  ambushBonus: number;
+  /** Derived footstep hearing radius multiplier (0.55..1.5) */
+  noiseMult: number;
   weaponId: string;
   weaponName: string;
   weaponVisual: CharacterAppearance['weapon'];
@@ -174,6 +184,7 @@ export interface GameState {
   setPlayerName: (name: string) => void;
   beginAdventure: () => void;
   startDevPostVault1: () => void;
+  startDevShadowCellar: () => void;
   toggleDebugShopAll: () => boolean;
   unlockAllGear: () => number;
   travelToMap: (mapId: string, spawnId: string) => void;
@@ -805,6 +816,112 @@ export const useGameStore = create<GameState>((set, get) => {
       get().pushToast(tr('toast.devPostVault1'), 'clue');
     },
 
+    startDevShadowCellar: () => {
+      const state = get();
+      const cleanName = state.playerName.trim() || 'Traveler';
+      const starterTunicTint = state.appearance.outfitColorIndex ?? 3;
+
+      const blade: InventoryItemInstance = {
+        instanceId: 'inst_dev_sc_blade',
+        itemId: 'wpn_traveler_blade',
+        qty: 1,
+        upgradeLevel: 1,
+        rune: 'none',
+      };
+      const tunic: InventoryItemInstance = {
+        instanceId: 'inst_dev_sc_tunic',
+        itemId: 'arm_road_tunic',
+        qty: 1,
+        upgradeLevel: 0,
+        rune: 'none',
+      };
+      const cider: InventoryItemInstance = {
+        instanceId: 'inst_dev_sc_cider',
+        itemId: 'cons_cider',
+        qty: 2,
+        upgradeLevel: 0,
+        rune: 'none',
+      };
+
+      const devInventory = [blade, tunic, cider];
+      const devEquipped: Record<GearSlot, string | null> = {
+        weapon: blade.instanceId,
+        armor: tunic.instanceId,
+        headgear: null,
+        cloak: null,
+      };
+      const synced = computeSyncedAppearance(
+        {
+          ...DEFAULT_APPEARANCE,
+          bodyFrame: state.bodyFrame,
+          skinIndex: state.appearance.skinIndex,
+          hairStyle: state.appearance.hairStyle,
+          hairColorIndex: state.appearance.hairColorIndex,
+          eyeColorIndex: state.appearance.eyeColorIndex,
+          outfitColorIndex: starterTunicTint,
+        },
+        devInventory,
+        devEquipped,
+        starterTunicTint,
+        -1,
+      );
+
+      gameEvents.emit('player:appearanceChanged', synced);
+      set({
+        screen: 'playing',
+        devSaveMode: true,
+        playerName: cleanName,
+        gold: 120,
+        hp: 60,
+        maxHp: 60,
+        currentMapId: 'saltwood_quay_alley',
+        spawnPointId: 'west_harbor_arch',
+        timeOfDay: 'dusk',
+        inventory: devInventory,
+        equipped: devEquipped,
+        appearance: synced,
+        styleTag: deriveStyleTag(devInventory, devEquipped),
+        tunicDyeIndex: starterTunicTint,
+        cloakDyeIndex: -1,
+        unlockedRunes: ['shadow'],
+        activeRune: 'shadow',
+        unlockedTechniques: [],
+        equippedTechniques: [null, null, null],
+        techniqueTiers: {},
+        isCrouching: false,
+        stealthVisibility: 'standing',
+        techniqueCooldowns: {},
+        facts: {},
+        dialogueTurn: 0,
+        ruleLastPlayedTurn: {},
+        lastDialogueMatch: null,
+        flags: {},
+        clues: [],
+        defeatedSpawns: {},
+        packs: buildDefaultPackStates(),
+        quests: {
+          sq_shadow_cellar_trial: {
+            questId: 'sq_shadow_cellar_trial',
+            currentStageId: 'find_cellar',
+            completed: false,
+            completedStageIds: [],
+          },
+        },
+        trackedQuestId: 'sq_shadow_cellar_trial',
+        activeDialogue: null,
+        activeModal: null,
+        activeShopId: null,
+        inventoryTab: 'all',
+        bossHud: null,
+        examineNotice: null,
+      });
+      gameEvents.emit('world:travel', {
+        mapId: 'saltwood_quay_alley',
+        spawnId: 'west_harbor_arch',
+      });
+      get().pushToast(tr('toast.devShadowCellar'), 'clue');
+    },
+
     toggleDebugShopAll: () => {
       const next = !get().debugShopAll;
       set({ debugShopAll: next });
@@ -1344,7 +1461,21 @@ export const useGameStore = create<GameState>((set, get) => {
       const s = get();
       const inst = s.inventory.find((i) => i.instanceId === instanceId);
       const def = inst ? ITEM_REGISTRY[inst.itemId] : undefined;
-      if (!inst || !def || def.slot !== 'consumable' || !def.healAmount) return false;
+      if (!inst || !def || def.slot !== 'consumable') return false;
+
+      if (def.resetTechniqueCooldowns) {
+        set({
+          inventory: s.inventory
+            .map((i) => (i.instanceId === instanceId ? { ...i, qty: i.qty - 1 } : i))
+            .filter((i) => i.qty > 0),
+        });
+        get().clearAllTechniqueCooldowns();
+        audioSystem.playEvent('smoke_poof');
+        get().pushToast(tr('toast.cooldownsRefreshed'), 'clue');
+        return true;
+      }
+
+      if (!def.healAmount) return false;
       if (s.hp >= s.maxHp) {
         get().pushToast(tr('toast.fullHealth'), 'gold');
         return false;
@@ -1361,7 +1492,10 @@ export const useGameStore = create<GameState>((set, get) => {
     },
 
     quickHeal: () => {
-      const healInst = get().inventory.find((i) => ITEM_REGISTRY[i.itemId]?.slot === 'consumable');
+      const healInst = get().inventory.find((i) => {
+        const def = ITEM_REGISTRY[i.itemId];
+        return def?.slot === 'consumable' && Boolean(def.healAmount);
+      });
       if (!healInst) {
         get().pushToast(tr('toast.noCider'), 'gold');
         return false;
@@ -1501,6 +1635,11 @@ export const useGameStore = create<GameState>((set, get) => {
       const s = get();
       let attack = 5;
       let defense = 1;
+      let runePower = 0;
+      let stealth = 0;
+      let stealthBonus = 0;
+      let ambushBonus = 0;
+      let noiseMult = 1;
       let weaponId = 'wpn_traveler_blade';
       let weaponName = 'Bare Hands';
       let weaponVisual: CharacterAppearance['weapon'] = 'sword';
@@ -1528,6 +1667,17 @@ export const useGameStore = create<GameState>((set, get) => {
 
         if (def.attackBonus) attack += def.attackBonus;
         if (def.defenseBonus) defense += def.defenseBonus;
+        if (def.runeBonus) runePower += def.runeBonus;
+        if (def.stealth) {
+          stealth += def.stealth;
+          stealthBonus += def.stealth * 0.04;
+          noiseMult *= Math.max(0.7, Math.min(1.35, 1 - def.stealth * 0.03));
+        } else {
+          if (def.stealthBonus) stealthBonus += def.stealthBonus;
+          if (def.noiseMult) noiseMult *= def.noiseMult;
+        }
+        // Burst/ambush belongs strictly on weapons
+        if (slot === 'weapon' && def.ambushBonus) ambushBonus += def.ambushBonus;
         if (slot === 'weapon') {
           attack += inst.upgradeLevel * 3;
           weaponId = def.id;
@@ -1556,9 +1706,18 @@ export const useGameStore = create<GameState>((set, get) => {
         }
       }
 
+      const clampedStealth = Math.max(-0.35, Math.min(0.45, stealthBonus));
+      const clampedAmbush = Math.max(0, Math.min(1.0, ambushBonus));
+      const clampedNoise = Math.max(0.55, Math.min(1.5, noiseMult));
+
       return {
         attack,
         defense,
+        runePower,
+        stealth,
+        stealthBonus: clampedStealth,
+        ambushBonus: clampedAmbush,
+        noiseMult: clampedNoise,
         weaponId,
         weaponName,
         weaponVisual,
@@ -1771,6 +1930,8 @@ export const useGameStore = create<GameState>((set, get) => {
         emitEvent: (event, payload) => {
           if (event === 'fx:toast' && payload && typeof payload.text === 'string') {
             get().pushToast(payload.text, 'clue');
+          } else if (event === 'shadow:practiceSpar') {
+            gameEvents.emit('shadow:practiceSpar', {});
           }
         },
       });
@@ -1953,6 +2114,7 @@ installNarrativeDebugHelper({
   toggleDebugShopAll: () => useGameStore.getState().toggleDebugShopAll(),
   unlockAllGear: () => useGameStore.getState().unlockAllGear(),
   jumpPostVault1: () => useGameStore.getState().startDevPostVault1(),
+  jumpShadowCellar: () => useGameStore.getState().startDevShadowCellar(),
   unlockTechnique: (techniqueId, autoEquip) =>
     useGameStore.getState().unlockTechnique(techniqueId, autoEquip ?? true),
   lockTechnique: (techniqueId) => useGameStore.getState().lockTechnique(techniqueId),

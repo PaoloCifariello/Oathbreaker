@@ -34,6 +34,7 @@ export function CharacterCreator() {
   const setStarterTunicColor = useGameStore((s) => s.setStarterTunicColor);
   const beginAdventure = useGameStore((s) => s.beginAdventure);
   const startDevPostVault1 = useGameStore((s) => s.startDevPostVault1);
+  const startDevShadowCellar = useGameStore((s) => s.startDevShadowCellar);
   const loadFromLocal = useGameStore((s) => s.loadFromLocal);
   const hasSave = useGameStore((s) => s.hasLocalSave());
   const isDev = Boolean((import.meta as unknown as { env?: { DEV?: boolean } }).env?.DEV);
@@ -377,14 +378,24 @@ export function CharacterCreator() {
 
             <div className="creator-footer">
               {isDev && (
-                <button
-                  type="button"
-                  className="btn-dev-jump"
-                  title="Start a separate Post-Vault I dev session without overwriting your manual save"
-                  onClick={() => startDevPostVault1()}
-                >
-                  ⚡ {t('creator.devPostVault1')}
-                </button>
+                <>
+                  <button
+                    type="button"
+                    className="btn-dev-jump"
+                    title="Start a separate Post-Vault I dev session without overwriting your manual save"
+                    onClick={() => startDevPostVault1()}
+                  >
+                    ⚡ {t('creator.devPostVault1')}
+                  </button>
+                  <button
+                    type="button"
+                    className="btn-dev-jump"
+                    title="Jump straight to Saltwood Quay Back Alley in a separate dev save slot"
+                    onClick={() => startDevShadowCellar()}
+                  >
+                    🌙 {t('creator.devShadowCellar')}
+                  </button>
+                </>
               )}
               <button
                 type="button"

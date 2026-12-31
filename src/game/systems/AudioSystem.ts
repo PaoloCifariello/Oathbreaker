@@ -14,7 +14,9 @@ export type AmbientSceneProfile =
   | 'woods_outdoors'
   | 'interior_hearth'
   | 'interior_draft'
-  | 'vault_cistern';
+  | 'vault_cistern'
+  | 'coastal_alley'
+  | 'shadow_cellar';
 
 export type NamedAudioEvent =
   | 'door_latch'
@@ -30,7 +32,14 @@ export type NamedAudioEvent =
   | 'anvil_strike'
   | 'clue_unlock'
   | 'quest_advance'
-  | 'quest_complete';
+  | 'quest_complete'
+  | 'backstab_crit'
+  | 'smoke_poof'
+  | 'kunai_throw'
+  | 'kunai_clink'
+  | 'lantern_snuff'
+  | 'guard_suspicious'
+  | 'guard_alert';
 
 export type CombatAudioKind =
   | 'windup_bow'
@@ -348,6 +357,10 @@ class ProceduralAudioSystem {
       // Crisp cobblestone tap
       this.playTone(230 * j, 125 * j, 0.042, 'triangle', 0.036);
       this.playNoise(1850 * fj, 2.4, 0.028, 0.026, 'bandpass');
+    } else if (tile === 'wet_cobble') {
+      // Rain-slicked coastal cobblestone tap with soft damp splash
+      this.playTone(210 * j, 118 * j, 0.04, 'triangle', 0.03);
+      this.playNoise(2400 * fj, 1.8, 0.042, 0.028, 'bandpass');
     } else if (tile === 'stone_floor') {
       if (isCisternVault) {
         // Echoing damp stone step inside Vault I Cistern!
@@ -361,7 +374,7 @@ class ProceduralAudioSystem {
         this.playTone(205 * j, 112 * j, 0.045, 'triangle', 0.032);
         this.playNoise(1450 * fj, 2.0, 0.03, 0.02, 'bandpass');
       }
-    } else if (tile === 'bridge' || tile === 'wood_floor') {
+    } else if (tile === 'bridge' || tile === 'wood_floor' || tile === 'dock_plank' || tile === 'catwalk_wood') {
       // Hollow timber plank tap + subtle intermittent wood creak
       this.playTone(138 * j, 78 * j, 0.068, 'triangle', 0.048);
       this.playNoise(720 * fj, 1.6, 0.04, 0.018, 'bandpass');
@@ -884,6 +897,23 @@ class ProceduralAudioSystem {
         this.playTone(baseF, baseF * 1.48, 0.065, 'sine', 0.022, 0, 'ambience');
         this.playTone(baseF * 0.98, baseF * 1.42, 0.07, 'sine', 0.009, 0.14, 'ambience');
       });
+    } else if (profile === 'coastal_alley') {
+      // Soft harbor tide lap + fine drizzle hush + occasional creaking mooring timber
+      waterGain = addLoopLayer('bandpass', 520, 0.9, 0.032, 0.18, 160);
+      addLoopLayer('highpass', 1800, 0.7, 0.011, 0.12, 220);
+      schedulePeriodic(3200, 7400, () => {
+        // Slow creaking dock timber / mooring rope groan
+        const baseF = 148 * this.jitter(0.14);
+        this.playTone(baseF, baseF * 0.84, 0.28, 'sawtooth', 0.012, 0, 'ambience');
+      });
+    } else if (profile === 'shadow_cellar') {
+      // Muffled subterranean cellar hush + low candle draft + sparse stone drip
+      addLoopLayer('lowpass', 175, 0.85, 0.022);
+      addLoopLayer('bandpass', 320, 1.5, 0.01, 0.15, 70);
+      schedulePeriodic(3600, 8200, () => {
+        const f = 980 * this.jitter(0.2);
+        this.playTone(f, f * 1.38, 0.055, 'sine', 0.016, 0, 'ambience');
+      });
     }
 
     this.activeBed = {
@@ -956,7 +986,48 @@ class ProceduralAudioSystem {
       case 'quest_complete':
         this.playQuestChord(true);
         break;
+      case 'backstab_crit':
+        // Crisp muffled steel draw + sharp high glint + deep impact thump
+        this.playNoise(2800, 2.4, 0.09, 0.055, 'bandpass', 0, false, 'sfx', 1100);
+        this.playTone(1320, 880, 0.075, 'triangle', 0.062, 0.015);
+        this.playTone(165, 58, 0.14, 'sine', 0.085, 0.02);
+        break;
+      case 'smoke_poof':
+        // Soft dense alchemical powder burst + swirling hiss
+        this.playTone(180, 62, 0.14, 'sine', 0.075, 0);
+        this.playNoise(920, 0.9, 0.32, 0.075, 'lowpass', 0.01, true, 'sfx', 280);
+        break;
+      case 'kunai_throw':
+        // Fast metallic air-whip flick
+        this.playNoise(3400 * this.jitter(0.1), 3.0, 0.065, 0.045, 'bandpass', 0, false, 'sfx', 1800);
+        this.playTone(1450, 780, 0.06, 'sine', 0.032, 0);
+        break;
+      case 'kunai_clink':
+        // Crisp metallic stone/iron lure clink!
+        this.playTone(2180 * this.jitter(0.08), 1920, 0.075, 'triangle', 0.048, 0);
+        this.playTone(3240 * this.jitter(0.08), 2860, 0.05, 'sine', 0.03, 0.02);
+        break;
+      case 'lantern_snuff':
+        // Glass ping + flame hiss puff
+        this.playTone(1680, 1220, 0.055, 'sine', 0.036, 0);
+        this.playNoise(1500, 1.4, 0.18, 0.05, 'bandpass', 0.02, true, 'sfx', 420);
+        break;
+      case 'guard_suspicious':
+        // Low crisp wooden tension pip (`?`)
+        this.playTone(390, 480, 0.08, 'triangle', 0.042, 0);
+        break;
+      case 'guard_alert':
+        // Sharp metallic alert sting (`!`)
+        this.playTone(587.33, 880, 0.09, 'sawtooth', 0.048, 0);
+        this.playTone(880, 1174.66, 0.11, 'triangle', 0.052, 0.06);
+        break;
     }
+  }
+
+  /** Muffled cloth-sole footstep while crouching in stealth */
+  playStealthStep(): void {
+    if (this.throttle('stealth_step', 360)) return;
+    this.playNoise(540 * this.jitter(0.15), 1.0, 0.055, 0.016, 'lowpass', 0, true);
   }
 }
 

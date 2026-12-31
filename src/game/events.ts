@@ -17,6 +17,7 @@ type EventMap = {
     dx: number;
     dy: number;
   };
+  'shadow:practiceSpar': Record<string, never>;
   'fx:petCat': { x: number; y: number };
   'fx:toast': { text: string; tone?: 'gold' | 'clue' | 'affinity' };
 };

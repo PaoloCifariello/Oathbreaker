@@ -1176,4 +1176,130 @@ export function buildPropTextures(scene: Phaser.Scene): void {
     p.rect(8, 6, 5, 3, W.grassMid);
     p.rect(21, 18, 4, 4, W.grassDark);
   });
+
+  // =========================================================================
+  // COASTAL QUAY & SHADOW CELLAR PROPS (Snuffable Lanterns, Mooring, Grate, Dummy, Arch)
+  // =========================================================================
+
+  // 6a. Hanging Iron Lantern (Lit — warm stepped amber flame inside iron cage, 16x24)
+  register('prop_hanging_lantern_lit', 16, 24, (p, sh) => {
+    sh?.ellipse(8, 21, 5, 2, W.shadowCast);
+    // Iron post & curved bracket arm
+    p.rect(7, 3, 2, 18, '#38404f');
+    p.vline(7, 3, 17, '#58647a');
+    p.hline(7, 3, 6, '#58647a');
+    p.px(12, 4, '#38404f');
+    // Lantern housing & warm amber flame
+    p.rect(9, 5, 6, 2, '#2d3340');
+    p.rect(10, 7, 4, 5, '#ff9c38');
+    p.rect(11, 8, 2, 3, '#ffe27a');
+    p.px(11, 8, '#fff8d6');
+    p.rect(9, 12, 6, 2, '#2d3340');
+    p.rect(6, 20, 4, 2, '#2d3340');
+  });
+
+  // 6b. Hanging Iron Lantern (Snuffed — dark cold glass + subtle smoke wisp, 16x24)
+  register('prop_hanging_lantern_snuffed', 16, 24, (p, sh) => {
+    sh?.ellipse(8, 21, 5, 2, W.shadowCast);
+    p.rect(7, 3, 2, 18, '#2d3442');
+    p.vline(7, 3, 17, '#465063');
+    p.hline(7, 3, 6, '#465063');
+    p.px(12, 4, '#2d3442');
+    p.rect(9, 5, 6, 2, '#242936');
+    p.rect(10, 7, 4, 5, '#333b4d');
+    p.px(11, 8, '#5a667d');
+    p.rect(9, 12, 6, 2, '#242936');
+    p.rect(6, 20, 4, 2, '#242936');
+    // Tiny stepped smoke wisp above snuffed lantern
+    p.px(11, 2, '#8b97ab');
+    p.px(12, 1, '#b8c5d9');
+  });
+
+  // 7. Harbor Mooring Post with Coiled Hemp Rope (20x22)
+  register('prop_mooring_post', 20, 22, (p, sh) => {
+    sh?.ellipse(9, 18, 6, 3, W.shadowCast);
+    p.rect(6, 5, 6, 13, '#4a3b34');
+    p.vline(6, 5, 13, '#6e5c50');
+    p.vline(11, 6, 12, '#332824');
+    p.rect(5, 4, 8, 2, '#7d6a5c');
+    // Wrapped hemp mooring rope & trailing line
+    p.rect(5, 10, 8, 2, '#b89b6e');
+    p.hline(5, 10, 8, '#d9bf91');
+    p.rect(5, 13, 8, 2, '#a3855a');
+    p.rect(12, 14, 3, 2, '#b89b6e');
+    p.rect(14, 16, 3, 2, '#94774e');
+  });
+
+  // 8a. Lockable Iron Alley Grate (Closed — heavy vertical bars + brass latch, 24x24)
+  register('prop_alley_grate_closed', 24, 24, (p) => {
+    p.rect(2, 2, 20, 20, '#2a303d');
+    p.rect(4, 4, 16, 16, '#151821');
+    for (let x = 5; x <= 17; x += 3) {
+      p.vline(x, 4, 16, '#6e7a94');
+      p.vline(x + 1, 4, 16, '#464e61');
+    }
+    p.hline(4, 9, 16, '#58647a');
+    p.hline(4, 15, 16, '#464e61');
+    // Brass padlock stud
+    p.rect(15, 11, 3, 3, '#d9a441');
+    p.px(16, 11, '#ffe27a');
+  });
+
+  // 8b. Lockable Iron Alley Grate (Open — swung ajar cleanly, 24x24)
+  register('prop_alley_grate_open', 24, 24, (p) => {
+    p.rect(2, 2, 20, 4, '#3d4557');
+    p.rect(2, 2, 4, 20, '#3d4557');
+    p.rect(18, 2, 4, 20, '#3d4557');
+    // Swung-open iron wing on left side
+    p.rect(5, 5, 4, 15, '#58647a');
+    p.vline(6, 5, 15, '#8d9cb5');
+    p.vline(8, 5, 15, '#464e61');
+  });
+
+  // 9. Shinobi Practice Training Dummy (20x28 — cloth-wrapped post with crimson target)
+  register('prop_training_dummy', 20, 28, (p, sh) => {
+    sh?.ellipse(10, 24, 6, 3, W.shadowCast);
+    // Wooden stake & base
+    p.rect(8, 17, 4, 8, W.woodDark);
+    p.vline(9, 17, 8, W.woodMid);
+    p.rect(6, 23, 8, 2, W.woodMid);
+    // Cross-arm spar
+    p.rect(3, 10, 14, 3, W.woodMid);
+    p.hline(3, 10, 14, W.woodTrim);
+    // Straw-stuffed wrapped torso & head
+    p.rect(6, 8, 8, 10, '#cbb792');
+    p.vline(6, 8, 10, '#e3d3b1');
+    p.vline(13, 8, 10, '#9e8b6a');
+    // Cross hemp straps & crimson target badge
+    p.hline(6, 12, 8, '#6e523a');
+    p.rect(9, 10, 2, 2, '#c93842');
+    // Hooded sack head
+    p.rect(7, 3, 6, 5, '#b8a480');
+    p.hline(7, 3, 6, '#e3d3b1');
+    p.rect(7, 6, 6, 2, '#3a3e4f');
+  });
+
+  // 10. Locked Saltwood Harbor Coastal Stone Arch Stub (36x32 — Region II portal hook!)
+  register('prop_harbor_arch_stub', 36, 32, (p, sh) => {
+    sh?.ellipse(18, 28, 15, 4, W.shadowCast);
+    // Sea-weathered slate-stone pillars & arch crown
+    p.rect(3, 4, 30, 6, '#465463');
+    p.hline(3, 4, 30, '#6a7d91');
+    p.rect(3, 10, 7, 19, '#3a4654');
+    p.vline(4, 10, 18, '#5a6c80');
+    p.rect(26, 10, 7, 19, '#3a4654');
+    p.vline(27, 10, 18, '#5a6c80');
+    // Barred iron tide-gate inside archway
+    p.rect(10, 10, 16, 18, '#131d26');
+    for (let x = 12; x <= 22; x += 3) {
+      p.vline(x, 10, 18, '#58677a');
+    }
+    p.hline(10, 16, 16, '#465363');
+    p.hline(10, 22, 16, '#465363');
+    // Salt-teal sea moss & brass harbor crest at keystone
+    p.rect(16, 5, 4, 4, '#d9a441');
+    p.px(17, 6, '#ffe27a');
+    p.rect(5, 25, 4, 3, '#2c5f6b');
+    p.rect(27, 24, 4, 3, '#2c5f6b');
+  });
 }

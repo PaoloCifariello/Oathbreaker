@@ -25,6 +25,7 @@ export interface NarrativeDebugBridge {
   toggleDebugShopAll?: () => boolean;
   unlockAllGear?: () => number;
   jumpPostVault1?: () => void;
+  jumpShadowCellar?: () => void;
   unlockTechnique?: (techniqueId: string, autoEquip?: boolean) => boolean;
   lockTechnique?: (techniqueId: string) => boolean;
   toggleTechnique?: (techniqueId: string) => boolean;
@@ -43,6 +44,7 @@ export interface OathDebugApi {
   toggleDebugShopAll: () => boolean;
   unlockAllGear: () => number;
   jumpPostVault1: () => void;
+  jumpShadowCellar: () => void;
   unlockTechnique: (techniqueId: string, autoEquip?: boolean) => boolean;
   lockTechnique: (techniqueId: string) => boolean;
   toggleTechnique: (techniqueId: string) => boolean;
@@ -80,6 +82,7 @@ export function installNarrativeDebugHelper(bridge: NarrativeDebugBridge): void 
     toggleDebugShopAll: () => bridge.toggleDebugShopAll?.() ?? false,
     unlockAllGear: () => bridge.unlockAllGear?.() ?? 0,
     jumpPostVault1: () => bridge.jumpPostVault1?.(),
+    jumpShadowCellar: () => bridge.jumpShadowCellar?.(),
     unlockTechnique: (techniqueId, autoEquip = true) =>
       bridge.unlockTechnique?.(techniqueId, autoEquip) ?? false,
     lockTechnique: (techniqueId) => bridge.lockTechnique?.(techniqueId) ?? false,

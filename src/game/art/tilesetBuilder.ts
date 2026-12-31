@@ -23,10 +23,14 @@ export function buildWorldTileTextures(scene: Phaser.Scene): void {
     'stone_floor',
     'rug',
     'int_wall',
+    'wet_cobble',
+    'dock_plank',
+    'deep_sea_water',
+    'catwalk_wood',
   ];
 
   for (const type of types) {
-    const variants = type === 'water' ? 3 : 4;
+    const variants = type === 'water' || type === 'deep_sea_water' ? 3 : 4;
     for (let v = 0; v < variants; v++) {
       const key = `tile_${type}_${v}`;
       if (scene.textures.exists(key)) continue;
@@ -232,6 +236,84 @@ function paintGroundTile(p: PixelCanvas, type: GroundTileType, v: number): void 
     // Subtle stone wainscot course along bottom
     p.rect(0, 13, 16, 3, '#5c5357');
     p.hline(1 + (v * 3) % 8, 14, 5, '#73686c');
+    return;
+  }
+
+  if (type === 'wet_cobble') {
+    // Rain-damp coastal slate cobblestones with crisp teal sheen glints
+    p.rect(0, 0, 16, 16, '#1c242e');
+    const stones: Array<[number, number, number, number]> = [
+      [1, 1, 6, 4],
+      [8, 1, 7, 4],
+      [0, 6, 4, 4],
+      [5, 6, 6, 4],
+      [12, 6, 4, 4],
+      [1, 11, 7, 4],
+      [9, 11, 6, 4],
+    ];
+    stones.forEach(([sx, sy, sw, sh], idx) => {
+      const r = hash2D(idx, v, 613);
+      const body = r < 0.28 ? '#273140' : r > 0.74 ? '#3a4a5c' : '#303d4d';
+      p.rect(sx, sy, sw, sh, body);
+      p.hline(sx, sy, Math.max(1, sw - 1), '#45576b');
+      p.hline(sx, sy + sh - 1, sw, '#202936');
+    });
+    if (v === 0 || v === 2) {
+      // Crisp rain puddle specular pixels
+      p.rect(6 + v, 7, 3, 1, '#5d8e9e');
+      p.px(7 + v, 7, '#9ad0db');
+    }
+    return;
+  }
+
+  if (type === 'dock_plank') {
+    // Salt-weathered harbor pier planks with iron stud rivets
+    p.rect(0, 0, 16, 16, '#261f1e');
+    for (let y = 0; y < 16; y += 4) {
+      const shade = (y / 4 + v) % 2 === 0 ? '#57473e' : '#4a3b34';
+      p.rect(0, y, 16, 3, shade);
+      p.hline(0, y, 16, '#6e5c50');
+      p.hline(0, y + 3, 16, '#241c1a');
+      const seamX = (v * 5 + y * 2) % 13 + 1;
+      p.vline(seamX, y, 3, '#332824');
+      p.px(seamX + 1, y + 1, '#7e8a9c');
+    }
+    return;
+  }
+
+  if (type === 'catwalk_wood') {
+    // Raised cellar wooden catwalk planks with darker side rail trim
+    p.rect(0, 0, 16, 16, '#2b1c17');
+    for (let x = 0; x < 16; x += 4) {
+      const body = (x / 4 + v) % 2 === 0 ? '#6e4a33' : '#5e3d29';
+      p.rect(x, 1, 3, 14, body);
+      p.vline(x, 1, 14, '#875c40');
+    }
+    p.hline(0, 0, 16, '#3d281c');
+    p.hline(0, 15, 16, '#261812');
+    if (v === 1 || v === 3) {
+      p.px(2, 3, '#8b97ab');
+      p.px(13, 12, '#8b97ab');
+    }
+    return;
+  }
+
+  if (type === 'deep_sea_water') {
+    // Dark harbor tide water with stepped moonlit teal ripples (3 animated frames)
+    p.rect(0, 0, 16, 16, '#132b38');
+    const shift = v * 5;
+    for (let row = 0; row < 3; row++) {
+      const ry = 2 + row * 5;
+      const rx = (shift + row * 6) % 12;
+      p.rect(rx, ry, 5, 2, '#1d4052');
+      p.hline(rx + 1, ry, 3, '#2d5c70');
+      if ((row + v) % 2 === 0) {
+        p.hline(rx + 1, ry, 2, '#6ca6b8');
+      }
+    }
+    if (v === 1) {
+      p.px(11, 11, '#9ad0db');
+    }
   }
 }
 
@@ -264,11 +346,11 @@ export function bakeAutotiledGround(scene: Phaser.Scene, map: MapDefinition): st
     return map.ground[y]?.[x] ?? 'grass';
   };
 
-  // Pass 1: Blit base tiles (water is animated live on top, so leave water transparent/under-painted)
+  // Pass 1: Blit base tiles (water & deep_sea_water are animated live underneath)
   for (let y = 0; y < map.height; y++) {
     for (let x = 0; x < map.width; x++) {
       const t = tileAt(x, y);
-      if (t === 'water') continue;
+      if (t === 'water' || t === 'deep_sea_water') continue;
       const v = Math.floor(hash2D(x, y, 77) * 4);
       const tileImg = scene.textures.get(`tile_${t}_${v}`).getSourceImage() as HTMLCanvasElement;
       p.ctx.drawImage(tileImg, x * TILE_SIZE, y * TILE_SIZE);

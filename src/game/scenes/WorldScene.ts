@@ -3,7 +3,7 @@ import { MAP_REGISTRY } from '@/data/registries';
 import { ensureCharacterSheet } from '@/game/art/characterCompositor';
 import { bakeAutotiledGround, ensureBuildingTexture, TILE_SIZE } from '@/game/art/tilesetBuilder';
 import { gameEvents } from '@/game/events';
-import { ActionCombatSystem } from '@/game/systems/ActionCombatSystem';
+import { ActionCombatSystem, type StealthLanternTarget, type StealthOccluderRect, type TrainingDummyTarget } from '@/game/systems/ActionCombatSystem';
 import { AmbianceSystem } from '@/game/systems/AmbianceSystem';
 import { audioSystem, type AmbientSceneProfile } from '@/game/systems/AudioSystem';
 import { LightingSystem } from '@/game/systems/LightingSystem';
@@ -11,6 +11,7 @@ import { NpcSystem } from '@/game/systems/NpcSystem';
 import { PuzzleSystem } from '@/game/systems/PuzzleSystem';
 import { translate } from '@/i18n';
 import { useGameStore } from '@/store/gameStore';
+import { getLoadedAsset } from '@/systems/assets';
 import type { Direction, GroundTileType, MapDefinition } from '@/types/game';
 
 interface InteractableTarget {
@@ -56,8 +57,17 @@ export class WorldScene extends Phaser.Scene {
     esc: Phaser.Input.Keyboard.Key;
   };
 
-  private waterTiles: Array<{ img: Phaser.GameObjects.Image; phase: number }> = [];
+  private waterTiles: Array<{ img: Phaser.GameObjects.Image; phase: number; prefix: string }> = [];
   private animatedProps: Array<{ img: Phaser.GameObjects.Image; prefix: string }> = [];
+  private stealthLanterns: Array<
+    StealthLanternTarget & {
+      sprite: Phaser.GameObjects.Image;
+      packId?: string;
+      interactable: InteractableTarget;
+    }
+  > = [];
+  private stealthOccluders: StealthOccluderRect[] = [];
+  private trainingDummy: TrainingDummyTarget | null = null;
   private animFrameTick = 0;
   private animFrameToggle = 0;
 
@@ -80,10 +90,15 @@ export class WorldScene extends Phaser.Scene {
   create(): void {
     this.waterTiles = [];
     this.animatedProps = [];
+    this.stealthLanterns = [];
+    this.stealthOccluders = [];
+    this.trainingDummy = null;
     this.interactables = [];
     this.currentTarget = null;
     this.portalCooldown = 650;
     this.isTransitioning = false;
+
+    this.ensurePackFxTextures();
 
     const store = useGameStore.getState();
     const map = MAP_REGISTRY[store.currentMapId] ?? MAP_REGISTRY['alderbrook']!;
@@ -101,10 +116,13 @@ export class WorldScene extends Phaser.Scene {
       worldH,
       map.isInterior
         ? 'golden_hour'
-        : map.lightingPreset === 'dusk'
+        : map.lightingPreset === 'dusk' ||
+            map.lightingPreset === 'coastal_night' ||
+            map.lightingPreset === 'cellar_undercroft'
           ? 'dusk'
           : store.timeOfDay,
       Boolean(map.isInterior),
+      map.lightingPreset,
     );
     this.npcSystem = new NpcSystem(this, this.ambiance);
     this.puzzleSystem = new PuzzleSystem(this, this.lighting, {
@@ -122,15 +140,19 @@ export class WorldScene extends Phaser.Scene {
 
     // Crossfade procedural ambient bed matched to the current map & Vault water state
     const ambientProfile: AmbientSceneProfile =
-      map.id === 'vault1_cistern'
-        ? 'vault_cistern'
-        : map.id === 'alderbrook_tower_int'
-          ? 'interior_draft'
-          : map.isInterior
-            ? 'interior_hearth'
-            : map.id === 'alderbrook'
-              ? 'village_outdoors'
-              : 'woods_outdoors';
+      map.lightingPreset === 'coastal_night'
+        ? 'coastal_alley'
+        : map.lightingPreset === 'cellar_undercroft'
+          ? 'shadow_cellar'
+          : map.id === 'vault1_cistern'
+            ? 'vault_cistern'
+            : map.id === 'alderbrook_tower_int'
+              ? 'interior_draft'
+              : map.isInterior
+                ? 'interior_hearth'
+                : map.id === 'alderbrook'
+                  ? 'village_outdoors'
+                  : 'woods_outdoors';
     const vaultState = store.getPackState<{ waterLevel?: 'high' | 'low' }>(
       'pack-region1-vault1',
       { waterLevel: 'high' },
@@ -219,6 +241,14 @@ export class WorldScene extends Phaser.Scene {
         this.facing = dir;
       },
     );
+    this.combatSystem.bindStealthWorld({
+      lighting: this.lighting,
+      mapDef: map,
+      lanterns: this.stealthLanterns,
+      occluders: this.stealthOccluders,
+      trainingDummy: this.trainingDummy,
+      onSnuffLantern: (lightId) => this.setLanternLitState(lightId, false),
+    });
     this.combatSystem.spawnEnemies(map.enemies, map.id);
 
     // Lightweight dev/preview console helper to inspect Tier 1/2/3 VFX & Runes cleanly
@@ -363,6 +393,15 @@ export class WorldScene extends Phaser.Scene {
         if (!this.scene.isActive()) return;
         this.combatSystem.clearTechniqueCooldowns();
       }),
+      gameEvents.on('shadow:practiceSpar', () => {
+        if (!this.scene.isActive() || this.mapDef.id !== 'shadow_cellar') return;
+        const bossSpawn = this.mapDef.enemies?.find((e) => e.enemyId === 'enemy_cellar_captain');
+        if (bossSpawn) {
+          this.combatSystem.resetSparEnemy(bossSpawn, this.mapDef.id);
+        }
+        this.setLanternLitState('cellar_L6', true, true);
+        this.setLanternLitState('cellar_L7', true, true);
+      }),
     );
 
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
@@ -372,6 +411,45 @@ export class WorldScene extends Phaser.Scene {
       this.unsubEvents = [];
       this.combatSystem.destroy();
     });
+  }
+
+  /** Registers baked pack FX spritesheets (smoke cloud, kunai, stealth eye) into Phaser once loaded */
+  private ensurePackFxTextures(): void {
+    const fxIds = ['fx_smoke_cloud', 'fx_kunai', 'fx_stealth_eye'] as const;
+    for (const id of fxIds) {
+      if (this.textures.exists(id)) continue;
+      const loaded = getLoadedAsset(id);
+      if (!loaded) continue;
+      const tex = this.textures.addSpriteSheet(id, loaded.image, {
+        frameWidth: loaded.manifest.frameWidth,
+        frameHeight: loaded.manifest.frameHeight,
+      });
+      tex?.setFilter(Phaser.Textures.FilterMode.NEAREST);
+    }
+  }
+
+  private setLanternLitState(lightId: string, lit: boolean, silent = false): void {
+    const entry = this.stealthLanterns.find((l) => l.lightId === lightId);
+    if (!entry) return;
+    const changed = this.lighting.setLightEnabled(lightId, lit);
+    if (!changed) return;
+
+    entry.sprite.setTexture(lit ? 'prop_hanging_lantern_lit' : 'prop_hanging_lantern_snuffed');
+    entry.interactable.actionHint = lit ? 'Snuff' : 'Relight';
+    if (!silent) {
+      audioSystem.playEvent(lit ? 'hearth_crackle' : 'lantern_snuff');
+    }
+
+    if (entry.packId) {
+      const st = useGameStore.getState();
+      const slice = st.getPackState<{ snuffedLanternIds?: string[] }>(entry.packId, {
+        snuffedLanternIds: [],
+      });
+      const current = new Set(slice.snuffedLanternIds ?? []);
+      if (lit) current.delete(lightId);
+      else current.add(lightId);
+      st.patchPackState(entry.packId, { snuffedLanternIds: Array.from(current) });
+    }
   }
 
   /**
@@ -456,15 +534,16 @@ export class WorldScene extends Phaser.Scene {
   }
 
   private renderGround(map: MapDefinition, staticColliders: Phaser.Physics.Arcade.StaticGroup): void {
-    // 1. Animated water tiles + interior perimeter wall colliders
+    // 1. Animated water / deep_sea_water tiles + interior perimeter wall colliders
     for (let y = 0; y < map.height; y++) {
       for (let x = 0; x < map.width; x++) {
         const t = map.ground[y]?.[x] ?? 'grass';
-        if (t === 'water') {
+        if (t === 'water' || t === 'deep_sea_water') {
           const phase = (x + y) % 3;
-          const img = this.add.image(x * TILE_SIZE, y * TILE_SIZE, `tile_water_${phase}`).setOrigin(0);
+          const prefix = t === 'deep_sea_water' ? 'tile_deep_sea_water' : 'tile_water';
+          const img = this.add.image(x * TILE_SIZE, y * TILE_SIZE, `${prefix}_${phase}`).setOrigin(0);
           img.setDepth(0);
-          this.waterTiles.push({ img, phase });
+          this.waterTiles.push({ img, phase, prefix });
 
           const block = this.add.rectangle(x * TILE_SIZE + 8, y * TILE_SIZE + 8, TILE_SIZE, TILE_SIZE);
           this.physics.add.existing(block, true);
@@ -563,6 +642,133 @@ export class WorldScene extends Phaser.Scene {
 
       const isAnimated =
         pr.kind === 'fountain' || pr.kind === 'anvil_forge' || pr.kind === 'hearth_fire';
+
+      // Dynamic toggleable Hanging Lantern (map-prefixed lightId, snuffable + [E] relightable!)
+      if (pr.kind === 'hanging_lantern') {
+        const stNow = useGameStore.getState();
+        const lightId = pr.lightId ?? pr.id;
+        const persistedSnuffed = pr.lanternPackId
+          ? (
+              stNow.getPackState<{ snuffedLanternIds?: string[] }>(pr.lanternPackId, {
+                snuffedLanternIds: [],
+              }).snuffedLanternIds ?? []
+            ).includes(lightId)
+          : false;
+        const startLit = !persistedSnuffed;
+        const img = this.add
+          .image(px, py, startLit ? 'prop_hanging_lantern_lit' : 'prop_hanging_lantern_snuffed')
+          .setOrigin(0.5, 0.85)
+          .setDepth(py);
+
+        this.lighting.addWarmLight(px, py - 12, pr.lightRadius ?? 52, {
+          id: lightId,
+          enabled: startLit,
+        });
+
+        const interactable: InteractableTarget = {
+          id: `lantern_${lightId}`,
+          x: px,
+          y: py,
+          radius: 26,
+          label: `prop.${pr.id}.title`,
+          actionHint: startLit ? 'Snuff' : 'Relight',
+          onInteract: () => {
+            const litNow = this.lighting.isLightEnabled(lightId);
+            this.setLanternLitState(lightId, !litNow);
+            useGameStore.getState().setNearbyPrompt({
+              label: this.tr(`prop.${pr.id}.title`, pr.examineTitle ?? 'Hanging Lantern'),
+              actionHint: !litNow ? 'Snuff' : 'Relight',
+            });
+          },
+        };
+        if (pr.lanternSnuffable !== false) {
+          this.interactables.push(interactable);
+          this.stealthLanterns.push({
+            lightId,
+            x: px,
+            y: py - 10,
+            isLit: () => this.lighting.isLightEnabled(lightId),
+            sprite: img,
+            packId: pr.lanternPackId,
+            interactable,
+          });
+        }
+        continue;
+      }
+
+      // Lockable Iron Alley Grate (opens cleanly from unlatch flag or [E] latch interaction!)
+      if (pr.kind === 'alley_grate') {
+        const isOpen = pr.grateFlag ? Boolean(initialFlags[pr.grateFlag]) : false;
+        const img = this.add
+          .image(px, py, isOpen ? 'prop_alley_grate_open' : 'prop_alley_grate_closed')
+          .setOrigin(0.5, 0.85)
+          .setDepth(py);
+
+        let grateCol: Phaser.GameObjects.Rectangle | null = null;
+        if (!isOpen && pr.solid !== false) {
+          grateCol = this.add.rectangle(px, py - 4, 22, 12);
+          this.physics.add.existing(grateCol, true);
+          staticColliders.add(grateCol);
+        }
+
+        if (pr.portalOnInteract) {
+          const poi = pr.portalOnInteract;
+          this.interactables.push({
+            id: pr.id,
+            x: px,
+            y: py,
+            radius: 30,
+            label: `prop.${pr.id}.title`,
+            actionHint: isOpen ? (poi.actionHint ?? 'Enter') : 'Examine',
+            onInteract: () => {
+              const st = useGameStore.getState();
+              const title = this.tr(`prop.${pr.id}.title`, pr.examineTitle ?? 'Iron Grate');
+              if (poi.requiredFlag && !st.flags[poi.requiredFlag]) {
+                if (pr.gratePackId && pr.gratePackKey && !poi.lockedText) {
+                  st.setFlag(poi.requiredFlag, true);
+                  st.patchPackState(pr.gratePackId, { [pr.gratePackKey]: true });
+                  img.setTexture('prop_alley_grate_open');
+                  grateCol?.destroy();
+                  audioSystem.playDoor();
+                  st.pushToast(this.tr('toast.grateUnlatched'), 'clue');
+                  return;
+                }
+                st.showExamine(title, this.tr(`prop.${pr.id}.text`, poi.lockedText ?? this.tr('passage.lockedDefault')));
+                return;
+              }
+              this.transitionToMap(poi.targetMapId, poi.targetSpawnId);
+            },
+          });
+        } else if (pr.grateFlag) {
+          const gFlag = pr.grateFlag;
+          this.interactables.push({
+            id: pr.id,
+            x: px,
+            y: py,
+            radius: 30,
+            label: `prop.${pr.id}.title`,
+            actionHint: isOpen ? 'Inspect' : 'Latch Open',
+            onInteract: () => {
+              const st = useGameStore.getState();
+              const title = this.tr(`prop.${pr.id}.title`, pr.examineTitle ?? 'Iron Grate');
+              if (!st.flags[gFlag]) {
+                st.setFlag(gFlag, true);
+                if (pr.gratePackId && pr.gratePackKey) {
+                  st.patchPackState(pr.gratePackId, { [pr.gratePackKey]: true });
+                }
+                img.setTexture('prop_alley_grate_open');
+                grateCol?.destroy();
+                audioSystem.playDoor();
+                st.pushToast(this.tr('toast.grateUnlatched'), 'clue');
+              } else if (pr.examineText) {
+                st.showExamine(title, this.tr(`prop.${pr.id}.text`, pr.examineText));
+              }
+            },
+          });
+        }
+        continue;
+      }
+
       const texKey = isAnimated ? `prop_${pr.kind}_0` : `prop_${pr.kind}`;
       const img = this.add.image(px, py, texKey).setOrigin(0.5, 0.85);
       const isFlatFloorProp =
@@ -572,24 +778,29 @@ export class WorldScene extends Phaser.Scene {
         pr.kind === 'door_mat' ||
         pr.kind === 'watchtower_trapdoor' ||
         pr.kind === 'tremor_fissure';
-      img.setDepth(isFlatFloorProp ? 2 : pr.kind === 'stone_arch' ? py + 12 : py);
+      img.setDepth(isFlatFloorProp ? 2 : pr.kind === 'stone_arch' || pr.kind === 'harbor_arch_stub' ? py + 12 : py);
+
+      if (pr.kind === 'training_dummy') {
+        this.trainingDummy = { x: px, y: py, sprite: img };
+      }
 
       if (isAnimated) {
         this.animatedProps.push({ img, prefix: `prop_${pr.kind}` });
       }
 
-      // Subtle breeze sway on all 4 organic tree silhouettes & riverbank reeds
+      // Subtle breeze / tide sway on trees, reeds & harbor mooring posts
       if (
         pr.kind === 'oak_tree' ||
         pr.kind === 'cypress_tree' ||
         pr.kind === 'pine_tree' ||
         pr.kind === 'birch_tree' ||
-        pr.kind === 'reeds'
+        pr.kind === 'reeds' ||
+        pr.kind === 'mooring_post'
       ) {
         this.tweens.add({
           targets: img,
           angle: { from: -1.0, to: 1.0 },
-          duration: (pr.kind === 'reeds' ? 1600 : 2500) + Math.random() * 900,
+          duration: (pr.kind === 'reeds' || pr.kind === 'mooring_post' ? 1700 : 2500) + Math.random() * 900,
           yoyo: true,
           repeat: -1,
           ease: 'Sine.easeInOut',
@@ -603,24 +814,39 @@ export class WorldScene extends Phaser.Scene {
       if (pr.lightRadius) {
         const lx = pr.kind === 'anvil_forge' ? px - 8 : px;
         const ly = pr.kind === 'anvil_forge' ? py - 10 : py - 14;
-        this.lighting.addWarmLight(lx, ly, pr.lightRadius);
+        this.lighting.addWarmLight(lx, ly, pr.lightRadius, { id: pr.lightId });
       }
 
       if (pr.solid) {
         const cw =
-          pr.kind === 'fountain' || pr.kind === 'oath_relief'
-            ? 42
+          pr.kind === 'fountain' || pr.kind === 'oath_relief' || pr.kind === 'harbor_arch_stub'
+            ? 36
             : pr.kind === 'anvil_forge' || pr.kind === 'flower_cart' || pr.kind === 'mill_wheel'
               ? 30
               : pr.kind === 'notice_board' || pr.kind === 'bench' || pr.kind === 'planter' || pr.kind === 'tunnel_grille'
                 ? 22
                 : pr.kind === 'woodpile' || pr.kind === 'weapon_rack'
                   ? 18
-                  : 12;
-        const ch = pr.kind === 'fountain' ? 18 : 10;
+                  : 14;
+        const ch = pr.kind === 'fountain' ? 18 : 12;
         const col = this.add.rectangle(px, py - 4, cw, ch);
         this.physics.add.existing(col, true);
         staticColliders.add(col);
+
+        // Register solid crates, barrels & arches as vision/collision occluders for stealth AI
+        if (
+          pr.kind === 'crate' ||
+          pr.kind === 'barrel' ||
+          pr.kind === 'harbor_arch_stub' ||
+          pr.kind === 'woodpile'
+        ) {
+          this.stealthOccluders.push({
+            x: px - cw / 2,
+            y: py - 4 - ch / 2,
+            w: cw,
+            h: ch,
+          });
+        }
       }
 
       if (pr.openModal) {
@@ -739,7 +965,7 @@ export class WorldScene extends Phaser.Scene {
       const propFrame = this.animFrameToggle % 2;
 
       for (const wt of this.waterTiles) {
-        wt.img.setTexture(`tile_water_${(wt.phase + waterFrame) % 3}`);
+        wt.img.setTexture(`${wt.prefix}_${(wt.phase + waterFrame) % 3}`);
       }
       for (const ap of this.animatedProps) {
         ap.img.setTexture(`${ap.prefix}_${propFrame}`);
@@ -899,6 +1125,8 @@ export class WorldScene extends Phaser.Scene {
       if (!crouchingNow) {
         this.ambiance.spawnStepFeedback(this.player.x, this.player.y, tileType, delta);
         audioSystem.playStep(tileType, this.mapDef.id === 'vault1_cistern');
+      } else {
+        audioSystem.playStealthStep();
       }
 
       // Subtle shoreline water ripple when stepping right along a brook/canal bank

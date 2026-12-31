@@ -131,8 +131,9 @@ export function ensureWeaponPoseTexture(
 const weaponIconCache = new Map<string, string>();
 
 /**
- * Renders a crisp weapon icon data URL directly from the weapon's baked 40x40 PNG sheet
- * (diagonal 45-deg showcase frame 7) so VisualShopModal & InventoryModal share one pipeline!
+ * Renders a crisp, tightly-cropped weapon icon data URL directly from the weapon's baked 40x40 PNG
+ * sheet (diagonal 45-deg showcase frame 7). Trims empty transparent margin so every blade fills
+ * both InventoryModal and VisualShopModal icon boxes at full crisp pixel scale!
  */
 export function renderWeaponIconDataUrl(
   weaponId: string,
@@ -140,7 +141,7 @@ export function renderWeaponIconDataUrl(
   upgradeLevel = 0,
   rune: RuneElement = 'none',
 ): string | null {
-  const cacheKey = `${weaponId}_u${upgradeLevel}_${rune}`;
+  const cacheKey = `crop_${weaponId}_u${upgradeLevel}_${rune}`;
   const cached = weaponIconCache.get(cacheKey);
   if (cached) return cached;
 
@@ -148,13 +149,13 @@ export function renderWeaponIconDataUrl(
   if (!swapped) return null;
 
   const angleIdx = profile.tip === 'bow' ? 0 : 7;
-  const out = document.createElement('canvas');
-  out.width = WEAPON_FRAME_SIZE;
-  out.height = WEAPON_FRAME_SIZE;
-  const ctx = out.getContext('2d');
-  if (!ctx) return null;
-  ctx.imageSmoothingEnabled = false;
-  ctx.drawImage(
+  const raw = document.createElement('canvas');
+  raw.width = WEAPON_FRAME_SIZE;
+  raw.height = WEAPON_FRAME_SIZE;
+  const rctx = raw.getContext('2d');
+  if (!rctx) return null;
+  rctx.imageSmoothingEnabled = false;
+  rctx.drawImage(
     swapped,
     angleIdx * WEAPON_FRAME_SIZE,
     0,
@@ -165,7 +166,46 @@ export function renderWeaponIconDataUrl(
     WEAPON_FRAME_SIZE,
     WEAPON_FRAME_SIZE,
   );
-  const url = out.toDataURL('image/png');
+
+  // Measure tight non-transparent pixel bounds so short blades aren't shrunk by empty 40x40 margins
+  const imgData = rctx.getImageData(0, 0, WEAPON_FRAME_SIZE, WEAPON_FRAME_SIZE).data;
+  let minX = WEAPON_FRAME_SIZE;
+  let minY = WEAPON_FRAME_SIZE;
+  let maxX = -1;
+  let maxY = -1;
+  for (let y = 0; y < WEAPON_FRAME_SIZE; y++) {
+    for (let x = 0; x < WEAPON_FRAME_SIZE; x++) {
+      if (imgData[(y * WEAPON_FRAME_SIZE + x) * 4 + 3]! > 0) {
+        if (x < minX) minX = x;
+        if (y < minY) minY = y;
+        if (x > maxX) maxX = x;
+        if (y > maxY) maxY = y;
+      }
+    }
+  }
+
+  let url: string;
+  if (maxX >= minX && maxY >= minY) {
+    const bw = maxX - minX + 1;
+    const bh = maxY - minY + 1;
+    const side = Math.max(14, Math.max(bw, bh) + 2);
+    const out = document.createElement('canvas');
+    out.width = side;
+    out.height = side;
+    const octx = out.getContext('2d');
+    if (octx) {
+      octx.imageSmoothingEnabled = false;
+      const dx = Math.floor((side - bw) / 2);
+      const dy = Math.floor((side - bh) / 2);
+      octx.drawImage(raw, minX, minY, bw, bh, dx, dy, bw, bh);
+      url = out.toDataURL('image/png');
+    } else {
+      url = raw.toDataURL('image/png');
+    }
+  } else {
+    url = raw.toDataURL('image/png');
+  }
+
   weaponIconCache.set(cacheKey, url);
   return url;
 }

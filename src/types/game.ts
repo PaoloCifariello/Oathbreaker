@@ -160,7 +160,20 @@ export interface ItemDefinition {
   skillDescription?: string;
   attackBonus?: number;
   defenseBonus?: number;
+  /** Arcane Rune potency bonus (4th core stat, surfaced when non-zero) */
+  runeBonus?: number;
+  /** Signed STEALTH stat (+ = harder to spot & quieter steps; - = heavy noisy steel) */
+  stealth?: number;
+  /** Weapon-only burst characteristic i18n key (e.g. 'burst.backstab', 'burst.riposte', 'burst.posture') */
+  nativeBurstKey?: string;
+  /** Weapon-only ambush multiplier bonus (daggers/tanto backstab, Night-Step, smoke-blinded) */
+  ambushBonus?: number;
+  /** Legacy optional overrides (derived automatically from `stealth` when omitted) */
+  stealthBonus?: number;
+  noiseMult?: number;
   healAmount?: number;
+  /** Optional tactical consumable effect: immediately refreshes all active technique cooldowns */
+  resetTechniqueCooldowns?: boolean;
   runeElement?: RuneElement;
   value: number;
 }
@@ -239,7 +252,11 @@ export type GroundTileType =
   | 'wood_floor'
   | 'stone_floor'
   | 'rug'
-  | 'int_wall';
+  | 'int_wall'
+  | 'wet_cobble'
+  | 'dock_plank'
+  | 'deep_sea_water'
+  | 'catwalk_wood';
 
 export type BuildingKind = 'cottage' | 'tavern' | 'smithy' | 'tower' | 'cottage_forsale';
 
@@ -312,7 +329,12 @@ export type PropKind =
   | 'sanctum_keepsakes'
   | 'watchtower_trapdoor'
   | 'barred_viewport'
-  | 'mill_wheel';
+  | 'mill_wheel'
+  | 'hanging_lantern'
+  | 'mooring_post'
+  | 'alley_grate'
+  | 'training_dummy'
+  | 'harbor_arch_stub';
 
 export interface PropDef {
   id: string;
@@ -321,6 +343,18 @@ export interface PropDef {
   tileY: number;
   solid?: boolean;
   lightRadius?: number;
+  /** Map-prefixed light handle ID for dynamic snuff/relight lanterns (e.g. 'quay_L1', 'cellar_L2') */
+  lightId?: string;
+  /** If true, Snuff Kunai / T3 Smoke Bomb can extinguish this lantern and [E] can relight it */
+  lanternSnuffable?: boolean;
+  /** Pack ID where snuffed state is persisted (omit for harmless practice lantern) */
+  lanternPackId?: string;
+  /** Optional flag controlling a lockable iron alley grate (open when true) */
+  grateFlag?: string;
+  /** Optional pack ID patched when this grate is unlatched */
+  gratePackId?: string;
+  /** Optional pack state key patched to true when unlatched */
+  gratePackKey?: string;
   examineTitle?: string;
   examineText?: string;
   dialogueId?: string;
@@ -366,7 +400,20 @@ export interface PortalDef {
   lockedText?: string;
 }
 
-export type LightingPreset = 'golden_hour' | 'daylight' | 'dusk' | 'interior_warm';
+export type LightingPreset =
+  | 'golden_hour'
+  | 'daylight'
+  | 'dusk'
+  | 'interior_warm'
+  | 'coastal_night'
+  | 'cellar_undercroft';
+
+export interface EnemyStealthProfile {
+  sightRange: number;
+  coneAngleDeg: number;
+  alertFillMs: number;
+  loseSightMs: number;
+}
 
 export interface EnemyDefinition {
   id: string;
@@ -381,6 +428,8 @@ export interface EnemyDefinition {
   hasFrontalGuard?: boolean;
   isBoss?: boolean;
   weakElement?: RuneElement;
+  /** Opt-in stealth awareness profile (only guards/lookouts with this field use vision cones) */
+  stealthProfile?: EnemyStealthProfile;
   rewardGold: number;
   dropItems: string[];
   appearance: CharacterAppearance;
@@ -392,6 +441,8 @@ export interface MapEnemySpawn {
   tileX: number;
   tileY: number;
   patrolRadius?: number;
+  facing?: Direction;
+  patrolWaypoints?: Array<{ tileX: number; tileY: number; waitMs?: number; scanFacing?: Direction }>;
 }
 
 export interface MapChestDef {

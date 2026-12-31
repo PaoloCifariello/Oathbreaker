@@ -4,7 +4,8 @@ import { ensureCharacterSheet } from '@/game/art/characterCompositor';
 import { TILE_SIZE } from '@/game/art/tilesetBuilder';
 import { ensureSmearArcTexture, PlayerWeaponRig } from '@/game/art/weaponRenderer';
 import { gameEvents } from '@/game/events';
-import type { CombatAudioKind } from '@/game/systems/AudioSystem';
+import { audioSystem, type CombatAudioKind } from '@/game/systems/AudioSystem';
+import type { LightingSystem } from '@/game/systems/LightingSystem';
 import { translate } from '@/i18n';
 import { useGameStore } from '@/store/gameStore';
 import { getTechniqueById } from '@/systems/abilities';
@@ -12,12 +13,64 @@ import type {
   AbilityVfxTier,
   Direction,
   EnemyDefinition,
+  MapDefinition,
   MapEnemySpawn,
   RuneElement,
   WeaponAnimStyle,
 } from '@/types/game';
 
 type EnemyAiState = 'patrol' | 'chase' | 'telegraph' | 'lunge' | 'recover' | 'staggered';
+type EnemyStealthState = 'unaware' | 'suspicious' | 'alert';
+
+export interface StealthLanternTarget {
+  lightId: string;
+  x: number;
+  y: number;
+  isLit: () => boolean;
+}
+
+export interface StealthOccluderRect {
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+}
+
+export interface TrainingDummyTarget {
+  x: number;
+  y: number;
+  sprite: Phaser.GameObjects.Image;
+}
+
+export interface StealthWorldContext {
+  lighting: LightingSystem;
+  mapDef: MapDefinition;
+  lanterns: StealthLanternTarget[];
+  occluders: StealthOccluderRect[];
+  trainingDummy?: TrainingDummyTarget | null;
+  onSnuffLantern: (lightId: string) => void;
+}
+
+interface ActiveSmokeCloud {
+  x: number;
+  y: number;
+  radius: number;
+  remainingMs: number;
+  maxMs: number;
+  tier: AbilityVfxTier;
+  gfx: Phaser.GameObjects.Graphics;
+  sprites: Phaser.GameObjects.Image[];
+}
+
+interface ActiveKunai {
+  sprite: Phaser.GameObjects.Image;
+  vx: number;
+  vy: number;
+  distLeft: number;
+  tier: AbilityVfxTier;
+  damage: number;
+  hitEnemyIds: Set<string>;
+}
 
 interface ActiveEnemy {
   spawnKey: string;
@@ -54,6 +107,20 @@ interface ActiveEnemy {
   posturePips: Phaser.GameObjects.Rectangle[];
   telegraphIcon: Phaser.GameObjects.Text;
   telegraphZone: Phaser.GameObjects.Graphics;
+  // Opt-in stealth awareness state (active only when def.stealthProfile is defined)
+  stealthState: EnemyStealthState;
+  awarenessMs: number;
+  loseSightMs: number;
+  smokeBlindedMs: number;
+  lureTarget: { x: number; y: number; timerMs: number } | null;
+  waypoints: Array<{ x: number; y: number; waitMs: number; scanFacing?: Direction }>;
+  waypointIdx: number;
+  waypointWaitMs: number;
+  waypointScanDone: boolean;
+  peripheralTickMs: number;
+  visionCone: Phaser.GameObjects.Graphics | null;
+  alertPip: Phaser.GameObjects.Text | null;
+  isPracticeSpar: boolean;
   dead: boolean;
 }
 
@@ -91,6 +158,7 @@ interface PendingAttack {
   dy: number;
   dir: Direction;
   isRiposte: boolean;
+  startedCrouched: boolean;
   executedHit: boolean;
 }
 
@@ -132,6 +200,26 @@ const techniqueHandlers = new Map<string, TechniqueHandler>();
  */
 export function registerTechniqueHandler(techniqueId: string, handler: TechniqueHandler): void {
   techniqueHandlers.set(techniqueId, handler);
+}
+
+const INNER_CONE_RATIO = 0.55; // Inner close danger band (always dangerous, even crouched in shadow)
+const CROUCH_LIT_RATIO = 0.8; // Outer detection cap when crouched in lantern light
+const POINT_BLANK_FACE_RANGE = Math.round(TILE_SIZE * 2.25); // 36px (2.25 tiles): fast ~0.3s detection in face
+const CROUCH_BUMP_RANGE = Math.round(TILE_SIZE * 0.75); // 12px (0.75 tiles): tight crouched peripheral check
+const STANDING_LATERAL_RANGE = Math.round(TILE_SIZE * 1.6); // 26px (1.625 tiles): standing lateral/rear step awareness
+const ALERT_SHOUT_RADIUS = Math.round(TILE_SIZE * 4.5); // 72px (4.5 tiles): local lane alert shout call-in
+
+function getAlternateScanFacing(dir: Direction): Direction {
+  if (dir === 'left' || dir === 'right') return 'down';
+  return 'right';
+}
+
+function getFeetCenter(sprite: Phaser.Physics.Arcade.Sprite): { x: number; y: number } {
+  const body = sprite.body as Phaser.Physics.Arcade.Body | null;
+  if (body) {
+    return { x: body.center.x, y: body.center.y };
+  }
+  return { x: sprite.x, y: sprite.y - 1 };
 }
 
 function vecToCardinalDir(dx: number, dy: number): Direction {
@@ -183,6 +271,13 @@ export class ActionCombatSystem {
   private techniqueCooldownsMs = new Map<string, number>();
   private cooldownHudSyncAccumMs = 0;
 
+  private stealthCtx: StealthWorldContext | null = null;
+  private smokeClouds: ActiveSmokeCloud[] = [];
+  private kunaiProjectiles: ActiveKunai[] = [];
+  private playerShadowTinted = false;
+  private playerHurtFlashMs = 0;
+  private playerIsWalking = false;
+
   constructor(scene: Phaser.Scene, callbacks: ActionCombatCallbacks = {}) {
     this.scene = scene;
     this.callbacks = callbacks;
@@ -204,6 +299,10 @@ export class ActionCombatSystem {
     this.weaponRig = new PlayerWeaponRig(this.scene, isSafeZone);
   }
 
+  bindStealthWorld(ctx: StealthWorldContext): void {
+    this.stealthCtx = ctx;
+  }
+
   private callout(key: string, fallback: string): string {
     const st = useGameStore.getState();
     return translate(key, st.locale, st.bodyFrame, undefined, fallback);
@@ -216,110 +315,178 @@ export class ActionCombatSystem {
     for (const sp of spawns) {
       const spawnKey = `${mapId}:${sp.spawnId}`;
       if (defeated[spawnKey]) continue;
-      const def = ENEMY_REGISTRY[sp.enemyId];
-      if (!def) continue;
-
-      const sheetKey = ensureCharacterSheet(this.scene, def.appearance, {
-        sheathed: false,
-        assetId: def.id,
-      });
-      const x = sp.tileX * TILE_SIZE + 8;
-      const y = sp.tileY * TILE_SIZE + 8;
-      const sprite = this.scene.physics.add.sprite(x, y, sheetKey, 0);
-      sprite.setOrigin(0.5, 0.85);
-      sprite.setCollideWorldBounds(true);
-      sprite.body?.setSize(12, 8);
-      sprite.body?.setOffset(10, 29);
-      if (def.isBoss) {
-        sprite.setScale(1.25);
-      }
-      sprite.play(`${sheetKey}_idle_down`);
-      this.scene.physics.add.collider(sprite, this.staticColliders);
-
-      const barW = def.isBoss ? 28 : 20;
-      const hpBg = this.scene.add
-        .rectangle(x, y - 36, barW + 2, 4, 0x1a1110, 0.9)
-        .setDepth(1640)
-        .setVisible(false);
-      const hpFill = this.scene.add
-        .rectangle(x - barW / 2, y - 36, barW, 2, 0xd94848, 1)
-        .setOrigin(0, 0.5)
-        .setDepth(1641)
-        .setVisible(false);
-
-      const maxPosture = def.maxPosture ?? (def.hasFrontalGuard ? 3 : 2);
-      const hasGuard = Boolean(def.hasFrontalGuard);
-      const guardIcon = this.scene.add
-        .text(x - barW / 2 - 5, y - 32, '🛡', {
-          fontFamily: 'Silkscreen, monospace',
-          fontSize: '7px',
-          color: '#e8c468',
-        })
-        .setOrigin(0.5)
-        .setDepth(1642)
-        .setVisible(hasGuard);
-
-      const posturePips: Phaser.GameObjects.Rectangle[] = [];
-      for (let i = 0; i < maxPosture; i++) {
-        const pip = this.scene.add
-          .rectangle(x, y - 31, 4, 2, 0xf2c95c, 1)
-          .setDepth(1641)
-          .setVisible(hasGuard);
-        posturePips.push(pip);
-      }
-
-      const telegraphIcon = this.scene.add
-        .text(x, y - 43, '!', {
-          fontFamily: 'Silkscreen, monospace',
-          fontSize: '10px',
-          color: '#ff6e59',
-          stroke: '#1e1010',
-          strokeThickness: 2,
-        })
-        .setOrigin(0.5)
-        .setDepth(1690)
-        .setVisible(false);
-
-      const telegraphZone = this.scene.add.graphics().setDepth(5).setVisible(false);
-
-      this.enemies.push({
-        spawnKey,
-        def,
-        sprite,
-        sheetKey,
-        homeX: x,
-        homeY: y,
-        patrolRadius: sp.patrolRadius ?? 38,
-        hp: def.maxHp,
-        maxHp: def.maxHp,
-        posture: maxPosture,
-        maxPosture,
-        hasGuard,
-        facing: 'down',
-        state: 'patrol',
-        stateTimer: 800 + Math.random() * 1200,
-        telegraphMaxMs: 560,
-        lungeVx: 0,
-        lungeVy: 0,
-        lungeDx: 0,
-        lungeDy: 1,
-        lungeDealtDamage: false,
-        knockVx: 0,
-        knockVy: 0,
-        knockTimer: 0,
-        burnTicks: 0,
-        burnTimer: 0,
-        chillTimer: 0,
-        exposedTimer: 0,
-        hpBg,
-        hpFill,
-        guardIcon,
-        posturePips,
-        telegraphIcon,
-        telegraphZone,
-        dead: false,
-      });
+      this.spawnSingleEnemy(sp, spawnKey, false);
     }
+  }
+
+  /** Spawns a non-reward rematch copy of an enemy (used by Kestrel's optional [Practice Spar]) */
+  resetSparEnemy(sp: MapEnemySpawn, mapId: string): void {
+    const spawnKey = `${mapId}:${sp.spawnId}`;
+    for (let i = this.enemies.length - 1; i >= 0; i--) {
+      const e = this.enemies[i]!;
+      if (e.spawnKey === spawnKey) {
+        if (!e.dead) {
+          e.hpBg.destroy();
+          e.hpFill.destroy();
+          e.guardIcon.destroy();
+          e.posturePips.forEach((p) => p.destroy());
+          e.telegraphIcon.destroy();
+          e.telegraphZone.destroy();
+          e.visionCone?.destroy();
+          e.alertPip?.destroy();
+          e.sprite.destroy();
+        }
+        this.enemies.splice(i, 1);
+      }
+    }
+    this.spawnSingleEnemy(sp, spawnKey, true);
+  }
+
+  private spawnSingleEnemy(
+    sp: MapEnemySpawn,
+    spawnKey: string,
+    isPracticeSpar: boolean,
+  ): void {
+    const def = ENEMY_REGISTRY[sp.enemyId];
+    if (!def) return;
+
+    const sheetKey = ensureCharacterSheet(this.scene, def.appearance, {
+      sheathed: false,
+      assetId: def.id,
+    });
+    const x = sp.tileX * TILE_SIZE + 8;
+    const y = sp.tileY * TILE_SIZE + 8;
+    const sprite = this.scene.physics.add.sprite(x, y, sheetKey, 0);
+    sprite.setOrigin(0.5, 0.85);
+    sprite.setCollideWorldBounds(true);
+    sprite.body?.setSize(12, 8);
+    sprite.body?.setOffset(10, 29);
+    if (def.isBoss) {
+      sprite.setScale(1.18);
+    }
+    const initFacing: Direction = sp.facing ?? 'down';
+    sprite.play(`${sheetKey}_idle_${initFacing}`);
+    this.scene.physics.add.collider(sprite, this.staticColliders);
+
+    const barW = def.isBoss ? 28 : 20;
+    const hpBg = this.scene.add
+      .rectangle(x, y - 36, barW + 2, 4, 0x1a1110, 0.9)
+      .setDepth(1640)
+      .setVisible(false);
+    const hpFill = this.scene.add
+      .rectangle(x - barW / 2, y - 36, barW, 2, 0xd94848, 1)
+      .setOrigin(0, 0.5)
+      .setDepth(1641)
+      .setVisible(false);
+
+    const maxPosture = def.maxPosture ?? (def.hasFrontalGuard ? 3 : 2);
+    const hasGuard = Boolean(def.hasFrontalGuard);
+    const guardIcon = this.scene.add
+      .text(x - barW / 2 - 5, y - 32, '🛡', {
+        fontFamily: 'Silkscreen, monospace',
+        fontSize: '7px',
+        color: '#e8c468',
+      })
+      .setOrigin(0.5)
+      .setDepth(1642)
+      .setVisible(hasGuard);
+
+    const posturePips: Phaser.GameObjects.Rectangle[] = [];
+    for (let i = 0; i < maxPosture; i++) {
+      const pip = this.scene.add
+        .rectangle(x, y - 31, 4, 2, 0xf2c95c, 1)
+        .setDepth(1641)
+        .setVisible(hasGuard);
+      posturePips.push(pip);
+    }
+
+    const telegraphIcon = this.scene.add
+      .text(x, y - 43, '!', {
+        fontFamily: 'Silkscreen, monospace',
+        fontSize: '10px',
+        color: '#ff6e59',
+        stroke: '#1e1010',
+        strokeThickness: 2,
+      })
+      .setOrigin(0.5)
+      .setDepth(1690)
+      .setVisible(false);
+
+    const telegraphZone = this.scene.add.graphics().setDepth(5).setVisible(false);
+
+    const hasStealth = Boolean(def.stealthProfile);
+    const visionCone = hasStealth ? this.scene.add.graphics().setDepth(4) : null;
+    const alertPip = hasStealth
+      ? this.scene.add
+          .text(x, y - 44, '?', {
+            fontFamily: 'Silkscreen, monospace',
+            fontSize: '9px',
+            color: '#ffbe4d',
+            stroke: '#1b1116',
+            strokeThickness: 2,
+          })
+          .setOrigin(0.5)
+          .setDepth(1692)
+          .setVisible(false)
+      : null;
+
+    const waypoints = (sp.patrolWaypoints ?? []).map((wp) => ({
+      x: wp.tileX * TILE_SIZE + 8,
+      y: wp.tileY * TILE_SIZE + 8,
+      waitMs: wp.waitMs ?? 1500,
+      scanFacing: wp.scanFacing,
+    }));
+
+    this.enemies.push({
+      spawnKey,
+      def,
+      sprite,
+      sheetKey,
+      homeX: x,
+      homeY: y,
+      patrolRadius: sp.patrolRadius ?? 38,
+      hp: def.maxHp,
+      maxHp: def.maxHp,
+      posture: maxPosture,
+      maxPosture,
+      hasGuard,
+      facing: initFacing,
+      state: 'patrol',
+      stateTimer: 800 + Math.random() * 1200,
+      telegraphMaxMs: 560,
+      lungeVx: 0,
+      lungeVy: 0,
+      lungeDx: 0,
+      lungeDy: 1,
+      lungeDealtDamage: false,
+      knockVx: 0,
+      knockVy: 0,
+      knockTimer: 0,
+      burnTicks: 0,
+      burnTimer: 0,
+      chillTimer: 0,
+      exposedTimer: 0,
+      hpBg,
+      hpFill,
+      guardIcon,
+      posturePips,
+      telegraphIcon,
+      telegraphZone,
+      stealthState: 'unaware',
+      awarenessMs: 0,
+      loseSightMs: 0,
+      smokeBlindedMs: 0,
+      lureTarget: null,
+      waypoints,
+      waypointIdx: 0,
+      waypointWaitMs: 600,
+      waypointScanDone: false,
+      peripheralTickMs: 0,
+      visionCone,
+      alertPip,
+      isPracticeSpar,
+      dead: false,
+    });
   }
 
   /** Returns active dodge-roll OR micro attack step-lunge velocity override for WorldScene */
@@ -426,9 +593,7 @@ export class ActionCombatSystem {
     }
 
     const st = useGameStore.getState();
-    if (st.isCrouching) {
-      st.setCrouching(false);
-    }
+    const startedCrouched = st.isCrouching;
     const stats = st.getCombatStats();
     const { dx, dy } = this.computeAimVector(aimWorldX, aimWorldY);
     const dir = vecToCardinalDir(dx, dy);
@@ -488,6 +653,7 @@ export class ActionCombatSystem {
       dy,
       dir,
       isRiposte,
+      startedCrouched,
       executedHit: false,
     };
 
@@ -624,6 +790,7 @@ export class ActionCombatSystem {
     }
 
     let landedHeavy = false;
+    let preservedStealthTakedown = false;
     for (const enemy of this.enemies) {
       if (enemy.dead) continue;
       const ex = enemy.sprite.x - this.player.x;
@@ -634,13 +801,36 @@ export class ActionCombatSystem {
       const coneMin = atk.animStyle === 'greatsword' ? -0.35 : -0.15;
       if (dot < coneMin && dist > 14) continue;
 
-      this.damageEnemy(enemy, baseDmg, stats.weaponRune, atk.dx, atk.dy, {
+      const res = this.damageEnemy(enemy, baseDmg, stats.weaponRune, atk.dx, atk.dy, {
         isHeavy,
         isRiposte: atk.isRiposte,
         postureDamage: posturePower,
         unblockable: atk.isRiposte,
+        animStyle: atk.animStyle,
       });
+      if (res.backstabKill) {
+        preservedStealthTakedown = true;
+      }
       if (isHeavy) landedHeavy = true;
+    }
+
+    // Practice Training Dummy feedback (lets player safely test Backstab & swings in Kestrel's alcove!)
+    const dummy = this.stealthCtx?.trainingDummy;
+    if (dummy) {
+      const dxD = dummy.x - this.player.x;
+      const dyD = dummy.y - this.player.y;
+      const dDist = Math.hypot(dxD, dyD);
+      if (dDist <= reach + 6) {
+        const practiceBackstab =
+          st.unlockedTechniques.includes('tech_shadow_crouch') && this.player.y < dummy.y;
+        this.hitTrainingDummy(practiceBackstab);
+        if (practiceBackstab) preservedStealthTakedown = true;
+      }
+    }
+
+    // Preserve stealth crouch after a clean lethal backstab takedown; otherwise stand up on melee swings
+    if (atk.startedCrouched && !preservedStealthTakedown && st.isCrouching) {
+      st.setCrouching(false);
     }
 
     if (landedHeavy) {
@@ -728,7 +918,13 @@ export class ActionCombatSystem {
     const tier = st.getEffectiveTechniqueTier(techId);
 
     const handler = techniqueHandlers.get(techId);
-    if (handler) {
+    if (techId === 'tech_smoke_bomb') {
+      this.executeSmokeBomb(tier);
+    } else if (techId === 'tech_snuff_kunai') {
+      this.executeSnuffKunai(tier, dx, dy, aimWorldX, aimWorldY);
+    } else if (techId === 'tech_night_step') {
+      this.executeNightStepAmbush(tier, dx, dy);
+    } else if (handler) {
       const ok = handler({
         scene: this.scene,
         player: this.player,
@@ -741,7 +937,7 @@ export class ActionCombatSystem {
       });
       if (!ok) return false;
     } else {
-      // Minimal default stepped-pixel cue when testing spine hooks before Pass B handlers are registered
+      // Minimal default stepped-pixel cue when testing spine hooks before pack handlers exist
       this.spawnDustBurst(this.player.x, this.player.y - 8, 0xb28cff, 6);
       this.callbacks.onAudioEvent?.('rune', { element: 'shadow' });
     }
@@ -775,6 +971,420 @@ export class ActionCombatSystem {
       if (ms > 0) out[id] = Math.ceil(ms);
     }
     useGameStore.getState().setTechniqueCooldowns(out);
+  }
+
+  private hitTrainingDummy(isBackstabPractice: boolean): void {
+    const dummy = this.stealthCtx?.trainingDummy;
+    if (!dummy) return;
+    this.scene.tweens.add({
+      targets: dummy.sprite,
+      angle: { from: -9, to: 9 },
+      duration: 75,
+      yoyo: true,
+      repeat: 1,
+      onComplete: () => dummy.sprite.setAngle(0),
+    });
+    if (isBackstabPractice) {
+      audioSystem.playEvent('backstab_crit');
+      this.spawnPixelRingBurst(dummy.x, dummy.y - 12, 22, 0xa864f5, 0xffe27a, 8);
+      this.spawnFloatingText(
+        dummy.x,
+        dummy.y - 34,
+        this.callout('combat.backstab', 'BACKSTAB!'),
+        '#e3b8ff',
+      );
+    } else {
+      this.callbacks.onAudioEvent?.('hit');
+      this.spawnDustBurst(dummy.x, dummy.y - 10, 0xe8d9be, 5);
+    }
+  }
+
+  /** Technique 2: Smoke Bomb (stepped pixel cloud, breaks LOS, drops alert -> suspicious, T3 snuffs lanterns) */
+  private executeSmokeBomb(tier: AbilityVfxTier): void {
+    const cx = Math.round(this.player.x);
+    const cy = Math.round(this.player.y - 6);
+    const radius = tier === 3 ? 58 : tier === 2 ? 52 : 42;
+    const durationMs = tier === 3 ? 6000 : tier === 2 ? 5500 : 4500;
+
+    audioSystem.playEvent('smoke_poof');
+    const gfx = this.scene.add.graphics().setDepth(1560);
+    const sprites: Phaser.GameObjects.Image[] = [];
+
+    if (this.scene.textures.exists('fx_smoke_cloud')) {
+      const offsets: Array<[number, number]> =
+        tier >= 2
+          ? [
+              [0, 0],
+              [-14, -6],
+              [14, -4],
+              [-10, 9],
+              [11, 8],
+            ]
+          : [
+              [0, 0],
+              [-12, -4],
+              [12, 4],
+            ];
+      for (const [ox, oy] of offsets) {
+        const img = this.scene.add
+          .image(cx + ox, cy + oy, 'fx_smoke_cloud', 0)
+          .setDepth(1562)
+          .setAlpha(0.88);
+        if (tier === 3) img.setTint(0xd7c2ff);
+        sprites.push(img);
+      }
+    }
+
+    this.smokeClouds.push({
+      x: cx,
+      y: cy,
+      radius,
+      remainingMs: durationMs,
+      maxMs: durationMs,
+      tier,
+      gfx,
+      sprites,
+    });
+    this.spawnDustBurst(cx, cy, tier === 3 ? 0xc799ff : 0xc8d4e3, 10 + tier * 2);
+
+    // Immediately blind/reset guards caught inside the smoke blast!
+    for (const e of this.enemies) {
+      if (e.dead) continue;
+      const d = Phaser.Math.Distance.Between(cx, cy, e.sprite.x, e.sprite.y);
+      if (d <= radius + 16) {
+        e.smokeBlindedMs = 2500;
+        e.telegraphIcon.setVisible(false);
+        e.telegraphZone.setVisible(false);
+        if (e.def.stealthProfile) {
+          e.stealthState = 'suspicious';
+          e.awarenessMs = 280;
+          e.loseSightMs = 0;
+        }
+        if (tier >= 2) {
+          e.state = 'staggered';
+          e.stateTimer = 1200;
+        } else {
+          e.state = 'patrol';
+          e.sprite.setVelocity(0, 0);
+        }
+      }
+    }
+
+    // Tier 3 Smoke Bomb snuffs every lit lantern inside its cloud radius!
+    if (tier >= 3 && this.stealthCtx) {
+      for (const l of this.stealthCtx.lanterns) {
+        if (!l.isLit()) continue;
+        if (Phaser.Math.Distance.Between(cx, cy, l.x, l.y) <= radius + 10) {
+          this.stealthCtx.onSnuffLantern(l.lightId);
+        }
+      }
+    }
+  }
+
+  /**
+   * Technique 3: Snuff Kunai (facing + narrow-cone snap toward nearest lit lantern/guard ahead;
+   * pointer aiming used only when explicitly supplied).
+   */
+  private executeSnuffKunai(
+    tier: AbilityVfxTier,
+    dx: number,
+    dy: number,
+    aimWorldX?: number,
+    aimWorldY?: number,
+  ): void {
+    let dirX = dx;
+    let dirY = dy;
+
+    // Gentle narrow-cone snap (~26 deg) when using keyboard facing (no explicit pointer coordinates)
+    if (aimWorldX === undefined && aimWorldY === undefined) {
+      const snapCos = Math.cos((26 * Math.PI) / 180);
+      let bestTarget: { x: number; y: number; score: number } | null = null;
+
+      // Priority 1: Lit snuffable lanterns ahead
+      for (const l of this.stealthCtx?.lanterns ?? []) {
+        if (!l.isLit()) continue;
+        const rx = l.x - this.player.x;
+        const ry = l.y - (this.player.y - 10);
+        const dist = Math.hypot(rx, ry);
+        if (dist < 10 || dist > 142) continue;
+        const dot = (rx * dx + ry * dy) / dist;
+        if (dot >= snapCos) {
+          const score = dist - 35; // prefer lanterns slightly over guards
+          if (!bestTarget || score < bestTarget.score) {
+            bestTarget = { x: l.x, y: l.y, score };
+          }
+        }
+      }
+
+      // Priority 2: Enemies or practice dummy ahead
+      for (const e of this.enemies) {
+        if (e.dead) continue;
+        const rx = e.sprite.x - this.player.x;
+        const ry = e.sprite.y - 10 - (this.player.y - 10);
+        const dist = Math.hypot(rx, ry);
+        if (dist < 10 || dist > 140) continue;
+        const dot = (rx * dx + ry * dy) / dist;
+        if (dot >= snapCos) {
+          if (!bestTarget || dist < bestTarget.score) {
+            bestTarget = { x: e.sprite.x, y: e.sprite.y - 10, score: dist };
+          }
+        }
+      }
+
+      if (bestTarget) {
+        const rx = bestTarget.x - this.player.x;
+        const ry = bestTarget.y - (this.player.y - 10);
+        const len = Math.hypot(rx, ry) || 1;
+        dirX = rx / len;
+        dirY = ry / len;
+      }
+    }
+
+    audioSystem.playEvent('kunai_throw');
+    const stats = useGameStore.getState().getCombatStats();
+    const baseAngle = Math.atan2(dirY, dirX);
+    const spread = tier >= 3 ? [-0.13, 0.13] : [0];
+    const speed = tier >= 2 ? 275 : 235;
+    const texKey = this.scene.textures.exists('fx_kunai') ? 'fx_kunai' : 'fx_projectile_arrow';
+
+    for (const off of spread) {
+      const a = baseAngle + off;
+      const vx = Math.cos(a) * speed;
+      const vy = Math.sin(a) * speed;
+      const sprite = this.scene.add
+        .image(
+          Math.round(this.player.x + Math.cos(a) * 10),
+          Math.round(this.player.y - 10 + Math.sin(a) * 10),
+          texKey,
+        )
+        .setDepth(1575)
+        .setRotation(a);
+      this.kunaiProjectiles.push({
+        sprite,
+        vx,
+        vy,
+        distLeft: 136,
+        tier,
+        damage: Math.max(3, Math.round(stats.attack * 0.5)),
+        hitEnemyIds: new Set(),
+      });
+    }
+  }
+
+  /**
+   * Technique 4: Night-Step Ambush (collision-safe placement chain behind -> left/right flank -> front;
+   * stepped violet afterimages + cross-slash smear + daggers_dual synergy).
+   */
+  private executeNightStepAmbush(tier: AbilityVfxTier, dx: number, dy: number): void {
+    const st = useGameStore.getState();
+    const startedCrouched = st.isCrouching;
+    const startX = this.player.x;
+    const startY = this.player.y;
+    const stats = st.getCombatStats();
+    const daggerSynergy = stats.animStyle === 'daggers_dual' ? 1.2 : 1.0;
+
+    // Locate closest enemy within 82px (prefer forward cone)
+    let target: ActiveEnemy | null = null;
+    let bestScore = Infinity;
+    for (const e of this.enemies) {
+      if (e.dead) continue;
+      const rx = e.sprite.x - startX;
+      const ry = e.sprite.y - startY;
+      const dist = Math.hypot(rx, ry);
+      if (dist > 82) continue;
+      const dot = dist > 1 ? (rx * dx + ry * dy) / dist : 1;
+      const score = dist - dot * 22;
+      if (score < bestScore) {
+        bestScore = score;
+        target = e;
+      }
+    }
+
+    let destX = startX;
+    let destY = startY;
+    let strikeDx = dx;
+    let strikeDy = dy;
+
+    if (target) {
+      // Enemy facing vector (rear is opposite enemy facing!)
+      const ef = target.facing;
+      const fx = ef === 'left' ? -1 : ef === 'right' ? 1 : 0;
+      const fy = ef === 'up' ? -1 : ef === 'down' ? 1 : 0;
+      const tx = target.sprite.x;
+      const ty = target.sprite.y;
+      const offset = 20;
+
+      // Collision-safe fallback placement chain: behind -> left flank -> right flank -> front melee
+      const candidates: Array<[number, number]> = [
+        [tx - fx * offset, ty - fy * offset],
+        [tx - fy * offset, ty + fx * offset],
+        [tx + fy * offset, ty - fx * offset],
+        [tx + fx * offset, ty + fy * offset],
+      ];
+
+      let placed = false;
+      for (const [cx, cy] of candidates) {
+        if (this.isPositionWalkable(cx, cy)) {
+          destX = cx;
+          destY = cy;
+          placed = true;
+          break;
+        }
+      }
+      if (!placed) {
+        destX = startX;
+        destY = startY;
+      }
+
+      const toX = tx - destX;
+      const toY = ty - destY;
+      const len = Math.hypot(toX, toY) || 1;
+      strikeDx = toX / len;
+      strikeDy = toY / len;
+    } else {
+      // No target nearby: collision-safe forward shadow-step up to 58px
+      for (let step = 58; step >= 16; step -= 8) {
+        const cx = startX + dx * step;
+        const cy = startY + dy * step;
+        if (this.isPositionWalkable(cx, cy)) {
+          destX = cx;
+          destY = cy;
+          break;
+        }
+      }
+    }
+
+    // Spawn stepped violet afterimages along blink path (T1: 1, T2: 2, T3: 3)
+    const ghostCount = tier;
+    for (let i = 0; i < ghostCount; i++) {
+      const frac = ghostCount === 1 ? 0 : i / ghostCount;
+      this.spawnAfterimage(
+        startX + (destX - startX) * frac,
+        startY + (destY - startY) * frac,
+        i % 2 === 0 ? 0x9b5de5 : 0xc78cff,
+      );
+    }
+
+    this.player.setPosition(Math.round(destX), Math.round(destY));
+    this.player.setVelocity(0, 0);
+    this.playerInvulnMs = Math.max(this.playerInvulnMs, 260);
+    const strikeDir = vecToCardinalDir(strikeDx, strikeDy);
+    this.setFacing?.(strikeDir);
+
+    // Wide stepped violet cross-slash smear
+    const smearA = ensureSmearArcTexture(this.scene, 'daggers_dual', 0, 'shadow', tier, strikeDir, true);
+    const sx = Math.round(destX + strikeDx * 14);
+    const sy = Math.round(destY - 10 + strikeDy * 12);
+    const slashImg = this.scene.add.image(sx, sy, smearA).setDepth(1612).setAlpha(0.96);
+    this.scene.tweens.add({
+      targets: slashImg,
+      alpha: 0,
+      duration: 210,
+      ease: 'Stepped',
+      easeParams: [3],
+      onComplete: () => slashImg.destroy(),
+    });
+
+    audioSystem.playEvent('backstab_crit');
+    if (tier >= 3) {
+      this.spawnPixelRingBurst(sx, sy, 36, 0xa864f5, 0xf2dbff, 14);
+      this.scene.cameras.main.shake(95, 0.0045);
+    }
+
+    let nightStepSilentKill = false;
+    if (target) {
+      const ambushMult = 1 + stats.ambushBonus;
+      const dmg = Math.round(stats.attack * 1.65 * daggerSynergy * ambushMult);
+      const res = this.damageEnemy(target, dmg, 'shadow', strikeDx, strikeDy, {
+        isHeavy: true,
+        postureDamage: tier >= 2 ? 3 : 2,
+        unblockable: !this.isAttackFromEnemyFront(target, strikeDx, strikeDy),
+        animStyle: stats.animStyle,
+      });
+      nightStepSilentKill = res.killed && (res.backstabKill || !target.def.isBoss);
+      this.hitStopMs = Math.max(this.hitStopMs, 55);
+    } else if (
+      this.stealthCtx?.trainingDummy &&
+      Phaser.Math.Distance.Between(destX, destY, this.stealthCtx.trainingDummy.x, this.stealthCtx.trainingDummy.y) <= 44
+    ) {
+      this.hitTrainingDummy(true);
+      nightStepSilentKill = true;
+    }
+
+    // Preserve crouch if Night-Step scored a clean silent takedown; stand up otherwise
+    if (startedCrouched && !nightStepSilentKill && st.isCrouching) {
+      st.setCrouching(false);
+    }
+  }
+
+  /** Checks world bounds, walkable ground tiles, and solid prop colliders for safe Night-Step placement */
+  private isPositionWalkable(x: number, y: number): boolean {
+    const map = this.stealthCtx?.mapDef;
+    if (!map) return true;
+    const pad = 12;
+    const worldW = map.width * TILE_SIZE;
+    const worldH = map.height * TILE_SIZE;
+    if (x < pad || x > worldW - pad || y < pad + 10 || y > worldH - pad) return false;
+
+    const tx = Math.floor(x / TILE_SIZE);
+    const ty = Math.floor((y - 2) / TILE_SIZE);
+    const tile = map.ground[ty]?.[tx];
+    if (!tile || tile === 'water' || tile === 'deep_sea_water' || tile === 'int_wall') {
+      return false;
+    }
+
+    for (const r of this.stealthCtx?.occluders ?? []) {
+      if (x >= r.x - 6 && x <= r.x + r.w + 6 && y >= r.y - 4 && y <= r.y + r.h + 4) {
+        return false;
+      }
+    }
+    return true;
+  }
+
+  /** Line-of-sight check with ~7px inset margin on crates/walls (no corner jitter!) + smoke occlusion */
+  private hasLineOfSight(ax: number, ay: number, bx: number, by: number): boolean {
+    const dist = Math.hypot(bx - ax, by - ay);
+    if (dist <= 4) return true;
+    const steps = Math.max(2, Math.ceil(dist / 6));
+    const map = this.stealthCtx?.mapDef;
+    const occluders = this.stealthCtx?.occluders ?? [];
+
+    for (let i = 1; i < steps; i++) {
+      const t = i / steps;
+      const sx = ax + (bx - ax) * t;
+      const sy = ay + (by - ay) * t;
+
+      // Smoke cloud breaks LOS completely
+      for (const cloud of this.smokeClouds) {
+        const cdx = sx - cloud.x;
+        const cdy = sy - cloud.y;
+        if (cdx * cdx + cdy * cdy <= cloud.radius * cloud.radius) {
+          return false;
+        }
+      }
+
+      if (map) {
+        const tx = Math.floor(sx / TILE_SIZE);
+        const ty = Math.floor(sy / TILE_SIZE);
+        if (map.ground[ty]?.[tx] === 'int_wall') {
+          return false;
+        }
+      }
+
+      // Solid crate/pillar/grate occlusion with ~7px edge margin to prevent corner flicker
+      for (const r of occluders) {
+        const margin = Math.min(7, Math.floor(Math.min(r.w, r.h) * 0.3));
+        if (
+          sx >= r.x + margin &&
+          sx <= r.x + r.w - margin &&
+          sy >= r.y + margin &&
+          sy <= r.y + r.h - margin
+        ) {
+          return false;
+        }
+      }
+    }
+    return true;
   }
 
   private castFireRune(
@@ -1074,17 +1684,46 @@ export class ActionCombatSystem {
       isRiposte?: boolean;
       postureDamage?: number;
       unblockable?: boolean;
+      animStyle?: WeaponAnimStyle;
     } = {},
-  ): void {
+  ): { killed: boolean; backstabKill: boolean } {
+    const st = useGameStore.getState();
     const isHeavy = Boolean(opts.isHeavy);
     const isRiposte = Boolean(opts.isRiposte);
     const postureDmg = opts.postureDamage ?? 1;
+
+    // 0. Shadow Crouch & Backstab Crit Check!
+    // Must approach strictly from behind/deep flank (outside enemy's frontal danger cone) OR target is smoke-blinded
+    const eFeet = getFeetCenter(enemy.sprite);
+    const pFeet = getFeetCenter(this.player);
+    const toPlayerX = pFeet.x - eFeet.x;
+    const toPlayerY = pFeet.y - eFeet.y;
+    const toPlayerDist = Math.hypot(toPlayerX, toPlayerY) || 1;
+    const ef = enemy.facing;
+    const efx = ef === 'left' ? -1 : ef === 'right' ? 1 : 0;
+    const efy = ef === 'up' ? -1 : ef === 'down' ? 1 : 0;
+    const playerInFrontDot = (toPlayerX * efx + toPlayerY * efy) / toPlayerDist;
+    const coneHalfCos = enemy.def.stealthProfile
+      ? Math.cos(((enemy.def.stealthProfile.coneAngleDeg * Math.PI) / 180) * 0.5)
+      : 0.35;
+    const outsideFrontalCone = playerInFrontDot < Math.min(0.25, coneHalfCos);
+    const fromRear = outsideFrontalCone && !this.isAttackFromEnemyFront(enemy, knockDx, knockDy);
+    const targetVulnerableToBackstab =
+      enemy.smokeBlindedMs > 0 ||
+      (enemy.def.stealthProfile
+        ? enemy.stealthState !== 'alert'
+        : enemy.state === 'patrol');
+    const isStealthBackstab =
+      st.unlockedTechniques.includes('tech_shadow_crouch') &&
+      targetVulnerableToBackstab &&
+      (enemy.smokeBlindedMs > 0 || fromRear);
 
     // 1. Check Frontal Guard (punishes mindless frontal F-mashing on shielded foes!)
     const frontalBlock =
       enemy.hasGuard &&
       enemy.state !== 'staggered' &&
       enemy.exposedTimer <= 0 &&
+      !isStealthBackstab &&
       !opts.unblockable &&
       this.isAttackFromEnemyFront(enemy, knockDx, knockDy);
 
@@ -1110,8 +1749,9 @@ export class ActionCombatSystem {
           '#ffe875',
         );
       } else {
-        // Blocked frontal chip!
-        const chip = Math.max(1, Math.round(rawDamage * 0.35));
+        // Blocked frontal chip (daggers bounce weaker off shields/guards than heavy steel!)
+        const chipFactor = opts.animStyle === 'daggers_dual' ? 0.25 : 0.35;
+        const chip = Math.max(1, Math.round(rawDamage * chipFactor));
         enemy.hp = Math.max(1, enemy.hp - chip);
         enemy.knockVx = knockDx * 35;
         enemy.knockVy = knockDy * 35;
@@ -1124,7 +1764,7 @@ export class ActionCombatSystem {
           `${this.callout('combat.guard', 'GUARD')} ${chip}`,
           '#cbd8eb',
         );
-        return;
+        return { killed: false, backstabKill: false };
       }
     }
 
@@ -1146,11 +1786,19 @@ export class ActionCombatSystem {
       );
     }
 
-    // 3. Backstab / Shadow-Exposed / Staggered / Elemental Weakness multipliers
-    const backstab =
-      enemy.exposedTimer > 0 || !this.isAttackFromEnemyFront(enemy, knockDx, knockDy);
+    // 3. Backstab / Shadow-Exposed / Smoke-Blinded Ambush / Staggered / Elemental Weakness multipliers
+    const combatStats = st.getCombatStats();
+    const backstab = enemy.exposedTimer > 0 || fromRear;
     const staggerMult = enemy.state === 'staggered' ? 1.55 : 1.0;
-    const backstabMult = backstab && enemy.exposedTimer > 0 ? 1.4 : 1.0;
+    const crouchTier = isStealthBackstab ? st.getEffectiveTechniqueTier('tech_shadow_crouch') : 1;
+    const daggerBackstabSynergy = opts.animStyle === 'daggers_dual' ? 1.15 : 1.0;
+    const ambushWindow = isStealthBackstab || enemy.smokeBlindedMs > 0 || enemy.exposedTimer > 0;
+    const gearAmbushMult = ambushWindow ? 1 + combatStats.ambushBonus : 1.0;
+    const backstabMult = isStealthBackstab
+      ? (crouchTier >= 3 ? 2.7 : 2.4) * daggerBackstabSynergy
+      : backstab && enemy.exposedTimer > 0
+        ? 1.4
+        : 1.0;
     const shatterMult = shatterTriggered ? 1.55 : 1.0;
     const weakBonus = element !== 'none' && enemy.def.weakElement === element ? 1.5 : 1.0;
 
@@ -1158,14 +1806,86 @@ export class ActionCombatSystem {
       enemy.exposedTimer = 0;
     }
 
-    const totalMult = staggerMult * backstabMult * shatterMult * weakBonus;
-    const finalDmg = Math.max(2, Math.round(rawDamage * totalMult - enemy.def.defense * 0.55));
+    const totalMult = staggerMult * backstabMult * gearAmbushMult * shatterMult * weakBonus;
+    let finalDmg = Math.max(2, Math.round(rawDamage * totalMult - enemy.def.defense * 0.55));
+
+    // Lethal stealth takedown on regular guards (!isBoss); heavy ambush-scaled burst + full posture shatter on Boss!
+    if (isStealthBackstab) {
+      if (!enemy.def.isBoss) {
+        finalDmg = Math.max(finalDmg, enemy.hp);
+      } else {
+        const basePct = crouchTier >= 3 ? 0.4 : 0.36;
+        const scaledPct = Math.min(0.54, basePct * (1 + combatStats.ambushBonus * 0.45));
+        const bossBurst = Math.round(enemy.maxHp * scaledPct);
+        finalDmg = Math.max(finalDmg, bossBurst);
+        if (enemy.hp === enemy.maxHp) {
+          finalDmg = Math.min(finalDmg, enemy.maxHp - 1);
+        }
+      }
+    }
+
     enemy.hp = Math.max(0, enemy.hp - finalDmg);
     enemy.hpBg.setVisible(true);
     enemy.hpFill.setVisible(true);
 
+    if (isStealthBackstab) {
+      this.hitStopMs = Math.max(this.hitStopMs, 65);
+      this.scene.cameras.main.shake(105, 0.005);
+      enemy.posture = 0;
+      if (enemy.hp > 0) {
+        enemy.state = 'staggered';
+        enemy.stateTimer = 2100;
+        enemy.telegraphIcon.setVisible(false);
+        enemy.telegraphZone.setVisible(false);
+      }
+      // Crisp stepped violet X-flash cross burst on lethal/heavy backstab!
+      const crossTex = ensureSmearArcTexture(
+        this.scene,
+        'daggers_dual',
+        0,
+        'shadow',
+        crouchTier,
+        this.getFacing(),
+        true,
+      );
+      const xFlash = this.scene.add
+        .image(Math.round(enemy.sprite.x), Math.round(enemy.sprite.y - 12), crossTex)
+        .setDepth(1614)
+        .setAlpha(0.95);
+      this.scene.tweens.add({
+        targets: xFlash,
+        alpha: 0,
+        duration: 180,
+        ease: 'Stepped',
+        easeParams: [3],
+        onComplete: () => xFlash.destroy(),
+      });
+      this.spawnPixelRingBurst(
+        enemy.sprite.x,
+        enemy.sprite.y - 12,
+        crouchTier >= 3 ? 34 : 24,
+        crouchTier >= 3 ? 0xe64566 : 0xa864f5,
+        0xffe27a,
+        crouchTier >= 3 ? 12 : 8,
+      );
+      this.spawnFloatingText(
+        enemy.sprite.x,
+        enemy.sprite.y - 42,
+        this.callout('combat.backstab', 'BACKSTAB!'),
+        crouchTier >= 3 ? '#ff99b8' : '#e3b8ff',
+      );
+      audioSystem.playEvent('backstab_crit');
+      if (enemy.hp <= 0 && crouchTier >= 2) {
+        // Brief T2/T3 shadow-fade shimmer on silent kill!
+        this.player.setAlpha(0.55);
+        this.scene.time.delayedCall(400, () => {
+          if (this.player.active && this.playerInvulnMs <= 0) this.player.setAlpha(1);
+        });
+      }
+    }
+
     // Posture drain on non-blocked hits too (breaks unguarded chargers!)
-    if (!frontalBlock && enemy.state !== 'staggered') {
+    if (!frontalBlock && !isStealthBackstab && enemy.state !== 'staggered') {
       enemy.posture = Math.max(0, enemy.posture - postureDmg);
       if (enemy.posture <= 0 && enemy.hp > 0) {
         enemy.state = 'staggered';
@@ -1227,7 +1947,7 @@ export class ActionCombatSystem {
       `${finalDmg}${isCritLike ? '!' : ''}`,
       color,
     );
-    if (backstabMult > 1 && !shatterTriggered) {
+    if (backstabMult > 1 && !shatterTriggered && !isStealthBackstab) {
       this.spawnFloatingText(
         enemy.sprite.x,
         enemy.sprite.y - 40,
@@ -1235,7 +1955,9 @@ export class ActionCombatSystem {
         '#ffd966',
       );
     }
-    this.callbacks.onAudioEvent?.(isCritLike || isHeavy ? 'crit' : 'hit');
+    if (!isStealthBackstab) {
+      this.callbacks.onAudioEvent?.(isCritLike || isHeavy ? 'crit' : 'hit');
+    }
 
     if (enemy.def.isBoss) {
       useGameStore.getState().setBossHud({
@@ -1248,8 +1970,17 @@ export class ActionCombatSystem {
 
     if (enemy.hp <= 0) {
       this.handleEnemyDefeated(enemy);
-    } else if (enemy.state === 'patrol') {
-      enemy.state = 'chase';
+      return { killed: true, backstabKill: isStealthBackstab };
+    } else {
+      if (enemy.def.stealthProfile && enemy.smokeBlindedMs <= 0) {
+        enemy.stealthState = 'alert';
+        enemy.awarenessMs = enemy.def.stealthProfile.alertFillMs;
+        enemy.loseSightMs = 0;
+      }
+      if (enemy.state === 'patrol') {
+        enemy.state = 'chase';
+      }
+      return { killed: false, backstabKill: false };
     }
   }
 
@@ -1261,39 +1992,50 @@ export class ActionCombatSystem {
     enemy.posturePips.forEach((pip) => pip.destroy());
     enemy.telegraphIcon.destroy();
     enemy.telegraphZone.destroy();
+    enemy.visionCone?.destroy();
+    enemy.alertPip?.destroy();
     enemy.sprite.setVelocity(0, 0);
 
     const st = useGameStore.getState();
-    st.markSpawnDefeated(enemy.spawnKey);
-    st.applyEffects([{ type: 'adjustGold', delta: enemy.def.rewardGold }]);
+    if (!enemy.isPracticeSpar) {
+      st.markSpawnDefeated(enemy.spawnKey);
+      st.applyEffects([{ type: 'adjustGold', delta: enemy.def.rewardGold }]);
 
-    if (enemy.def.dropItems.length > 0) {
-      const drops = enemy.def.isBoss
-        ? enemy.def.dropItems
-        : [enemy.def.dropItems[Math.floor(Math.random() * enemy.def.dropItems.length)]!];
-      for (const dropId of drops) {
-        st.addItem(dropId, 1);
-        const item = ITEM_REGISTRY[dropId];
-        if (item) {
-          st.pushToast(
-            translate('toast.looted', st.locale, st.bodyFrame, { name: item.name }),
-            'clue',
-          );
+      if (enemy.def.dropItems.length > 0) {
+        const drops = enemy.def.isBoss
+          ? enemy.def.dropItems
+          : [enemy.def.dropItems[Math.floor(Math.random() * enemy.def.dropItems.length)]!];
+        for (const dropId of drops) {
+          st.addItem(dropId, 1);
+          const item = ITEM_REGISTRY[dropId];
+          if (item) {
+            st.pushToast(
+              translate('toast.looted', st.locale, st.bodyFrame, { name: item.name }),
+              'clue',
+            );
+          }
         }
       }
     }
 
     if (enemy.def.isBoss) {
       st.setBossHud(null);
-      st.setFlag(`defeated_${enemy.def.id}`, true);
-      if (enemy.def.id === 'enemy_ironbound_automaton') {
-        st.patchPackState('pack-region1-vault1', { bossDefeated: true });
+      if (!enemy.isPracticeSpar) {
+        st.setFlag(`defeated_${enemy.def.id}`, true);
+        if (enemy.def.id === 'enemy_ironbound_automaton') {
+          st.patchPackState('pack-region1-vault1', { bossDefeated: true });
+        }
+        if (enemy.def.id === 'enemy_cellar_captain') {
+          st.patchPackState('pack-shadow-cellar-shinobi', { trialCleared: true });
+        }
       }
       this.scene.cameras.main.shake(180, 0.008);
     }
 
     this.spawnDustBurst(enemy.sprite.x, enemy.sprite.y - 10, 0xffe08a, enemy.def.isBoss ? 14 : 8);
-    this.spawnFloatingText(enemy.sprite.x, enemy.sprite.y - 24, `+${enemy.def.rewardGold}g`, '#ffe278');
+    if (!enemy.isPracticeSpar) {
+      this.spawnFloatingText(enemy.sprite.x, enemy.sprite.y - 24, `+${enemy.def.rewardGold}g`, '#ffe278');
+    }
 
     this.scene.tweens.add({
       targets: enemy.sprite,
@@ -1316,8 +2058,12 @@ export class ActionCombatSystem {
     this.spawnFloatingText(this.player.x, this.player.y - 28, `-${dmg}`, '#ff7882');
 
     this.player.setTint(0xff9aa2);
+    this.playerHurtFlashMs = 140;
     this.scene.time.delayedCall(120, () => {
-      if (this.player.active) this.player.clearTint();
+      if (this.player.active && this.playerHurtFlashMs <= 0) {
+        if (this.playerShadowTinted) this.player.setTint(0x8e99c2);
+        else this.player.clearTint();
+      }
     });
     const dx = this.player.x - fromX;
     const dy = this.player.y - fromY;
@@ -1339,12 +2085,10 @@ export class ActionCombatSystem {
   }
 
   update(delta: number, locked: boolean, isWalking = false): void {
+    this.playerIsWalking = isWalking && !locked;
     // Sync player depth to live Y before positioning weapon rig so upward movement/lunges never lag by 1 frame
     this.player.setDepth(this.player.y);
     const st = useGameStore.getState();
-    if (st.isCrouching) {
-      st.setCrouching(false);
-    }
     const stats = st.getCombatStats();
     this.weaponRig?.sync(
       delta,
@@ -1479,6 +2223,30 @@ export class ActionCombatSystem {
       }
     }
 
+    if (this.playerHurtFlashMs > 0) {
+      this.playerHurtFlashMs = Math.max(0, this.playerHurtFlashMs - delta);
+    }
+
+    // Dynamic shadow-pocket readability: subtle cool/dark tint on player + live stealth eye state
+    const pFeet = getFeetCenter(this.player);
+    const inShadow = this.stealthCtx?.lighting.isPointInShadow(pFeet.x, pFeet.y) ?? false;
+    this.playerShadowTinted = inShadow;
+    if (this.playerHurtFlashMs <= 0 && this.riposteReadyMs <= 0) {
+      if (inShadow) {
+        this.player.setTint(st.isCrouching ? 0x7a85b8 : 0x9aa4c9);
+      } else {
+        this.player.clearTint();
+      }
+    }
+    const anyAlertGuard = this.enemies.some(
+      (e) => !e.dead && Boolean(e.def.stealthProfile) && e.stealthState === 'alert',
+    );
+    st.setStealthVisibility(
+      anyAlertGuard ? 'spotted' : !st.isCrouching ? 'standing' : inShadow ? 'shadow' : 'lit',
+    );
+
+    this.updateSmokeClouds(delta);
+    this.updateKunai(delta);
     this.updateProjectiles(delta);
 
     if (locked) {
@@ -1489,6 +2257,506 @@ export class ActionCombatSystem {
     }
 
     this.updateEnemies(delta);
+  }
+
+  private updateSmokeClouds(delta: number): void {
+    for (let i = this.smokeClouds.length - 1; i >= 0; i--) {
+      const c = this.smokeClouds[i]!;
+      c.remainingMs -= delta;
+      if (c.remainingMs <= 0) {
+        c.gfx.destroy();
+        c.sprites.forEach((s) => s.destroy());
+        this.smokeClouds.splice(i, 1);
+        continue;
+      }
+
+      // Stepped pixel ring + discrete frame progression (zero smooth blur!)
+      const ratio = c.remainingMs / c.maxMs;
+      const alpha = ratio < 0.25 ? Math.max(0.2, Math.floor((ratio / 0.25) * 3) * 0.26) : 0.72;
+      c.gfx.clear();
+      c.gfx.fillStyle(c.tier >= 3 ? 0x3b2c52 : 0x2e3545, alpha * 0.55);
+      // Quantized stepped octagon cloud silhouette
+      const r = Math.round(c.radius);
+      const hr = Math.round(r * 0.65);
+      c.gfx.fillRect(c.x - r, c.y - hr, r * 2, hr * 2);
+      c.gfx.fillRect(c.x - hr, c.y - r, hr * 2, r * 2);
+      c.gfx.lineStyle(1, c.tier >= 3 ? 0xb88cff : 0x8d9cb5, alpha * 0.75);
+      c.gfx.strokeRect(c.x - r, c.y - hr, r * 2, hr * 2);
+
+      const frame = Math.min(3, Math.floor((1 - ratio) * 4));
+      for (const sp of c.sprites) {
+        sp.setFrame(frame);
+        sp.setAlpha(alpha);
+      }
+    }
+  }
+
+  private updateKunai(delta: number): void {
+    const dt = delta / 1000;
+    for (let i = this.kunaiProjectiles.length - 1; i >= 0; i--) {
+      const k = this.kunaiProjectiles[i]!;
+      const stepX = k.vx * dt;
+      const stepY = k.vy * dt;
+      k.sprite.x += stepX;
+      k.sprite.y += stepY;
+      k.distLeft -= Math.hypot(stepX, stepY);
+
+      let done = false;
+
+      // 1. Check hit against lit snuffable lanterns!
+      for (const l of this.stealthCtx?.lanterns ?? []) {
+        if (!l.isLit()) continue;
+        if (Phaser.Math.Distance.Between(k.sprite.x, k.sprite.y, l.x, l.y) <= 15) {
+          this.stealthCtx?.onSnuffLantern(l.lightId);
+          this.lureNearestGuard(l.x, l.y, 118, 3500);
+          done = true;
+          break;
+        }
+      }
+
+      // 2. Check hit against enemies (chip dmg + telegraph interrupt!)
+      if (!done) {
+        for (const e of this.enemies) {
+          if (e.dead || k.hitEnemyIds.has(e.spawnKey)) continue;
+          if (Phaser.Math.Distance.Between(k.sprite.x, k.sprite.y, e.sprite.x, e.sprite.y - 10) <= 15) {
+            k.hitEnemyIds.add(e.spawnKey);
+            const len = Math.hypot(k.vx, k.vy) || 1;
+            const interrupted = e.state === 'telegraph';
+            if (interrupted) {
+              e.telegraphIcon.setVisible(false);
+              e.telegraphZone.setVisible(false);
+              e.state = k.tier >= 2 ? 'staggered' : 'recover';
+              e.stateTimer = k.tier >= 2 ? 1050 : 480;
+              this.spawnFloatingText(e.sprite.x, e.sprite.y - 38, this.callout('combat.break', 'BREAK!'), '#ffe875');
+            }
+            if (k.tier >= 3) {
+              e.exposedTimer = 2200;
+            }
+            this.damageEnemy(e, k.damage, 'none', k.vx / len, k.vy / len, { postureDamage: 1 });
+            done = true;
+            break;
+          }
+        }
+      }
+
+      // 3. Check hit against Training Dummy
+      if (!done && this.stealthCtx?.trainingDummy) {
+        const d = this.stealthCtx.trainingDummy;
+        if (Phaser.Math.Distance.Between(k.sprite.x, k.sprite.y, d.x, d.y - 8) <= 14) {
+          this.hitTrainingDummy(false);
+          done = true;
+        }
+      }
+
+      // 4. Wall / crate clink or end of range -> metallic clink lure!
+      if (!done) {
+        const map = this.stealthCtx?.mapDef;
+        const tx = Math.floor(k.sprite.x / TILE_SIZE);
+        const ty = Math.floor(k.sprite.y / TILE_SIZE);
+        const hitWall = map ? map.ground[ty]?.[tx] === 'int_wall' : false;
+        const hitCrate = (this.stealthCtx?.occluders ?? []).some(
+          (r) =>
+            k.sprite.x >= r.x &&
+            k.sprite.x <= r.x + r.w &&
+            k.sprite.y >= r.y &&
+            k.sprite.y <= r.y + r.h,
+        );
+        if (hitWall || hitCrate || k.distLeft <= 0) {
+          audioSystem.playEvent('kunai_clink');
+          this.spawnPixelRingBurst(k.sprite.x, k.sprite.y, 18, 0xd9e8ff, 0xffe27a, 6);
+          this.lureNearestGuard(k.sprite.x, k.sprite.y, 88, 4000);
+          done = true;
+        }
+      }
+
+      if (done) {
+        k.sprite.destroy();
+        this.kunaiProjectiles.splice(i, 1);
+      }
+    }
+  }
+
+  private lureNearestGuard(lx: number, ly: number, maxRange: number, durationMs: number): void {
+    let best: ActiveEnemy | null = null;
+    let bestDist = maxRange;
+    for (const e of this.enemies) {
+      if (e.dead || !e.def.stealthProfile || e.stealthState === 'alert') continue;
+      const d = Phaser.Math.Distance.Between(lx, ly, e.sprite.x, e.sprite.y);
+      if (d < bestDist) {
+        bestDist = d;
+        best = e;
+      }
+    }
+    if (best) {
+      best.lureTarget = { x: lx, y: ly, timerMs: durationMs };
+      best.stealthState = 'suspicious';
+      best.awarenessMs = Math.max(best.awarenessMs, 220);
+      this.updateEnemyFacing(best, lx - best.sprite.x, ly - best.sprite.y, false);
+      audioSystem.playEvent('guard_suspicious');
+    }
+  }
+
+  private drawStealthVisionCone(e: ActiveEnemy): void {
+    const g = e.visionCone;
+    const profile = e.def.stealthProfile;
+    if (!g || !profile) return;
+    g.clear();
+    if (e.dead || e.state === 'staggered' || e.smokeBlindedMs > 0) return;
+
+    const st = useGameStore.getState();
+    const eFeet = getFeetCenter(e.sprite);
+    const pFeet = getFeetCenter(this.player);
+    const ox = Math.round(eFeet.x);
+    const oy = Math.round(eFeet.y);
+    const inShadow = this.stealthCtx?.lighting.isPointInShadow(pFeet.x, pFeet.y) ?? false;
+    const crouchedInShadow = st.isCrouching && inShadow;
+    const crouchedInLight = st.isCrouching && !inShadow;
+
+    const baseAngle =
+      e.facing === 'right'
+        ? 0
+        : e.facing === 'left'
+          ? Math.PI
+          : e.facing === 'up'
+            ? -Math.PI / 2
+            : Math.PI / 2;
+    const halfRad = ((profile.coneAngleDeg * Math.PI) / 180) * 0.5;
+    const fullRange = profile.sightRange;
+    const innerRange = Math.round(fullRange * INNER_CONE_RATIO);
+    const crouchLitRange = Math.round(fullRange * CROUCH_LIT_RATIO);
+    const activeOuterRange = crouchedInShadow
+      ? innerRange
+      : crouchedInLight
+        ? crouchLitRange
+        : fullRange;
+
+    const color =
+      e.stealthState === 'alert'
+        ? 0xe64545
+        : e.stealthState === 'suspicious'
+          ? 0xff9c38
+          : 0xe6c26e;
+    const innerEdgeColor =
+      e.stealthState === 'alert'
+        ? 0xff8086
+        : e.stealthState === 'suspicious'
+          ? 0xffc266
+          : 0xffe08a;
+
+    const rays = 13;
+    const rayHits: Array<{ angle: number; hitDist: number }> = [];
+    for (let i = 0; i <= rays; i++) {
+      const a = baseAngle - halfRad + (halfRad * 2 * i) / rays;
+      let hitDist = fullRange;
+      for (let d = 8; d <= fullRange; d += 6) {
+        const sx = ox + Math.cos(a) * d;
+        const sy = oy + Math.sin(a) * d;
+        if (!this.hasLineOfSight(ox, oy, sx, sy)) {
+          hitDist = Math.max(8, d - 6);
+          break;
+        }
+      }
+      rayHits.push({ angle: a, hitDist });
+    }
+
+    const fillWedge = (maxDist: number, fillAlpha: number) => {
+      g.fillStyle(color, fillAlpha);
+      g.beginPath();
+      g.moveTo(ox, oy);
+      for (const r of rayHits) {
+        const d = Math.min(r.hitDist, maxDist);
+        g.lineTo(Math.round(ox + Math.cos(r.angle) * d), Math.round(oy + Math.sin(r.angle) * d));
+      }
+      g.closePath();
+      g.fillPath();
+    };
+
+    const drawArcLine = (maxDist: number, lineColor: number, lineAlpha: number, dashed: boolean) => {
+      g.lineStyle(1, lineColor, lineAlpha);
+      for (let i = 0; i < rayHits.length - 1; i++) {
+        if (dashed && i % 2 === 1) continue;
+        const r0 = rayHits[i]!;
+        const r1 = rayHits[i + 1]!;
+        const d0 = Math.min(r0.hitDist, maxDist);
+        const d1 = Math.min(r1.hitDist, maxDist);
+        g.beginPath();
+        g.moveTo(Math.round(ox + Math.cos(r0.angle) * d0), Math.round(oy + Math.sin(r0.angle) * d0));
+        g.lineTo(Math.round(ox + Math.cos(r1.angle) * d1), Math.round(oy + Math.sin(r1.angle) * d1));
+        g.strokePath();
+      }
+    };
+
+    if (crouchedInShadow) {
+      // Crouched in shadow: bright active danger zone visibly collapses straight down to the inner close band!
+      // Outer band renders only as a very faint ghost tint + stepped dashed outer rim (shows standing-up reach).
+      fillWedge(fullRange, 0.04);
+      drawArcLine(fullRange, color, 0.16, true);
+      fillWedge(
+        innerRange,
+        e.stealthState === 'alert' ? 0.3 : e.stealthState === 'suspicious' ? 0.26 : 0.22,
+      );
+      drawArcLine(innerRange, innerEdgeColor, 0.6, false);
+    } else if (crouchedInLight) {
+      // Crouched in light: faint ghost beyond 80%, softer active fill to 80%, bright inner danger band
+      fillWedge(fullRange, 0.04);
+      drawArcLine(fullRange, color, 0.14, true);
+      fillWedge(
+        activeOuterRange,
+        e.stealthState === 'alert' ? 0.16 : e.stealthState === 'suspicious' ? 0.13 : 0.09,
+      );
+      fillWedge(
+        innerRange,
+        e.stealthState === 'alert' ? 0.22 : e.stealthState === 'suspicious' ? 0.19 : 0.16,
+      );
+      drawArcLine(innerRange, innerEdgeColor, 0.45, false);
+    } else {
+      // Standing: full active danger reach across both outer & inner bands!
+      fillWedge(
+        fullRange,
+        e.stealthState === 'alert' ? 0.2 : e.stealthState === 'suspicious' ? 0.17 : 0.14,
+      );
+      fillWedge(
+        innerRange,
+        e.stealthState === 'alert' ? 0.24 : e.stealthState === 'suspicious' ? 0.21 : 0.18,
+      );
+      drawArcLine(innerRange, innerEdgeColor, 0.45, false);
+      drawArcLine(fullRange, color, 0.28, false);
+    }
+
+    // Subtle 360-deg peripheral step-awareness tick ONLY when triggered or hovered very close
+    const noiseMult = st.getCombatStats().noiseMult;
+    const peripheralR = Math.round(
+      (st.isCrouching ? CROUCH_BUMP_RANGE : STANDING_LATERAL_RANGE) * noiseMult,
+    );
+    const distToPlayer = Math.hypot(pFeet.x - eFeet.x, pFeet.y - eFeet.y);
+    if (e.peripheralTickMs > 0 || distToPlayer <= peripheralR + 10) {
+      const tickAlpha = e.peripheralTickMs > 0 ? 0.55 : 0.22;
+      const tickColor = e.peripheralTickMs > 0 ? 0xffbe4d : 0xd9c28c;
+      g.lineStyle(1, tickColor, tickAlpha);
+      for (let i = 0; i < 8; i++) {
+        const a0 = (Math.PI * 2 * i) / 8;
+        const a1 = a0 + Math.PI / 10;
+        g.beginPath();
+        g.moveTo(Math.round(ox + Math.cos(a0) * peripheralR), Math.round(oy + Math.sin(a0) * peripheralR));
+        g.lineTo(Math.round(ox + Math.cos(a1) * peripheralR), Math.round(oy + Math.sin(a1) * peripheralR));
+        g.strokePath();
+      }
+    }
+  }
+
+  private updateStealthGuard(e: ActiveEnemy, delta: number, _rawDist: number, _px: number, _py: number): boolean {
+    const profile = e.def.stealthProfile;
+    if (!profile) return false;
+
+    if (e.peripheralTickMs > 0) {
+      e.peripheralTickMs = Math.max(0, e.peripheralTickMs - delta);
+    }
+
+    const st = useGameStore.getState();
+    const combatStats = st.getCombatStats();
+    const stealthFillMult = Math.max(0.55, Math.min(1.4, 1 - combatStats.stealthBonus));
+    const standHearRange = Math.round(STANDING_LATERAL_RANGE * combatStats.noiseMult);
+    const crouchBumpRange = Math.max(8, Math.round(CROUCH_BUMP_RANGE * combatStats.noiseMult));
+    // Single-source-of-truth foot/hitbox centers shared identically with drawStealthVisionCone()
+    const eFeet = getFeetCenter(e.sprite);
+    const pFeet = getFeetCenter(this.player);
+    const dx = pFeet.x - eFeet.x;
+    const dy = pFeet.y - eFeet.y;
+    const dist = Math.hypot(dx, dy);
+    const inShadow = this.stealthCtx?.lighting.isPointInShadow(pFeet.x, pFeet.y) ?? false;
+
+    const fullRange = profile.sightRange;
+    const innerRange = Math.round(fullRange * INNER_CONE_RATIO);
+    const crouchLitRange = Math.round(fullRange * CROUCH_LIT_RATIO);
+
+    if (e.smokeBlindedMs > 0) {
+      e.smokeBlindedMs = Math.max(0, e.smokeBlindedMs - delta);
+    }
+
+    const fx = e.facing === 'left' ? -1 : e.facing === 'right' ? 1 : 0;
+    const fy = e.facing === 'up' ? -1 : e.facing === 'down' ? 1 : 0;
+    const len = dist || 1;
+    const dot = (dx * fx + dy * fy) / len;
+    const cosHalf = Math.cos(((profile.coneAngleDeg * Math.PI) / 180) * 0.5);
+
+    const hasLOS =
+      e.smokeBlindedMs <= 0 &&
+      this.hasLineOfSight(eFeet.x, eFeet.y, pFeet.x, pFeet.y);
+    const inConeAngle = dot >= cosHalf;
+
+    // Fair Two-Zone Stealth Detection + 360-deg Peripheral Step Awareness:
+    // - Standing: 100% cone (~0.40s) + ~1.6-tile (26px) moving lateral/rear step awareness (~0.50s)
+    // - Crouched in light: 80% cone (~0.75s), point-blank face (~0.30s)
+    // - Crouched in shadow: outer 55%..100% safe to skirt; inner 0..55% (~3.0 tiles) detects (~1.05s),
+    //   and close face-to-face (<= 2.25 tiles / 36px) detects fast (~0.30s)!
+    // - Crouched moving peripheral brush (~0.75 tile / 12px) turns guard with '?' without blocking rear backstabs.
+    let detectFillRate = 0;
+    let peripheralTriggered = false;
+    if (hasLOS) {
+      if (!st.isCrouching) {
+        if (inConeAngle && dist <= fullRange) {
+          detectFillRate = profile.alertFillMs / 400; // ~0.40s full alert
+        } else if (this.playerIsWalking && dist <= standHearRange) {
+          detectFillRate = profile.alertFillMs / 500; // ~0.50s standing lateral/rear step sound
+          peripheralTriggered = true;
+        }
+      } else if (!inShadow) {
+        if (inConeAngle && dist <= POINT_BLANK_FACE_RANGE) {
+          detectFillRate = profile.alertFillMs / 300; // ~0.30s face-to-face in light
+        } else if (inConeAngle && dist <= crouchLitRange) {
+          detectFillRate = profile.alertFillMs / 750; // ~0.75s crouched in light
+        }
+      } else {
+        // Crouched in shadow: inner close band ALWAYS detects (fast face-to-face, forgiving outer-inner)
+        if (inConeAngle && dist <= POINT_BLANK_FACE_RANGE) {
+          detectFillRate = profile.alertFillMs / 300; // ~0.30s close face-to-face, never invisible!
+        } else if (inConeAngle && dist <= innerRange) {
+          detectFillRate = profile.alertFillMs / 1050; // ~1.05s inner band rim
+        }
+      }
+
+      // Tight crouched moving bump check scaled by gear noiseMult
+      if (detectFillRate === 0 && st.isCrouching && this.playerIsWalking && dist <= crouchBumpRange) {
+        detectFillRate = profile.alertFillMs / 950;
+        peripheralTriggered = true;
+      }
+    }
+
+    // Apply equipped gear stealthBonus (Shinobi slows detection; heavy brigandine speeds it up!)
+    if (detectFillRate > 0) {
+      detectFillRate *= stealthFillMult;
+    }
+
+    const seesPlayer = detectFillRate > 0;
+    if (peripheralTriggered) {
+      e.peripheralTickMs = 500;
+      e.lureTarget = { x: pFeet.x, y: pFeet.y, timerMs: 1400 };
+    }
+
+    // Update alert pip (`?` / `!`) position & visibility
+    if (e.alertPip) {
+      const pipY = Math.round(e.sprite.y - (e.def.isBoss ? 52 : 44));
+      e.alertPip.setPosition(Math.round(e.sprite.x), pipY);
+      if (e.stealthState === 'alert') {
+        e.alertPip.setText('!').setColor('#ff5e66').setVisible(e.state !== 'telegraph');
+      } else if (e.stealthState === 'suspicious') {
+        e.alertPip.setText('?').setColor('#ffbe4d').setVisible(true);
+      } else {
+        e.alertPip.setVisible(false);
+      }
+    }
+
+    if (e.stealthState === 'alert') {
+      if (!hasLOS || dist > 150) {
+        e.loseSightMs += delta;
+        if (e.loseSightMs >= profile.loseSightMs) {
+          e.stealthState = 'suspicious';
+          e.awarenessMs = profile.alertFillMs * 0.45;
+          e.loseSightMs = 0;
+          e.state = 'patrol';
+          e.sprite.setVelocity(0, 0);
+        }
+      } else {
+        e.loseSightMs = 0;
+      }
+      this.drawStealthVisionCone(e);
+      return false; // Let normal duel AI run while alert!
+    }
+
+    if (seesPlayer) {
+      e.awarenessMs = Math.min(profile.alertFillMs, e.awarenessMs + delta * detectFillRate);
+      if ((e.awarenessMs >= 140 || peripheralTriggered) && e.stealthState === 'unaware') {
+        e.stealthState = 'suspicious';
+        audioSystem.playEvent('guard_suspicious');
+      }
+      if (e.stealthState === 'suspicious') {
+        this.updateEnemyFacing(e, dx, dy, false);
+        e.sprite.setVelocity(0, 0);
+      }
+      if (e.awarenessMs >= profile.alertFillMs) {
+        e.stealthState = 'alert';
+        e.loseSightMs = 0;
+        e.lureTarget = null;
+        e.state = 'chase';
+        audioSystem.playEvent('guard_alert');
+        this.propagateLocalAlertShout(e);
+        this.drawStealthVisionCone(e);
+        return false;
+      }
+    } else {
+      e.awarenessMs = Math.max(0, e.awarenessMs - delta * 0.55);
+      if (e.awarenessMs <= 0 && !e.lureTarget) {
+        e.stealthState = 'unaware';
+      }
+    }
+
+    // Handle lure / waypoint pause-and-scan patrol cleanly while unaware or suspicious
+    if (e.lureTarget) {
+      e.lureTarget.timerMs -= delta;
+      const ldx = e.lureTarget.x - e.sprite.x;
+      const ldy = e.lureTarget.y - e.sprite.y;
+      const lDist = Math.hypot(ldx, ldy);
+      if (lDist > 22 && e.lureTarget.timerMs > 1200) {
+        e.sprite.setVelocity((ldx / lDist) * 26, (ldy / lDist) * 26);
+        this.updateEnemyFacing(e, ldx, ldy, true);
+      } else {
+        e.sprite.setVelocity(0, 0);
+        this.updateEnemyFacing(e, ldx, ldy, false);
+      }
+      if (e.lureTarget.timerMs <= 0) {
+        e.lureTarget = null;
+        if (e.awarenessMs <= 0) e.stealthState = 'unaware';
+      }
+    } else if (e.stealthState === 'unaware' && e.waypoints.length > 0) {
+      const wp = e.waypoints[e.waypointIdx % e.waypoints.length]!;
+      const wdx = wp.x - e.sprite.x;
+      const wdy = wp.y - e.sprite.y;
+      const wDist = Math.hypot(wdx, wdy);
+      if (wDist <= 6) {
+        e.sprite.setVelocity(0, 0);
+        // Waypoint pause-and-scan: glance to alternate direction halfway through pause!
+        if (!e.waypointScanDone && e.waypointWaitMs <= wp.waitMs * 0.58) {
+          e.waypointScanDone = true;
+          e.facing = wp.scanFacing ?? getAlternateScanFacing(e.facing);
+        }
+        e.sprite.play(`${e.sheetKey}_idle_${e.facing}`, true);
+        e.waypointWaitMs -= delta;
+        if (e.waypointWaitMs <= 0) {
+          e.waypointIdx = (e.waypointIdx + 1) % e.waypoints.length;
+          e.waypointWaitMs = e.waypoints[e.waypointIdx]!.waitMs;
+          e.waypointScanDone = false;
+        }
+      } else {
+        const patrolSpeed = 24;
+        e.sprite.setVelocity((wdx / wDist) * patrolSpeed, (wdy / wDist) * patrolSpeed);
+        this.updateEnemyFacing(e, wdx, wdy, true);
+      }
+    } else if (e.stealthState === 'unaware') {
+      e.sprite.setVelocity(0, 0);
+      e.sprite.play(`${e.sheetKey}_idle_${e.facing}`, true);
+    }
+
+    this.drawStealthVisionCone(e);
+    return true; // Stealth patrol handled this frame; skip default auto-aggro!
+  }
+
+  /** Local '!' shout call-in: alerts nearby guards in the same lane/room (~4.5 tiles), never map-wide */
+  private propagateLocalAlertShout(source: ActiveEnemy): void {
+    const sFeet = getFeetCenter(source.sprite);
+    this.spawnPixelRingBurst(sFeet.x, sFeet.y - 10, 26, 0xff5e66, 0xffe27a, 8);
+    for (const other of this.enemies) {
+      if (other === source || other.dead || !other.def.stealthProfile) continue;
+      if (other.stealthState === 'alert' || other.smokeBlindedMs > 0) continue;
+      const oFeet = getFeetCenter(other.sprite);
+      const d = Phaser.Math.Distance.Between(sFeet.x, sFeet.y, oFeet.x, oFeet.y);
+      if (d <= ALERT_SHOUT_RADIUS) {
+        other.stealthState = 'alert';
+        other.awarenessMs = other.def.stealthProfile.alertFillMs;
+        other.loseSightMs = 0;
+        other.lureTarget = null;
+        other.state = 'chase';
+      }
+    }
   }
 
   private updateProjectiles(delta: number): void {
@@ -1648,15 +2916,22 @@ export class ActionCombatSystem {
         e.sprite.setVelocity(0, 0);
         e.telegraphIcon.setVisible(false);
         e.telegraphZone.setVisible(false);
+        e.visionCone?.clear();
         // Subtle wobble tint while staggered
         e.sprite.setTint(Math.floor(e.stateTimer / 120) % 2 === 0 ? 0xffe48f : 0xd4a957);
         if (e.stateTimer <= 0) {
           e.posture = e.maxPosture;
-          e.state = 'chase';
+          e.state = e.def.stealthProfile && e.stealthState !== 'alert' ? 'patrol' : 'chase';
           if (e.chillTimer > 0) e.sprite.setTint(0x9ee8ff);
           else e.sprite.clearTint();
         }
         continue;
+      }
+
+      // Opt-in Stealth AI runs ONLY for enemies with stealthProfile!
+      if (e.def.stealthProfile) {
+        const handledByStealth = this.updateStealthGuard(e, delta, dist, px, py);
+        if (handledByStealth) continue;
       }
 
       if (e.state === 'patrol') {
@@ -1833,6 +3108,13 @@ export class ActionCombatSystem {
     this.weaponRig = null;
     for (const p of this.projectiles) p.sprite.destroy();
     this.projectiles = [];
+    for (const k of this.kunaiProjectiles) k.sprite.destroy();
+    this.kunaiProjectiles = [];
+    for (const c of this.smokeClouds) {
+      c.gfx.destroy();
+      c.sprites.forEach((s) => s.destroy());
+    }
+    this.smokeClouds = [];
     if (this.shadowEcho) {
       this.shadowEcho.sprite.destroy();
       this.shadowEcho.halo.destroy();
@@ -1846,6 +3128,8 @@ export class ActionCombatSystem {
         e.posturePips.forEach((pip) => pip.destroy());
         e.telegraphIcon.destroy();
         e.telegraphZone.destroy();
+        e.visionCone?.destroy();
+        e.alertPip?.destroy();
       }
     }
     this.enemies = [];

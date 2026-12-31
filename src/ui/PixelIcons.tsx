@@ -69,12 +69,14 @@ export function ItemPixelIcon({
   item,
   size = 20,
   className = '',
-}: { item: ItemDefinition } & IconProps) {
+  upgradeLevel = 0,
+  rune = 'none',
+}: { item: ItemDefinition; upgradeLevel?: number; rune?: RuneElement } & IconProps) {
   const assetsReady = useAssetsReady();
 
-  // Weapons render directly from the shared baked 40x40 PNG weapon sheets when loaded!
+  // Weapons render directly from the shared tightly-cropped baked PNG weapon sheets when loaded!
   if (assetsReady && item.slot === 'weapon' && item.bladeProfile) {
-    const pngUrl = renderWeaponIconDataUrl(item.id, item.bladeProfile);
+    const pngUrl = renderWeaponIconDataUrl(item.id, item.bladeProfile, upgradeLevel, rune);
     if (pngUrl) {
       return (
         <img

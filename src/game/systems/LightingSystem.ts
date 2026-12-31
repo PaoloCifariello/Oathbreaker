@@ -1,23 +1,45 @@
 import Phaser from 'phaser';
-import type { TimeOfDay } from '@/types/game';
+import type { LightingPreset, TimeOfDay } from '@/types/game';
 
 interface PixelLight {
+  id: string;
+  x: number;
+  y: number;
+  radius: number;
+  enabled: boolean;
   sprite: Phaser.GameObjects.Image;
   baseAlpha: number;
   phase: number;
 }
 
+export interface WarmLightOptions {
+  id?: string;
+  enabled?: boolean;
+  tint?: number;
+}
+
+export interface ActiveLightInfo {
+  id: string;
+  x: number;
+  y: number;
+  radius: number;
+}
+
 /**
  * Pixel-strict atmospheric lighting system (zero mixels / zero smooth vector blurs!).
  * - Uses stepped, quantized pixel light halos built at virtual pixel resolution (NEAREST)
- * - Delivers true directional Golden Hour warmth, crisp Afternoon sun, and cozy Lantern Dusk
+ * - Supports dynamic toggleable light handles (Snuff Kunai / T3 Smoke Bomb / [E] relight)
+ * - Provides deterministic geometric shadow-pocket queries (`isPointInShadow(x, y)`)
  */
 export class LightingSystem {
   private scene: Phaser.Scene;
   private tintOverlay: Phaser.GameObjects.Rectangle;
   private sunWashOverlay: Phaser.GameObjects.Rectangle;
   private lights: PixelLight[] = [];
+  private lightById = new Map<string, PixelLight>();
+  private lightSeq = 1;
   private timeOfDay: TimeOfDay = 'golden_hour';
+  private preset: LightingPreset = 'golden_hour';
   private isInterior = false;
 
   constructor(
@@ -26,15 +48,17 @@ export class LightingSystem {
     worldH: number,
     initial: TimeOfDay,
     isInterior = false,
+    preset: LightingPreset = isInterior ? 'interior_warm' : initial === 'dusk' ? 'dusk' : 'golden_hour',
   ) {
     this.scene = scene;
     this.isInterior = isInterior;
+    this.preset = preset;
     // Cool/warm atmospheric grading overlay strictly aligned to map bounds
     this.tintOverlay = scene.add
       .rectangle(0, 0, worldW, worldH, 0x000000, 0)
       .setOrigin(0)
       .setDepth(1600);
-    // Warm sunlit directional golden wash (ADD blend on Golden Hour!)
+    // Directional wash overlay (golden sun or deep indigo night base)
     this.sunWashOverlay = scene.add
       .rectangle(0, 0, worldW, worldH, 0xf5a94c, 0)
       .setOrigin(0)
@@ -44,45 +68,136 @@ export class LightingSystem {
     this.setTimeOfDay(initial);
   }
 
-  addWarmLight(x: number, y: number, radius = 64): void {
+  addWarmLight(x: number, y: number, radius = 64, opts: WarmLightOptions = {}): string {
+    const id = opts.id ?? `light_${this.lightSeq++}`;
+    const enabled = opts.enabled ?? true;
     // Pick quantized pixel halo texture closest to requested radius (never scale non-integer!)
     const key =
       radius <= 44 ? 'fx_halo_sm' : radius <= 68 ? 'fx_halo_md' : 'fx_halo_lg';
-    const sprite = this.scene.add.image(Math.round(x), Math.round(y), key);
+    const rx = Math.round(x);
+    const ry = Math.round(y);
+    const sprite = this.scene.add.image(rx, ry, key);
     sprite.setBlendMode(Phaser.BlendModes.ADD);
     sprite.setDepth(1610);
-    this.lights.push({ sprite, baseAlpha: 1, phase: Math.random() * Math.PI * 2 });
+    if (opts.tint !== undefined) {
+      sprite.setTint(opts.tint);
+    } else if (this.preset === 'coastal_night') {
+      sprite.setTint(0xffad4a);
+    } else if (this.preset === 'cellar_undercroft') {
+      sprite.setTint(0xffa642);
+    }
+    sprite.setVisible(enabled);
+
+    const entry: PixelLight = {
+      id,
+      x: rx,
+      y: ry,
+      radius,
+      enabled,
+      sprite,
+      baseAlpha: 1,
+      phase: Math.random() * Math.PI * 2,
+    };
+    this.lights.push(entry);
+    this.lightById.set(id, entry);
     this.applyLightIntensity();
+    return id;
+  }
+
+  setLightEnabled(id: string, enabled: boolean): boolean {
+    const light = this.lightById.get(id);
+    if (!light) return false;
+    if (light.enabled === enabled) return false;
+    light.enabled = enabled;
+    light.sprite.setVisible(enabled);
+    return true;
+  }
+
+  isLightEnabled(id: string): boolean {
+    return this.lightById.get(id)?.enabled ?? false;
+  }
+
+  getActiveLights(): ActiveLightInfo[] {
+    const out: ActiveLightInfo[] = [];
+    for (const l of this.lights) {
+      if (!l.enabled) continue;
+      out.push({ id: l.id, x: l.x, y: l.y, radius: l.radius });
+    }
+    return out;
+  }
+
+  /**
+   * Deterministic geometric shadow-pocket check (zero per-frame canvas pixel reads).
+   * Returns true on night/cellar/dusk maps when (x, y) lies outside `radius * 0.82`
+   * of every currently enabled light pool.
+   */
+  isPointInShadow(x: number, y: number): boolean {
+    const supportsStealthShadows =
+      this.preset === 'coastal_night' ||
+      this.preset === 'cellar_undercroft' ||
+      this.preset === 'dusk' ||
+      this.timeOfDay === 'dusk';
+    if (!supportsStealthShadows) return false;
+
+    for (const l of this.lights) {
+      if (!l.enabled) continue;
+      const eff = l.radius * 0.82;
+      const dx = x - l.x;
+      const dy = y - l.y;
+      if (dx * dx + dy * dy <= eff * eff) {
+        return false;
+      }
+    }
+    return true;
   }
 
   setTimeOfDay(tod: TimeOfDay): void {
     this.timeOfDay = tod;
-    if (this.isInterior) {
+    if (this.preset === 'coastal_night') {
+      // Deep teal sea-mist night contrasted with warm stepped amber lanterns & indigo shadow pockets
+      this.tintOverlay.setFillStyle(0x102430, 0.54);
+      this.sunWashOverlay.setBlendMode(Phaser.BlendModes.NORMAL);
+      this.sunWashOverlay.setFillStyle(0x15122b, 0.16);
+    } else if (this.preset === 'cellar_undercroft') {
+      // Soot-indigo candlelit undercroft with crisp shadow pockets behind crates & catwalks
+      this.tintOverlay.setFillStyle(0x121122, 0.52);
+      this.sunWashOverlay.setBlendMode(Phaser.BlendModes.NORMAL);
+      this.sunWashOverlay.setFillStyle(0x15122b, 0.12);
+    } else if (this.isInterior) {
       this.tintOverlay.setFillStyle(0x241816, 0.16);
+      this.sunWashOverlay.setBlendMode(Phaser.BlendModes.ADD);
       this.sunWashOverlay.setFillStyle(0xffa947, 0.05);
     } else if (tod === 'afternoon') {
       this.tintOverlay.setFillStyle(0xfff4d4, 0.03);
+      this.sunWashOverlay.setBlendMode(Phaser.BlendModes.ADD);
       this.sunWashOverlay.setFillStyle(0xffe6a6, 0.04);
     } else if (tod === 'golden_hour') {
       // True late-afternoon amber warmth + subtle warm sun wash
       this.tintOverlay.setFillStyle(0xc96b28, 0.14);
+      this.sunWashOverlay.setBlendMode(Phaser.BlendModes.ADD);
       this.sunWashOverlay.setFillStyle(0xffad42, 0.09);
     } else {
       // Hue-shifted cool twilight indigo so stepped amber lantern halos pop!
       this.tintOverlay.setFillStyle(0x1b204a, 0.42);
+      this.sunWashOverlay.setBlendMode(Phaser.BlendModes.ADD);
       this.sunWashOverlay.setFillStyle(0x2d3269, 0.04);
     }
     this.applyLightIntensity();
   }
 
   private applyLightIntensity(): void {
-    const alpha = this.isInterior
-      ? 0.78
-      : this.timeOfDay === 'afternoon'
-        ? 0.18
-        : this.timeOfDay === 'golden_hour'
-          ? 0.56
-          : 0.92;
+    const alpha =
+      this.preset === 'coastal_night'
+        ? 0.94
+        : this.preset === 'cellar_undercroft'
+          ? 0.9
+          : this.isInterior
+            ? 0.78
+            : this.timeOfDay === 'afternoon'
+              ? 0.18
+              : this.timeOfDay === 'golden_hour'
+                ? 0.56
+                : 0.92;
     for (const l of this.lights) {
       l.baseAlpha = alpha;
       l.sprite.setAlpha(alpha);
@@ -93,6 +208,7 @@ export class LightingSystem {
     // Quantized stepped flicker (2 discrete intensity steps) for authentic pixel craft
     const stepTick = Math.floor(time / 220);
     for (const l of this.lights) {
+      if (!l.enabled) continue;
       const wave = Math.sin(stepTick * 0.9 + l.phase);
       const stepDelta = wave > 0.45 ? 0.07 : wave < -0.45 ? -0.05 : 0;
       l.sprite.setAlpha(Math.max(0.1, Math.min(1, l.baseAlpha + stepDelta)));
