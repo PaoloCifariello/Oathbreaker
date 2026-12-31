@@ -4,11 +4,13 @@ import { ITEM_REGISTRY as ITEM_BY_ID } from '@/data/registries';
 import { renderCharacterPreviewDataUrl } from '@/game/art/characterCompositor';
 import { useI18n } from '@/i18n/useI18n';
 import { useGameStore } from '@/store/gameStore';
+import { useAssetsReady } from '@/systems/assets';
 
 const RUNE_ITEMS = ['rune_fire', 'rune_frost', 'rune_shadow'] as const;
 
 export function ForgeModal() {
   const { t } = useI18n();
+  const assetsReady = useAssetsReady();
   const activeModal = useGameStore((s) => s.activeModal);
   const openModal = useGameStore((s) => s.openModal);
   const gold = useGameStore((s) => s.gold);
@@ -25,8 +27,8 @@ export function ForgeModal() {
   const [selectedWeaponId, setSelectedWeaponId] = useState<string | null>(null);
 
   const previewUrl = useMemo(
-    () => renderCharacterPreviewDataUrl(appearance, 'down', 0, 5),
-    [appearance],
+    () => (assetsReady ? renderCharacterPreviewDataUrl(appearance, 'down', 0, 5) : null),
+    [appearance, assetsReady],
   );
 
   if (activeModal !== 'forge') return null;
@@ -87,7 +89,7 @@ export function ForgeModal() {
         <div className="gear-layout">
           <aside className="gear-doll-col">
             <div className="doll-frame">
-              <img src={previewUrl} alt="Forged Gear Preview" className="doll-sprite" />
+              {previewUrl && <img src={previewUrl} alt="Forged Gear Preview" className="doll-sprite" />}
             </div>
             <p className="merchant-quote">{t('forge.quote')}</p>
           </aside>

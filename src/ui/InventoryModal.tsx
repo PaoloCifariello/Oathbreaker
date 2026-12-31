@@ -3,6 +3,7 @@ import { ITEM_REGISTRY as ITEM_BY_ID } from '@/data/registries';
 import { renderCharacterPreviewDataUrl } from '@/game/art/characterCompositor';
 import { useI18n } from '@/i18n/useI18n';
 import { useGameStore } from '@/store/gameStore';
+import { useAssetsReady } from '@/systems/assets';
 import type { GearSlot, InventoryItemInstance, ItemDefinition } from '@/types/game';
 import { ItemPixelIcon, RuneSocketPip, SlotPixelIcon } from './PixelIcons';
 
@@ -24,6 +25,7 @@ function getItemDef(def: ItemDefinition, inst: InventoryItemInstance): number {
 
 export function InventoryModal() {
   const { t } = useI18n();
+  const assetsReady = useAssetsReady();
   const activeModal = useGameStore((s) => s.activeModal);
   const openModal = useGameStore((s) => s.openModal);
   const playerName = useGameStore((s) => s.playerName);
@@ -42,8 +44,8 @@ export function InventoryModal() {
   const [selectedId, setSelectedId] = useState<string | null>(null);
 
   const previewUrl = useMemo(
-    () => renderCharacterPreviewDataUrl(appearance, 'down', 0, 5),
-    [appearance],
+    () => (assetsReady ? renderCharacterPreviewDataUrl(appearance, 'down', 0, 5) : null),
+    [appearance, assetsReady],
   );
 
   if (activeModal !== 'inventory') return null;
@@ -138,7 +140,7 @@ export function InventoryModal() {
               <div className="doll-hero-name">{playerName}</div>
               <div className="doll-stage">
                 <div className="doll-pedestal-shadow" />
-                <img src={previewUrl} alt={playerName} className="doll-sprite" />
+                {previewUrl && <img src={previewUrl} alt={playerName} className="doll-sprite" />}
               </div>
             </div>
 

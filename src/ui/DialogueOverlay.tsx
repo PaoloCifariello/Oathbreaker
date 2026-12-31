@@ -4,6 +4,7 @@ import { renderCharacterPreviewDataUrl } from '@/game/art/characterCompositor';
 import { audioSystem } from '@/game/systems/AudioSystem';
 import { useI18n } from '@/i18n/useI18n';
 import { useGameStore } from '@/store/gameStore';
+import { useAssetsReady } from '@/systems/assets';
 import { evaluateWhen, getRuleById, type SemanticChoiceTag } from '@/systems/narrative';
 
 const TAG_CLASSES: Record<SemanticChoiceTag, string> = {
@@ -21,6 +22,7 @@ const TAG_CLASSES: Record<SemanticChoiceTag, string> = {
 
 export function DialogueOverlay() {
   const { t } = useI18n();
+  const assetsReady = useAssetsReady();
   const activeDialogue = useGameStore((s) => s.activeDialogue);
   const playerName = useGameStore((s) => s.playerName);
   const getLiveFacts = useGameStore((s) => s.getLiveFacts);
@@ -37,9 +39,12 @@ export function DialogueOverlay() {
   }, [rule, getLiveFacts]);
 
   const portraitUrl = useMemo(() => {
-    if (!npc) return null;
-    return renderCharacterPreviewDataUrl(npc.appearance, 'down', 0, 5, { sheathed: true });
-  }, [npc]);
+    if (!npc || !assetsReady) return null;
+    return renderCharacterPreviewDataUrl(npc.appearance, 'down', 0, 5, {
+      sheathed: true,
+      assetId: npc.id,
+    });
+  }, [npc, assetsReady]);
 
   useEffect(() => {
     if (!rule) return;

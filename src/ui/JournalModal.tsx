@@ -3,6 +3,7 @@ import { MAP_REGISTRY, NPC_REGISTRY, QUEST_REGISTRY } from '@/data/registries';
 import { renderCharacterPreviewDataUrl } from '@/game/art/characterCompositor';
 import { useI18n } from '@/i18n/useI18n';
 import { useGameStore } from '@/store/gameStore';
+import { useAssetsReady } from '@/systems/assets';
 import type { NpcDefinition } from '@/types/game';
 import { CluePixelIcon } from './PixelIcons';
 
@@ -51,6 +52,7 @@ function getRoleGlyph(npc: NpcDefinition): { symbol: string; cls: string; label:
 
 export function JournalModal() {
   const { t, tp } = useI18n();
+  const assetsReady = useAssetsReady();
   const activeModal = useGameStore((s) => s.activeModal);
   const openModal = useGameStore((s) => s.openModal);
   const quests = useGameStore((s) => s.quests);
@@ -77,11 +79,21 @@ export function JournalModal() {
         npc,
         region,
         location,
-        thumbUrl: renderCharacterPreviewDataUrl(npc.appearance, 'down', 0, 3, { sheathed: true }),
-        detailUrl: renderCharacterPreviewDataUrl(npc.appearance, 'down', 0, 5, { sheathed: true }),
+        thumbUrl: assetsReady
+          ? renderCharacterPreviewDataUrl(npc.appearance, 'down', 0, 3, {
+              sheathed: true,
+              assetId: npc.id,
+            })
+          : null,
+        detailUrl: assetsReady
+          ? renderCharacterPreviewDataUrl(npc.appearance, 'down', 0, 5, {
+              sheathed: true,
+              assetId: npc.id,
+            })
+          : null,
       };
     });
-  }, []);
+  }, [assetsReady]);
 
   const availableRegions = useMemo(() => {
     const regions = new Set<string>();
@@ -389,7 +401,7 @@ export function JournalModal() {
                             </span>
 
                             <div className="person-thumb-frame">
-                              <img src={thumbUrl} alt={npc.name} draggable={false} />
+                              {thumbUrl && <img src={thumbUrl} alt={npc.name} draggable={false} />}
                             </div>
 
                             <div className="person-tile-name">{npc.name.split(' ')[0]}</div>
@@ -429,7 +441,7 @@ export function JournalModal() {
                         <div className="person-detail-card">
                           <div className="detail-portrait-stage">
                             <div className="doll-pedestal-shadow detail-pedestal" />
-                            <img src={detailUrl} alt={npc.name} className="detail-sprite" />
+                            {detailUrl && <img src={detailUrl} alt={npc.name} className="detail-sprite" />}
                             <button
                               type="button"
                               className={`pin-star-btn detail-pin-btn ${isPinned ? 'pinned' : ''}`}

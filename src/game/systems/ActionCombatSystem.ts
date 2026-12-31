@@ -186,7 +186,10 @@ export class ActionCombatSystem {
       const def = ENEMY_REGISTRY[sp.enemyId];
       if (!def) continue;
 
-      const sheetKey = ensureCharacterSheet(this.scene, def.appearance, { sheathed: false });
+      const sheetKey = ensureCharacterSheet(this.scene, def.appearance, {
+        sheathed: false,
+        assetId: def.id,
+      });
       const x = sp.tileX * TILE_SIZE + 8;
       const y = sp.tileY * TILE_SIZE + 8;
       const sprite = this.scene.physics.add.sprite(x, y, sheetKey, 0);
@@ -1543,6 +1546,10 @@ export class ActionCombatSystem {
           e.lungeVy = e.lungeDy * lungeSpeed;
           e.lungeDealtDamage = false;
           this.updateEnemyFacing(e, dx, dy, false);
+          const windupAnim = `${e.sheetKey}_windup_${e.facing}`;
+          if (this.scene.anims.exists(windupAnim)) {
+            e.sprite.play(windupAnim, true);
+          }
           e.telegraphIcon.setVisible(true);
           e.sprite.setTint(0xff9e8a);
           // Slight pull-back windup step opposite lunge direction!
@@ -1567,6 +1574,10 @@ export class ActionCombatSystem {
           e.stateTimer = arch === 'charger' ? 260 : 205;
           e.telegraphIcon.setVisible(false);
           e.telegraphZone.setVisible(false);
+          const attackAnim = `${e.sheetKey}_attack_${e.facing}`;
+          if (this.scene.anims.exists(attackAnim)) {
+            e.sprite.play(attackAnim, true);
+          }
           this.spawnDustBurst(e.sprite.x, e.sprite.y - 2, 0xd9cbb2, 5);
           if (e.chillTimer > 0) e.sprite.setTint(0x9ee8ff);
           else e.sprite.clearTint();

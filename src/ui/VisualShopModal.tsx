@@ -4,6 +4,7 @@ import { ITEM_REGISTRY } from '@/data/registries';
 import { renderCharacterPreviewDataUrl } from '@/game/art/characterCompositor';
 import { useI18n } from '@/i18n/useI18n';
 import { useGameStore } from '@/store/gameStore';
+import { useAssetsReady } from '@/systems/assets';
 import type { CharacterAppearance, Direction, GearSlot, ItemDefinition } from '@/types/game';
 import { ItemPixelIcon, RuneSocketPip, SlotPixelIcon } from './PixelIcons';
 
@@ -47,6 +48,7 @@ export function VisualShopModal({
   dyeCost = 12,
 }: VisualShopModalProps) {
   const { t } = useI18n();
+  const assetsReady = useAssetsReady();
   const gold = useGameStore((s) => s.gold);
   const appearance = useGameStore((s) => s.appearance);
   const inventory = useGameStore((s) => s.inventory);
@@ -125,11 +127,13 @@ export function VisualShopModal({
   const previewDir = DIRS[dirIdx]!;
   const previewUrl = useMemo(
     () =>
-      renderCharacterPreviewDataUrl(previewAppearance, previewDir, 0, 5, {
-        sheathed: !drawnStance,
-        isPlayer: true,
-      }),
-    [previewAppearance, previewDir, drawnStance],
+      assetsReady
+        ? renderCharacterPreviewDataUrl(previewAppearance, previewDir, 0, 5, {
+            sheathed: !drawnStance,
+            isPlayer: true,
+          })
+        : null,
+    [previewAppearance, previewDir, drawnStance, assetsReady],
   );
 
   if (!open) return null;
@@ -263,7 +267,7 @@ export function VisualShopModal({
 
               <div className="doll-stage">
                 <div className="doll-pedestal-shadow" />
-                <img src={previewUrl} alt="Try-on preview" className="doll-sprite" />
+                {previewUrl && <img src={previewUrl} alt="Try-on preview" className="doll-sprite" />}
               </div>
 
               <div className="mirror-controls-row">

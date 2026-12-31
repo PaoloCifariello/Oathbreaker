@@ -1,6 +1,7 @@
 import { useEffect } from 'react';
 import { PhaserGame } from '@/game/PhaserGame';
 import { useGameStore } from '@/store/gameStore';
+import { preloadAssetPacks } from '@/systems/assets';
 import { CharacterCreator } from '@/ui/CharacterCreator';
 import { DialogueOverlay } from '@/ui/DialogueOverlay';
 import { ForgeModal } from '@/ui/ForgeModal';
@@ -13,6 +14,11 @@ export function App() {
   const screen = useGameStore((s) => s.screen);
   const activeModal = useGameStore((s) => s.activeModal);
   const openModal = useGameStore((s) => s.openModal);
+
+  // Preload pack-scoped PNG sprite sheets & JSON manifests once on app mount
+  useEffect(() => {
+    void preloadAssetPacks();
+  }, []);
 
   // Ensure Escape reliably closes any open modal even when a React button inside has focus
   useEffect(() => {

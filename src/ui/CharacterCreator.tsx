@@ -15,6 +15,7 @@ import {
 } from '@/game/art/characterCompositor';
 import { useI18n } from '@/i18n/useI18n';
 import { useGameStore } from '@/store/gameStore';
+import { useAssetsReady } from '@/systems/assets';
 import type { BodyFrame, Direction, HairStyleId } from '@/types/game';
 
 const HAIR_STYLES: HairStyleId[] = ['ponytail', 'spiky', 'long', 'topknot', 'tousled'];
@@ -23,6 +24,7 @@ const DIRS: Direction[] = ['down', 'left', 'up', 'right'];
 
 export function CharacterCreator() {
   const { t, locale, setLocale } = useI18n();
+  const assetsReady = useAssetsReady();
   const appearance = useGameStore((s) => s.appearance);
   const playerName = useGameStore((s) => s.playerName);
   const bodyFrame = useGameStore((s) => s.bodyFrame);
@@ -67,11 +69,13 @@ export function CharacterCreator() {
 
   const previewSrc = useMemo(
     () =>
-      renderCharacterPreviewDataUrl(creatorPreviewAppearance, previewDir, animFrame, 6, {
-        sheathed: sheathedPreview,
-        isPlayer: true,
-      }),
-    [creatorPreviewAppearance, previewDir, animFrame, sheathedPreview],
+      assetsReady
+        ? renderCharacterPreviewDataUrl(creatorPreviewAppearance, previewDir, animFrame, 6, {
+            sheathed: sheathedPreview,
+            isPlayer: true,
+          })
+        : null,
+    [creatorPreviewAppearance, previewDir, animFrame, sheathedPreview, assetsReady],
   );
 
   // Live visual pixel-head thumbnails for all 5 bold hair silhouettes (updates with hair/skin/eye color & frame!)
@@ -79,13 +83,15 @@ export function CharacterCreator() {
     () =>
       HAIR_STYLES.map((style) => ({
         style,
-        src: renderHairThumbnailDataUrl(
-          {
-            ...creatorPreviewAppearance,
-            hairStyle: style,
-          },
-          2,
-        ),
+        src: assetsReady
+          ? renderHairThumbnailDataUrl(
+              {
+                ...creatorPreviewAppearance,
+                hairStyle: style,
+              },
+              2,
+            )
+          : null,
       })),
     [
       creatorPreviewAppearance.bodyFrame,
@@ -93,6 +99,7 @@ export function CharacterCreator() {
       creatorPreviewAppearance.hairColorIndex,
       creatorPreviewAppearance.eyeColorIndex,
       creatorPreviewAppearance.outfitColorIndex,
+      assetsReady,
     ],
   );
 
@@ -158,12 +165,14 @@ export function CharacterCreator() {
           <section className="creator-stage">
             <div className="stage-pedestal">
               <div className="stage-glow" />
-              <img
-                src={previewSrc}
-                alt={playerName}
-                className="hero-preview-sprite"
-                draggable={false}
-              />
+              {previewSrc && (
+                <img
+                  src={previewSrc}
+                  alt={playerName}
+                  className="hero-preview-sprite"
+                  draggable={false}
+                />
+              )}
               <div className="turn-controls">
                 <button
                   type="button"
@@ -256,7 +265,7 @@ export function CharacterCreator() {
                       className={`hair-thumb-btn ${appearance.hairStyle === style ? 'active' : ''}`}
                       onClick={() => setAppearance({ hairStyle: style })}
                     >
-                      <img src={src} alt={label} className="hair-thumb-img" draggable={false} />
+                      {src && <img src={src} alt={label} className="hair-thumb-img" draggable={false} />}
                       <span className="hair-thumb-label">{label}</span>
                     </button>
                   );

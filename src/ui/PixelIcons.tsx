@@ -1,4 +1,6 @@
 import { CLOAK_RAMPS, OUTFIT_RAMPS } from '@/data/palettes';
+import { renderWeaponIconDataUrl } from '@/game/art/weaponRenderer';
+import { useAssetsReady } from '@/systems/assets';
 import type { GearSlot, ItemDefinition, RuneElement } from '@/types/game';
 
 interface IconProps {
@@ -68,6 +70,26 @@ export function ItemPixelIcon({
   size = 20,
   className = '',
 }: { item: ItemDefinition } & IconProps) {
+  const assetsReady = useAssetsReady();
+
+  // Weapons render directly from the shared baked 40x40 PNG weapon sheets when loaded!
+  if (assetsReady && item.slot === 'weapon' && item.bladeProfile) {
+    const pngUrl = renderWeaponIconDataUrl(item.id, item.bladeProfile);
+    if (pngUrl) {
+      return (
+        <img
+          src={pngUrl}
+          alt={item.name}
+          width={size}
+          height={size}
+          className={`pixel-icon ${className}`}
+          style={{ imageRendering: 'pixelated', objectFit: 'contain' }}
+          draggable={false}
+        />
+      );
+    }
+  }
+
   const wrap = (children: React.ReactNode) => (
     <svg
       width={size}

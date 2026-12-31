@@ -47,6 +47,7 @@ export class NpcSystem {
 
       const sheetKey = ensureCharacterSheet(this.scene, def.appearance, {
         sheathed: isSafeZone,
+        assetId: def.id,
       });
       const px = Math.round(sp.tileX * TILE_SIZE + 8);
       const py = Math.round(sp.tileY * TILE_SIZE + 8);
