@@ -2,7 +2,6 @@ import { useEffect } from 'react';
 import { PhaserGame } from '@/game/PhaserGame';
 import { useGameStore } from '@/store/gameStore';
 import { CharacterCreator } from '@/ui/CharacterCreator';
-import { CombatOverlay } from '@/ui/CombatOverlay';
 import { DialogueOverlay } from '@/ui/DialogueOverlay';
 import { ForgeModal } from '@/ui/ForgeModal';
 import { HudOverlay } from '@/ui/HudOverlay';
@@ -40,7 +39,6 @@ export function App() {
       ) : (
         <>
           <HudOverlay />
-          <CombatOverlay />
           <DialogueOverlay />
           <JournalModal />
           <InventoryModal />

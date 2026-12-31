@@ -4,7 +4,7 @@ import { ensureCharacterSheet } from '@/game/art/characterCompositor';
 import { bakeAutotiledGround, ensureBuildingTexture, TILE_SIZE } from '@/game/art/tilesetBuilder';
 import { gameEvents } from '@/game/events';
 import { AmbianceSystem } from '@/game/systems/AmbianceSystem';
-import { CombatSystem } from '@/game/systems/CombatSystem';
+import { ActionCombatSystem } from '@/game/systems/ActionCombatSystem';
 import { LightingSystem } from '@/game/systems/LightingSystem';
 import { NpcSystem } from '@/game/systems/NpcSystem';
 import { useGameStore } from '@/store/gameStore';
@@ -35,6 +35,10 @@ export class WorldScene extends Phaser.Scene {
     s: Phaser.Input.Keyboard.Key;
     d: Phaser.Input.Keyboard.Key;
     e: Phaser.Input.Keyboard.Key;
+    f: Phaser.Input.Keyboard.Key;
+    q: Phaser.Input.Keyboard.Key;
+    r: Phaser.Input.Keyboard.Key;
+    h: Phaser.Input.Keyboard.Key;
     space: Phaser.Input.Keyboard.Key;
     enter: Phaser.Input.Keyboard.Key;
     j: Phaser.Input.Keyboard.Key;
@@ -51,7 +55,7 @@ export class WorldScene extends Phaser.Scene {
   private ambiance!: AmbianceSystem;
   private lighting!: LightingSystem;
   private npcSystem!: NpcSystem;
-  private combatSystem!: CombatSystem;
+  private combatSystem!: ActionCombatSystem;
   private interactables: InteractableTarget[] = [];
   private currentTarget: InteractableTarget | null = null;
   private focusMarker!: Phaser.GameObjects.Text;
@@ -89,7 +93,7 @@ export class WorldScene extends Phaser.Scene {
       Boolean(map.isInterior),
     );
     this.npcSystem = new NpcSystem(this, this.ambiance);
-    this.combatSystem = new CombatSystem(this);
+    this.combatSystem = new ActionCombatSystem(this);
 
     // 1. Render organic multi-variant ground tiles & water colliders
     this.renderGround(map, staticColliders);
@@ -160,11 +164,12 @@ export class WorldScene extends Phaser.Scene {
 
     this.physics.add.collider(this.player, staticColliders);
 
-    // 6b. Bind CombatSystem & spawn roaming map enemies
+    // 6b. Bind ActionCombatSystem & spawn non-respawning visible enemies
     this.combatSystem.bindPlayer(
       this.player,
-      () => this.playerSheetKey,
-      () => this.computeCoverZoom(worldW, worldH),
+      () => this.facing,
+      staticColliders,
+      Boolean(map.isSafeZone),
     );
     this.combatSystem.spawnEnemies(map.enemies, map.id);
 
@@ -224,7 +229,7 @@ export class WorldScene extends Phaser.Scene {
     cam.fadeIn(160, 20, 14, 13);
 
     const onResize = () => {
-      if (!this.scene.isActive() || useGameStore.getState().combat) return;
+      if (!this.scene.isActive()) return;
       applyCameraLayout();
     };
     this.scale.on(Phaser.Scale.Events.RESIZE, onResize);
@@ -239,6 +244,10 @@ export class WorldScene extends Phaser.Scene {
       s: kb.addKey(Phaser.Input.Keyboard.KeyCodes.S, false),
       d: kb.addKey(Phaser.Input.Keyboard.KeyCodes.D, false),
       e: kb.addKey(Phaser.Input.Keyboard.KeyCodes.E, false),
+      f: kb.addKey(Phaser.Input.Keyboard.KeyCodes.F, false),
+      q: kb.addKey(Phaser.Input.Keyboard.KeyCodes.Q, false),
+      r: kb.addKey(Phaser.Input.Keyboard.KeyCodes.R, false),
+      h: kb.addKey(Phaser.Input.Keyboard.KeyCodes.H, false),
       space: kb.addKey(Phaser.Input.Keyboard.KeyCodes.SPACE, false),
       enter: kb.addKey(Phaser.Input.Keyboard.KeyCodes.ENTER, false),
       j: kb.addKey(Phaser.Input.Keyboard.KeyCodes.J, false),
@@ -246,6 +255,19 @@ export class WorldScene extends Phaser.Scene {
       t: kb.addKey(Phaser.Input.Keyboard.KeyCodes.T, false),
       esc: kb.addKey(Phaser.Input.Keyboard.KeyCodes.ESC, false),
     };
+
+    // Mouse controls: Left-Click = Strike, Right-Click = Cast Active Rune
+    this.input.mouse?.disableContextMenu();
+    const onPointerDown = (pointer: Phaser.Input.Pointer) => {
+      const st = useGameStore.getState();
+      if (st.isWorldInputLocked() || st.examineNotice) return;
+      if (pointer.rightButtonDown()) {
+        this.combatSystem.tryCastRune(pointer.worldX, pointer.worldY);
+      } else if (pointer.leftButtonDown()) {
+        this.combatSystem.tryPrimaryAttack(pointer.worldX, pointer.worldY);
+      }
+    };
+    this.input.on('pointerdown', onPointerDown);
 
     // 9. Subscribe to live appearance, travel & time-of-day updates from React UI
     this.unsubEvents.push(
@@ -269,6 +291,7 @@ export class WorldScene extends Phaser.Scene {
 
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
       this.scale.off(Phaser.Scale.Events.RESIZE, onResize);
+      this.input.off('pointerdown', onPointerDown);
       this.unsubEvents.forEach((fn) => fn());
       this.unsubEvents = [];
       this.combatSystem.destroy();
@@ -582,8 +605,8 @@ export class WorldScene extends Phaser.Scene {
       }
     }
 
-    // Hotkeys when playing (Gear 'I', Journal 'J', Time of Day 'T', Escape closes modals)
-    if (store.screen === 'playing' && !store.activeDialogue && !store.combat) {
+    // Hotkeys when playing (Gear 'I', Journal 'J', Time of Day 'T', Rune Cycle 'R', Heal 'H')
+    if (store.screen === 'playing' && !store.activeDialogue) {
       if (Phaser.Input.Keyboard.JustDown(this.keys.i)) {
         store.toggleModal('inventory');
       }
@@ -592,6 +615,12 @@ export class WorldScene extends Phaser.Scene {
       }
       if (Phaser.Input.Keyboard.JustDown(this.keys.t)) {
         store.cycleTimeOfDay();
+      }
+      if (Phaser.Input.Keyboard.JustDown(this.keys.r) && !store.activeModal) {
+        store.cycleActiveRune();
+      }
+      if (Phaser.Input.Keyboard.JustDown(this.keys.h) && !store.activeModal) {
+        store.quickHeal();
       }
       if (Phaser.Input.Keyboard.JustDown(this.keys.esc) && store.activeModal) {
         store.openModal(null);
@@ -610,25 +639,33 @@ export class WorldScene extends Phaser.Scene {
 
     if (locked) {
       this.player.setVelocity(0, 0);
-      if (!store.combat) {
-        this.player.play(`${this.playerSheetKey}_idle_${this.facing}`, true);
-      }
+      this.player.play(`${this.playerSheetKey}_idle_${this.facing}`, true);
       this.focusMarker.setVisible(false);
       return;
     }
 
-    // Dismiss examine toast cleanly on Space/E or movement
-    const interactPressed =
+    const ePressed =
       Phaser.Input.Keyboard.JustDown(this.keys.e) ||
-      Phaser.Input.Keyboard.JustDown(this.keys.space) ||
       Phaser.Input.Keyboard.JustDown(this.keys.enter);
+    const spacePressed = Phaser.Input.Keyboard.JustDown(this.keys.space);
 
-    if (store.examineNotice && interactPressed) {
+    // Dismiss examine toast cleanly on E/Space/Enter
+    if (store.examineNotice && (ePressed || spacePressed)) {
       store.closeExamine();
       return;
     }
 
-    // Smooth 8-directional Zelda/Stardew movement
+    // Real-time Action Combat & Direct Elemental Rune Casts
+    if (Phaser.Input.Keyboard.JustDown(this.keys.f)) {
+      if (store.examineNotice) store.closeExamine();
+      this.combatSystem.tryPrimaryAttack();
+    }
+    if (Phaser.Input.Keyboard.JustDown(this.keys.q)) {
+      if (store.examineNotice) store.closeExamine();
+      this.combatSystem.tryCastRune();
+    }
+
+    // Smooth 8-directional Zelda/Stardew movement (+ snappy Space dodge-roll!)
     let vx = 0;
     let vy = 0;
     if (this.cursors.left.isDown || this.keys.a.isDown) vx -= 1;
@@ -636,7 +673,15 @@ export class WorldScene extends Phaser.Scene {
     if (this.cursors.up.isDown || this.keys.w.isDown) vy -= 1;
     if (this.cursors.down.isDown || this.keys.s.isDown) vy += 1;
 
-    if (vx !== 0 || vy !== 0) {
+    if (spacePressed && !this.currentTarget) {
+      this.combatSystem.tryDodgeRoll(vx, vy);
+    }
+
+    const rollVel = this.combatSystem.getRollVelocity();
+    if (rollVel) {
+      this.player.setVelocity(rollVel.vx, rollVel.vy);
+      this.player.play(`${this.playerSheetKey}_walk_${this.facing}`, true);
+    } else if (vx !== 0 || vy !== 0) {
       if (store.examineNotice) store.closeExamine();
       const len = Math.hypot(vx, vy);
       vx = (vx / len) * PLAYER_SPEED;
@@ -709,7 +754,7 @@ export class WorldScene extends Phaser.Scene {
       this.focusMarker.setVisible(false);
     }
 
-    if (interactPressed && closest) {
+    if ((ePressed || spacePressed) && closest) {
       closest.onInteract();
     }
   }

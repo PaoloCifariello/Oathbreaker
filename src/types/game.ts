@@ -144,6 +144,7 @@ export type DialogueEffect =
   | { type: 'addClue'; clueId: string; title: string; text: string }
   | { type: 'openModal'; modal: ActiveModal }
   | { type: 'giveItem'; itemId: string; qty?: number }
+  | { type: 'unlockRune'; element: Exclude<RuneElement, 'none'> }
   | { type: 'petCat' };
 
 export type ChoiceTag = 'quest' | 'insight' | 'flirt' | 'blunt' | 'oath' | 'origin';
@@ -283,7 +284,12 @@ export type PropKind =
   | 'oath_stone'
   | 'tremor_fissure'
   | 'camp_tent'
-  | 'sealed_gate';
+  | 'sealed_gate'
+  | 'oath_relief'
+  | 'sanctum_chair'
+  | 'coin_stack'
+  | 'tunnel_grille'
+  | 'mill_wheel';
 
 export interface PropDef {
   id: string;
@@ -338,6 +344,9 @@ export interface EnemyDefinition {
   maxHp: number;
   attack: number;
   defense: number;
+  speed?: number;
+  isBoss?: boolean;
+  weakElement?: RuneElement;
   rewardGold: number;
   dropItems: string[];
   appearance: CharacterAppearance;
@@ -360,6 +369,76 @@ export interface MapChestDef {
   examineText?: string;
 }
 
+export interface PackDefinition {
+  id: string;
+  name: string;
+  defaultSaveState: () => Record<string, unknown>;
+  maps?: MapDefinition[];
+  npcs?: NpcDefinition[];
+  dialogues?: DialogueScript[];
+  quests?: QuestDefinition[];
+  enemies?: EnemyDefinition[];
+  items?: ItemDefinition[];
+}
+
+export interface PuzzleBrazierDef {
+  id: string;
+  tileX: number;
+  tileY: number;
+  groupId: string;
+}
+
+export interface PuzzleFreezeGateDef {
+  id: string;
+  waterfallTileX: number;
+  waterfallTileY: number;
+  bridgeTiles: Array<{ tileX: number; tileY: number }>;
+  durationMs?: number;
+}
+
+export interface PuzzleValveDef {
+  id: string;
+  tileX: number;
+  tileY: number;
+  packId: string;
+  drainsTiles: Array<{ tileX: number; tileY: number; drainedTile: GroundTileType }>;
+  label: string;
+}
+
+export interface PuzzlePressureGateDef {
+  id: string;
+  plateTileX: number;
+  plateTileY: number;
+  gateTiles: Array<{ tileX: number; tileY: number }>;
+  latchLeverTile?: { tileX: number; tileY: number };
+}
+
+export interface PuzzleGateDef {
+  id: string;
+  openedByGroupId?: string;
+  openedByFlag?: string;
+  tiles: Array<{ tileX: number; tileY: number }>;
+}
+
+export interface PuzzleRunePedestalDef {
+  id: string;
+  tileX: number;
+  tileY: number;
+  element: Exclude<RuneElement, 'none'>;
+  title: string;
+  examineText: string;
+}
+
+export interface MapPuzzleConfig {
+  packId: string;
+  braziers?: PuzzleBrazierDef[];
+  freezeGates?: PuzzleFreezeGateDef[];
+  valves?: PuzzleValveDef[];
+  pressureGates?: PuzzlePressureGateDef[];
+  gates?: PuzzleGateDef[];
+  pedestals?: PuzzleRunePedestalDef[];
+}
+
 export interface MapDefinition {
   id: string;
   name: string;
@@ -377,6 +456,7 @@ export interface MapDefinition {
   npcs: MapNpcSpawn[];
   enemies?: MapEnemySpawn[];
   chests?: MapChestDef[];
+  puzzles?: MapPuzzleConfig;
   wildlife: WildlifeSpawn[];
   portals: PortalDef[];
 }

@@ -1,11 +1,11 @@
-import type { CharacterAppearance, TimeOfDay } from '@/types/game';
+import type { CharacterAppearance, RuneElement, TimeOfDay } from '@/types/game';
 
 type EventMap = {
   'player:appearanceChanged': CharacterAppearance;
   'world:timeChanged': TimeOfDay;
   'world:travel': { mapId: string; spawnId: string };
-  'combat:playerAction': { kind: 'attack' | 'skill' | 'guard' | 'flee' | 'item'; itemInstanceId?: string };
-  'combat:timingTap': void;
+  'action:runeCast': { element: Exclude<RuneElement, 'none'>; x: number; y: number; dx: number; dy: number };
+  'action:shadowEcho': { x: number; y: number; durationMs: number };
   'fx:petCat': { x: number; y: number };
   'fx:toast': { text: string; tone?: 'gold' | 'clue' | 'affinity' };
 };

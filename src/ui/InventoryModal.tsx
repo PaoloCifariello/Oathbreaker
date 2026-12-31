@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { ITEM_BY_ID } from '@/data/items';
+import { ITEM_REGISTRY as ITEM_BY_ID } from '@/data/registries';
 import { renderCharacterPreviewDataUrl } from '@/game/art/characterCompositor';
 import { useGameStore } from '@/store/gameStore';
 import type { GearSlot, InventoryItemInstance, ItemDefinition } from '@/types/game';

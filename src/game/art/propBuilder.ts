@@ -813,4 +813,282 @@ export function buildPropTextures(scene: Phaser.Scene): void {
   buildPixelHalo('fx_halo_sm', 40);
   buildPixelHalo('fx_halo_md', 62);
   buildPixelHalo('fx_halo_lg', 82);
+
+  // =========================================================================
+  // REAL-TIME ACTION COMBAT & RUNE FX (Strict Pixel Grid, Zero Blur!)
+  // =========================================================================
+
+  // Crescent sword slash arc (22x26 facing right)
+  register(
+    'fx_slash_arc',
+    22,
+    26,
+    (p) => {
+      for (let i = 0; i < 18; i++) {
+        const t = -1.1 + (i / 17) * 2.2;
+        const x = Math.round(6 + Math.cos(t) * 12);
+        const y = Math.round(13 + Math.sin(t) * 11);
+        p.rect(x - 1, y - 1, 3, 2, '#d6e6ff');
+        p.px(x + 1, y, '#ffffff');
+      }
+    },
+    false,
+  );
+
+  // Golden 3rd-hit finisher crescent arc
+  register(
+    'fx_slash_finisher',
+    24,
+    28,
+    (p) => {
+      for (let i = 0; i < 20; i++) {
+        const t = -1.2 + (i / 19) * 2.4;
+        const x = Math.round(6 + Math.cos(t) * 13);
+        const y = Math.round(14 + Math.sin(t) * 12);
+        p.rect(x - 2, y - 1, 4, 3, '#f2a83b');
+        p.rect(x, y, 2, 2, '#fff4b8');
+      }
+    },
+    false,
+  );
+
+  // Bow arrow & Staff arcane bolt
+  register('fx_projectile_arrow', 14, 6, (p) => {
+    p.hline(1, 3, 10, '#c49664');
+    p.rect(10, 2, 3, 3, '#dce8f7');
+    p.px(12, 3, '#ffffff');
+    p.px(1, 2, '#d95b5b');
+    p.px(1, 4, '#d95b5b');
+  });
+
+  register('fx_projectile_arcane', 12, 12, (p) => {
+    p.ellipse(6, 6, 4, 4, '#5a94e8');
+    p.ellipse(6, 6, 2, 2, '#bfe6ff');
+    p.px(5, 5, '#ffffff');
+  });
+
+  // Direct Fire & Frost Rune projectiles
+  register('fx_rune_fire', 14, 10, (p) => {
+    p.ellipse(8, 5, 4, 3, '#d94824');
+    p.ellipse(8, 5, 3, 2, '#ff9833');
+    p.rect(8, 4, 3, 2, '#fff2a6');
+    p.rect(2, 4, 3, 2, '#ff7326');
+    p.px(1, 5, '#ffd466');
+  });
+
+  register('fx_rune_frost', 16, 10, (p) => {
+    p.rect(2, 4, 11, 2, '#4cc4f0');
+    p.rect(5, 3, 7, 4, '#8ce6ff');
+    p.rect(10, 4, 4, 2, '#ffffff');
+    p.px(7, 2, '#c7f5ff');
+    p.px(7, 7, '#c7f5ff');
+  });
+
+  // Translucent Violet Shadow Echo silhouette (24x32 — stands on dungeon plates!)
+  register('fx_shadow_echo', 24, 32, (p) => {
+    p.ellipse(12, 28, 7, 3, '#3b1c5c');
+    p.rect(7, 13, 10, 14, '#5c2c8a');
+    p.rect(8, 14, 8, 12, '#8b4ad4');
+    p.ellipse(12, 9, 5, 5, '#7238b0');
+    p.ellipse(11, 8, 4, 4, '#a864f5');
+    p.px(10, 9, '#f0d9ff');
+    p.px(14, 9, '#f0d9ff');
+  });
+
+  // =========================================================================
+  // DUNGEON PUZZLE & VAULT I STORYTELLING PROPS
+  // =========================================================================
+
+  // Cold & Lit Oil-Trough Brazier (20x24)
+  register('prop_brazier_off', 20, 24, (p, sh) => {
+    sh?.ellipse(10, 20, 7, 3, W.shadowCast);
+    p.rect(6, 14, 8, 7, '#3c4352');
+    p.rect(4, 9, 12, 6, '#4f586b');
+    p.hline(4, 9, 12, '#7d8a9e');
+    p.rect(6, 10, 8, 3, '#261a1d');
+  });
+  for (let f = 0; f < 2; f++) {
+    register(`prop_brazier_on_${f}`, 20, 24, (p, sh) => {
+      sh?.ellipse(10, 20, 7, 3, W.shadowCast);
+      p.rect(6, 14, 8, 7, '#3c4352');
+      p.rect(4, 9, 12, 6, '#4f586b');
+      p.hline(4, 9, 12, '#99a8bf');
+      p.rect(5, 6 - f, 10, 6, '#d94824');
+      p.rect(6, 4 - f, 8, 6, '#ff9833');
+      p.rect(8, 5 - f, 4, 4, '#fff2a6');
+    });
+  }
+
+  // Rushing & Frozen Millrace Waterfall / Turbine (32x24)
+  for (let f = 0; f < 2; f++) {
+    register(`prop_waterfall_${f}`, 32, 24, (p) => {
+      p.rect(2, 2, 28, 20, W.waterDeep);
+      p.rect(4, 2, 24, 19, W.waterMid);
+      for (let x = 5; x < 27; x += 4) {
+        const yOff = (x + f * 3) % 5;
+        p.vline(x, 2 + yOff, 14, W.waterLight);
+        p.vline(x + 1, 4 + yOff, 8, '#c7edf5');
+      }
+      p.hline(3, 19 + f, 26, '#dff5fa');
+    });
+  }
+  register('prop_waterfall_frozen', 32, 24, (p) => {
+    p.rect(2, 2, 28, 20, '#59a6c4');
+    p.rect(4, 3, 24, 18, '#8ed9f0');
+    p.rect(6, 5, 20, 14, '#c7f4ff');
+    p.hline(6, 7, 8, '#ffffff');
+    p.hline(16, 13, 8, '#ffffff');
+  });
+
+  // Sluice Valve Wheel (22x22)
+  register('prop_valve_off', 22, 22, (p, sh) => {
+    sh?.ellipse(11, 18, 8, 3, W.shadowCast);
+    p.rect(7, 11, 8, 8, W.stoneWallMid);
+    p.ellipse(11, 9, 7, 6, '#464e61');
+    p.ellipse(11, 9, 5, 4, '#6d7a94');
+    p.ellipse(11, 9, 3, 2, '#2b2426');
+    p.hline(5, 9, 12, '#9eabbf');
+    p.vline(11, 4, 10, '#9eabbf');
+  });
+  register('prop_valve_on', 22, 22, (p, sh) => {
+    sh?.ellipse(11, 18, 8, 3, W.shadowCast);
+    p.rect(7, 11, 8, 8, W.stoneWallMid);
+    p.ellipse(11, 9, 7, 6, '#b88332');
+    p.ellipse(11, 9, 5, 4, '#e6b84c');
+    p.ellipse(11, 9, 3, 2, '#2b2426');
+    p.hline(5, 9, 12, '#fff0a6');
+    p.vline(11, 4, 10, '#fff0a6');
+  });
+
+  // Stone Floor Pressure Plate (up & depressed)
+  register(
+    'prop_plate_up',
+    16,
+    16,
+    (p) => {
+      p.rect(1, 1, 14, 14, '#363238');
+      p.rect(2, 2, 12, 11, '#7a757e');
+      p.hline(2, 2, 12, '#a39ea8');
+      p.rect(5, 5, 6, 5, '#544f59');
+      p.px(7, 7, '#a864f5');
+      p.px(8, 7, '#a864f5');
+    },
+    false,
+  );
+  register(
+    'prop_plate_down',
+    16,
+    16,
+    (p) => {
+      p.rect(1, 1, 14, 14, '#242029');
+      p.rect(2, 3, 12, 11, '#5d477a');
+      p.rect(4, 5, 8, 7, '#9348e8');
+      p.rect(6, 7, 4, 3, '#e8ccff');
+    },
+    false,
+  );
+
+  // Iron Portcullis / Shortcut Gate (16x16 per tile)
+  register('prop_iron_gate_closed', 16, 18, (p) => {
+    p.rect(1, 1, 14, 15, '#2b303d');
+    p.hline(1, 2, 14, '#6e7a94');
+    p.hline(1, 14, 14, '#464e61');
+    for (let x = 2; x <= 12; x += 3) {
+      p.vline(x, 2, 14, '#8d9cb5');
+    }
+  });
+  register(
+    'prop_iron_gate_open',
+    16,
+    18,
+    (p) => {
+      p.rect(1, 1, 14, 3, '#464e61');
+      p.hline(1, 1, 14, '#8d9cb5');
+    },
+    false,
+  );
+
+  // Rune Attunement Pedestals (Fire / Frost / Shadow)
+  const makePedestal = (key: string, glow: string, bright: string) => {
+    register(key, 20, 28, (p, sh) => {
+      sh?.ellipse(10, 24, 7, 3, W.shadowCast);
+      p.rect(5, 13, 10, 11, W.stoneWallMid);
+      p.rect(4, 11, 12, 3, W.stoneWallLight);
+      p.rect(4, 22, 12, 3, W.stoneWallShadow);
+      p.ellipse(10, 7, 4, 5, glow);
+      p.ellipse(10, 6, 2, 3, bright);
+      p.px(9, 5, '#ffffff');
+    });
+  };
+  makePedestal('prop_pedestal_fire', '#e05224', '#ffd066');
+  makePedestal('prop_pedestal_frost', '#3da9d9', '#c7f5ff');
+  makePedestal('prop_pedestal_shadow', '#823cc9', '#e6c2ff');
+
+  // Vault I Storytelling Props
+  // 1. Cracked Stone Oath Relief (5 carved knights, 6th chiselled out!)
+  register('prop_oath_relief', 48, 28, (p, sh) => {
+    sh?.ellipse(24, 24, 21, 3, W.shadowCast);
+    p.rect(2, 3, 44, 21, W.stoneWallMid);
+    p.hline(2, 3, 44, W.stoneWallLight);
+    p.hline(2, 23, 44, W.stoneWallShadow);
+    // 5 intact carved figures
+    for (let i = 0; i < 5; i++) {
+      const fx = 6 + i * 6;
+      p.rect(fx, 8, 4, 11, W.stoneWallLight);
+      p.rect(fx + 1, 6, 2, 2, '#f2e8d5');
+    }
+    // 6th figure roughly chiselled away into dark gouge!
+    p.rect(37, 6, 6, 14, '#2b2426');
+    p.px(39, 9, '#4a4042');
+    p.px(41, 14, '#4a4042');
+  });
+
+  // 2. Worn Sanctum Living Chair (twist centerpiece!)
+  register('prop_sanctum_chair', 18, 22, (p, sh) => {
+    sh?.ellipse(9, 18, 6, 3, W.shadowCast);
+    p.rect(4, 3, 10, 9, W.woodMid);
+    p.rect(5, 4, 8, 7, '#8f303c'); // warm wine-red velvet cushion!
+    p.rect(4, 11, 10, 5, W.woodLight);
+    p.rect(4, 16, 2, 4, W.woodDark);
+    p.rect(12, 16, 2, 4, W.woodDark);
+  });
+
+  // 3. Stack of Freshly Chiselled Unmarked Silver Coins (18x16)
+  register('prop_coin_stack', 18, 16, (p, sh) => {
+    sh?.ellipse(9, 12, 7, 3, W.shadowCast);
+    p.rect(4, 6, 5, 6, '#9eabbf');
+    p.hline(4, 6, 5, '#ffffff');
+    p.rect(10, 8, 5, 4, '#9eabbf');
+    p.hline(10, 8, 5, '#edf4ff');
+    p.rect(7, 10, 4, 3, '#c4d2e3');
+    p.px(8, 10, '#ffffff');
+  });
+
+  // 4. Unbolted Stone Tunnel Grille leading back to Alderbrook Watchtower (30x22)
+  register('prop_tunnel_grille', 30, 22, (p) => {
+    p.rect(2, 2, 26, 18, W.stoneWallMid);
+    p.hline(2, 2, 26, W.stoneWallLight);
+    p.rect(6, 5, 18, 15, '#171112');
+    // Unbolted iron grate swung ajar to the left!
+    p.rect(6, 6, 7, 13, '#464e61');
+    p.vline(8, 6, 13, '#8d9cb5');
+    p.vline(11, 6, 13, '#8d9cb5');
+    // Faint warm golden torch glint deep in the tunnel
+    p.px(19, 12, '#f2ca5c');
+    p.px(20, 11, '#fff3b8');
+  });
+
+  // 5. Mossy Ruined Watermill Wheel (34x32 — Old Mill Woods landmark!)
+  register('prop_mill_wheel', 34, 32, (p, sh) => {
+    sh?.ellipse(17, 27, 14, 4, W.shadowCast);
+    p.ellipse(17, 15, 13, 12, W.woodDark);
+    p.ellipse(17, 15, 11, 10, W.woodMid);
+    p.ellipse(17, 15, 7, 6, '#261a1d');
+    p.hline(6, 15, 22, W.woodLight);
+    p.vline(17, 4, 22, W.woodLight);
+    p.rect(15, 13, 4, 4, '#596375');
+    // Moss tufts on old timber
+    p.rect(8, 6, 5, 3, W.grassMid);
+    p.rect(21, 18, 4, 4, W.grassDark);
+  });
 }

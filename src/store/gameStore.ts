@@ -1,6 +1,5 @@
 import { create } from 'zustand';
-import { ITEM_BY_ID } from '@/data/items';
-import { DIALOGUE_REGISTRY, QUEST_REGISTRY } from '@/data/registries';
+import { DIALOGUE_REGISTRY, ITEM_REGISTRY, PACK_REGISTRY, QUEST_REGISTRY } from '@/data/registries';
 import { gameEvents } from '@/game/events';
 import type {
   ActiveModal,
@@ -16,7 +15,9 @@ import type {
   TimeOfDay,
 } from '@/types/game';
 
-const SAVE_KEY = 'oath_and_vault_save_v2';
+const SAVE_KEY = 'oath_and_vault_save_v3';
+const LEGACY_SAVE_KEY_V2 = 'oath_and_vault_save_v2';
+const SCHEMA_VERSION = 3;
 
 export interface ActiveDialogueState {
   scriptId: string;
@@ -39,30 +40,18 @@ export interface ToastMessage {
   tone: 'gold' | 'clue' | 'affinity';
 }
 
-export interface CombatSnapshot {
-  enemyId: string;
-  enemyName: string;
-  enemyHp: number;
-  enemyMaxHp: number;
-  enemyAttack: number;
-  enemyDefense: number;
-  phase: 'player_menu' | 'player_timing' | 'enemy_windup' | 'animating' | 'victory' | 'defeat';
-  log: string;
-  playerGuarding: boolean;
-  enemyBurnTurns: number;
-  enemyChilledTurns: number;
-  timingProgress: number; // 0..1 converging timing ring
-  timingKind: 'crit' | 'parry' | null;
-  timingResolved: boolean;
-  lastFeedback: string | null;
-  rewardGold: number;
-  rewardItems: string[];
+export interface BossHudState {
+  name: string;
+  title: string;
+  hp: number;
+  maxHp: number;
 }
 
 export interface PlayerCombatStats {
   attack: number;
   defense: number;
   weaponName: string;
+  weaponVisual: CharacterAppearance['weapon'];
   weaponUpgrade: number;
   weaponRune: RuneElement;
   skillName: string;
@@ -70,6 +59,7 @@ export interface PlayerCombatStats {
 }
 
 export interface GameState {
+  schemaVersion: number;
   screen: ScreenPhase;
   playerName: string;
   appearance: CharacterAppearance;
@@ -85,20 +75,27 @@ export interface GameState {
   tunicDyeIndex: number;
   cloakDyeIndex: number;
 
+  /** Direct Zelda-style Rune Casting (Fire / Frost / Shadow) */
+  unlockedRunes: Array<Exclude<RuneElement, 'none'>>;
+  activeRune: RuneElement;
+
   flags: Record<string, boolean>;
   quests: Record<string, ActiveQuestState>;
   trackedQuestId: string | null;
   clues: ClueEntry[];
   affinities: Record<string, number>;
   defeatedSpawns: Record<string, boolean>;
+  /** Namespaced save-safe state slices for pluggable DLC packs */
+  packs: Record<string, Record<string, unknown>>;
   catPets: number;
 
   activeDialogue: ActiveDialogueState | null;
   examineNotice: ExamineNotice | null;
   activeModal: ActiveModal;
   nearbyPrompt: NearbyPrompt | null;
+  bossHud: BossHudState | null;
   toasts: ToastMessage[];
-  combat: CombatSnapshot | null;
+  audioMuted: boolean;
 
   // Identity & World Actions
   setAppearance: (patch: Partial<CharacterAppearance>) => void;
@@ -106,7 +103,9 @@ export interface GameState {
   beginAdventure: () => void;
   travelToMap: (mapId: string, spawnId: string) => void;
   cycleTimeOfDay: () => void;
+  toggleAudioMute: () => void;
   setNearbyPrompt: (prompt: NearbyPrompt | null) => void;
+  setBossHud: (boss: BossHudState | null) => void;
   showExamine: (title: string, text: string, flagToSet?: string) => void;
   closeExamine: () => void;
   openDialogue: (scriptId: string) => void;
@@ -116,25 +115,31 @@ export interface GameState {
   toggleModal: (modal: Exclude<ActiveModal, null>) => void;
   toggleTrackQuest: (questId: string) => void;
 
-  // Gear, Tailor & Forge Actions
+  // Direct Rune Casting & Gear Actions
+  unlockRune: (element: Exclude<RuneElement, 'none'>) => void;
+  cycleActiveRune: () => void;
+  setActiveRune: (element: RuneElement) => void;
   addItem: (itemId: string, qty?: number) => string;
   removeItemQty: (itemId: string, qty: number) => boolean;
   countItem: (itemId: string) => number;
   equipItem: (instanceId: string) => void;
   unequipSlot: (slot: GearSlot) => void;
   useConsumable: (instanceId: string) => boolean;
+  quickHeal: () => boolean;
   buyItem: (itemId: string) => boolean;
   dyeGear: (target: 'tunic' | 'cloak', colorIndex: number, cost: number) => boolean;
   upgradeEquipment: (instanceId: string) => boolean;
   socketRune: (weaponInstanceId: string, runeItemId: string) => boolean;
   getCombatStats: () => PlayerCombatStats;
 
-  // Combat Actions
-  setCombat: (combat: CombatSnapshot | null) => void;
-  patchCombat: (patch: Partial<CombatSnapshot>) => void;
+  // Action Health & Spawn State
   damagePlayer: (amount: number) => void;
   healPlayer: (amount: number) => void;
   markSpawnDefeated: (spawnKey: string) => void;
+
+  // Save-Safe Pack State Helpers
+  getPackState: <T extends Record<string, unknown>>(packId: string, defaults: T) => T;
+  patchPackState: (packId: string, patch: Record<string, unknown>) => void;
 
   // Narrative & Persistence
   setFlag: (flag: string, value: boolean) => void;
@@ -165,6 +170,27 @@ export const DEFAULT_APPEARANCE: CharacterAppearance = {
 
 let toastSeq = 1;
 let itemSeq = 100;
+
+function buildDefaultPackStates(): Record<string, Record<string, unknown>> {
+  const out: Record<string, Record<string, unknown>> = {};
+  for (const pack of Object.values(PACK_REGISTRY)) {
+    out[pack.id] = pack.defaultSaveState();
+  }
+  return out;
+}
+
+function hydratePackStates(
+  saved: Record<string, Record<string, unknown>> | undefined,
+): Record<string, Record<string, unknown>> {
+  const hydrated: Record<string, Record<string, unknown>> = { ...(saved ?? {}) };
+  for (const pack of Object.values(PACK_REGISTRY)) {
+    hydrated[pack.id] = {
+      ...pack.defaultSaveState(),
+      ...(saved?.[pack.id] ?? {}),
+    };
+  }
+  return hydrated;
+}
 
 function makeStarterInventory(): {
   inventory: InventoryItemInstance[];
@@ -224,10 +250,10 @@ function computeSyncedAppearance(
   const hatInst = findInst('headgear');
   const clkInst = findInst('cloak');
 
-  const wpnDef = wpnInst ? ITEM_BY_ID[wpnInst.itemId] : undefined;
-  const armDef = armInst ? ITEM_BY_ID[armInst.itemId] : undefined;
-  const hatDef = hatInst ? ITEM_BY_ID[hatInst.itemId] : undefined;
-  const clkDef = clkInst ? ITEM_BY_ID[clkInst.itemId] : undefined;
+  const wpnDef = wpnInst ? ITEM_REGISTRY[wpnInst.itemId] : undefined;
+  const armDef = armInst ? ITEM_REGISTRY[armInst.itemId] : undefined;
+  const hatDef = hatInst ? ITEM_REGISTRY[hatInst.itemId] : undefined;
+  const clkDef = clkInst ? ITEM_REGISTRY[clkInst.itemId] : undefined;
 
   return {
     ...base,
@@ -248,6 +274,7 @@ function computeSyncedAppearance(
 const starter = makeStarterInventory();
 
 export const useGameStore = create<GameState>((set, get) => ({
+  schemaVersion: SCHEMA_VERSION,
   screen: 'creator',
   playerName: 'Rowen',
   appearance: { ...DEFAULT_APPEARANCE },
@@ -262,6 +289,8 @@ export const useGameStore = create<GameState>((set, get) => ({
   equipped: starter.equipped,
   tunicDyeIndex: -1,
   cloakDyeIndex: -1,
+  unlockedRunes: [],
+  activeRune: 'none',
 
   flags: {},
   quests: {},
@@ -276,14 +305,16 @@ export const useGameStore = create<GameState>((set, get) => ({
     npc_corin: 0,
   },
   defeatedSpawns: {},
+  packs: buildDefaultPackStates(),
   catPets: 0,
 
   activeDialogue: null,
   examineNotice: null,
   activeModal: null,
   nearbyPrompt: null,
+  bossHud: null,
   toasts: [],
-  combat: null,
+  audioMuted: false,
 
   setAppearance: (patch) =>
     set((state) => {
@@ -317,6 +348,9 @@ export const useGameStore = create<GameState>((set, get) => ({
       appearance: synced,
       tunicDyeIndex: -1,
       cloakDyeIndex: -1,
+      unlockedRunes: [],
+      activeRune: 'none',
+      packs: buildDefaultPackStates(),
       quests: {
         mq_ironbound_silence: {
           questId: 'mq_ironbound_silence',
@@ -339,6 +373,7 @@ export const useGameStore = create<GameState>((set, get) => ({
       spawnPointId: spawnId,
       nearbyPrompt: null,
       examineNotice: null,
+      bossHud: null,
     });
     gameEvents.emit('world:travel', { mapId, spawnId });
   },
@@ -351,7 +386,10 @@ export const useGameStore = create<GameState>((set, get) => ({
     gameEvents.emit('world:timeChanged', next);
   },
 
+  toggleAudioMute: () => set((s) => ({ audioMuted: !s.audioMuted })),
+
   setNearbyPrompt: (nearbyPrompt) => set({ nearbyPrompt }),
+  setBossHud: (bossHud) => set({ bossHud }),
 
   showExamine: (title, text, flagToSet) => {
     if (flagToSet) {
@@ -424,9 +462,41 @@ export const useGameStore = create<GameState>((set, get) => ({
       trackedQuestId: s.trackedQuestId === questId ? null : questId,
     })),
 
+  unlockRune: (element) => {
+    const s = get();
+    if (!s.unlockedRunes.includes(element)) {
+      const next = [...s.unlockedRunes, element];
+      set({
+        unlockedRunes: next,
+        activeRune: element,
+      });
+      const label =
+        element === 'fire' ? 'Fire Rune' : element === 'frost' ? 'Frost Rune' : 'Shadow Rune';
+      get().pushToast(`Attuned ${label} — press [Q] to cast!`, 'clue');
+    } else {
+      set({ activeRune: element });
+    }
+  },
+
+  cycleActiveRune: () => {
+    const s = get();
+    if (s.unlockedRunes.length === 0) return;
+    const idx = s.unlockedRunes.indexOf(s.activeRune as Exclude<RuneElement, 'none'>);
+    const next = s.unlockedRunes[(idx + 1) % s.unlockedRunes.length]!;
+    set({ activeRune: next });
+  },
+
+  setActiveRune: (activeRune) => set({ activeRune }),
+
   addItem: (itemId, qty = 1) => {
-    const def = ITEM_BY_ID[itemId];
+    const def = ITEM_REGISTRY[itemId];
     if (!def) return '';
+
+    // Picking up an elemental rune stone also attunes it for direct [Q] casting!
+    if (def.slot === 'rune' && def.runeElement && def.runeElement !== 'none') {
+      get().unlockRune(def.runeElement);
+    }
+
     const stackable =
       def.slot === 'consumable' || def.slot === 'material' || def.slot === 'rune' || def.slot === 'quest';
 
@@ -469,7 +539,7 @@ export const useGameStore = create<GameState>((set, get) => ({
   equipItem: (instanceId) => {
     const s = get();
     const inst = s.inventory.find((i) => i.instanceId === instanceId);
-    const def = inst ? ITEM_BY_ID[inst.itemId] : undefined;
+    const def = inst ? ITEM_REGISTRY[inst.itemId] : undefined;
     if (!inst || !def) return;
     if (
       def.slot !== 'weapon' &&
@@ -481,7 +551,6 @@ export const useGameStore = create<GameState>((set, get) => ({
     }
 
     const nextEquipped = { ...s.equipped, [def.slot]: instanceId };
-    // Reset custom dye only if equipping a brand new armor/cloak so its base dye shines first
     const nextTunicDye = def.slot === 'armor' ? -1 : s.tunicDyeIndex;
     const nextCloakDye = def.slot === 'cloak' ? -1 : s.cloakDyeIndex;
     const nextApp = computeSyncedAppearance(
@@ -502,7 +571,7 @@ export const useGameStore = create<GameState>((set, get) => ({
   },
 
   unequipSlot: (slot) => {
-    if (slot === 'weapon' || slot === 'armor') return; // always keep basic weapon/tunic equipped
+    if (slot === 'weapon' || slot === 'armor') return;
     const s = get();
     const nextEquipped = { ...s.equipped, [slot]: null };
     const nextApp = computeSyncedAppearance(
@@ -519,7 +588,7 @@ export const useGameStore = create<GameState>((set, get) => ({
   useConsumable: (instanceId) => {
     const s = get();
     const inst = s.inventory.find((i) => i.instanceId === instanceId);
-    const def = inst ? ITEM_BY_ID[inst.itemId] : undefined;
+    const def = inst ? ITEM_REGISTRY[inst.itemId] : undefined;
     if (!inst || !def || def.slot !== 'consumable' || !def.healAmount) return false;
     if (s.hp >= s.maxHp) {
       get().pushToast('Already at full health', 'gold');
@@ -536,8 +605,17 @@ export const useGameStore = create<GameState>((set, get) => ({
     return true;
   },
 
+  quickHeal: () => {
+    const healInst = get().inventory.find((i) => ITEM_REGISTRY[i.itemId]?.slot === 'consumable');
+    if (!healInst) {
+      get().pushToast('No cider or bread in satchel', 'gold');
+      return false;
+    }
+    return get().useConsumable(healInst.instanceId);
+  },
+
   buyItem: (itemId) => {
-    const def = ITEM_BY_ID[itemId];
+    const def = ITEM_REGISTRY[itemId];
     const s = get();
     if (!def || s.gold < def.value) {
       get().pushToast('Not enough gold', 'gold');
@@ -546,7 +624,6 @@ export const useGameStore = create<GameState>((set, get) => ({
     set({ gold: s.gold - def.value });
     const instId = get().addItem(itemId, 1);
     get().pushToast(`Purchased ${def.name}`, 'gold');
-    // Auto-equip newly bought gear if slot is empty so the player sees it right away!
     if (
       (def.slot === 'headgear' || def.slot === 'cloak') &&
       !get().equipped[def.slot] &&
@@ -590,7 +667,7 @@ export const useGameStore = create<GameState>((set, get) => ({
   upgradeEquipment: (instanceId) => {
     const s = get();
     const inst = s.inventory.find((i) => i.instanceId === instanceId);
-    const def = inst ? ITEM_BY_ID[inst.itemId] : undefined;
+    const def = inst ? ITEM_REGISTRY[inst.itemId] : undefined;
     if (!inst || !def || (def.slot !== 'weapon' && def.slot !== 'armor')) return false;
     if (inst.upgradeLevel >= 5) return false;
 
@@ -627,7 +704,7 @@ export const useGameStore = create<GameState>((set, get) => ({
   socketRune: (weaponInstanceId, runeItemId) => {
     const s = get();
     const wpn = s.inventory.find((i) => i.instanceId === weaponInstanceId);
-    const runeDef = ITEM_BY_ID[runeItemId];
+    const runeDef = ITEM_REGISTRY[runeItemId];
     if (!wpn || !runeDef || runeDef.slot !== 'rune' || !runeDef.runeElement) return false;
     if (get().countItem(runeItemId) < 1) return false;
 
@@ -649,6 +726,9 @@ export const useGameStore = create<GameState>((set, get) => ({
       get().cloakDyeIndex,
     );
     gameEvents.emit('player:appearanceChanged', nextApp);
+    if (runeDef.runeElement !== 'none') {
+      get().unlockRune(runeDef.runeElement);
+    }
     set({
       gold: get().gold - bindCost,
       inventory: updatedInv,
@@ -660,9 +740,10 @@ export const useGameStore = create<GameState>((set, get) => ({
 
   getCombatStats: () => {
     const s = get();
-    let attack = 4;
+    let attack = 5;
     let defense = 1;
     let weaponName = 'Bare Hands';
+    let weaponVisual: CharacterAppearance['weapon'] = 'sword';
     let weaponUpgrade = 0;
     let weaponRune: RuneElement = 'none';
     let skillName = 'Heavy Strike';
@@ -671,7 +752,7 @@ export const useGameStore = create<GameState>((set, get) => ({
     for (const slot of ['weapon', 'armor', 'headgear', 'cloak'] as GearSlot[]) {
       const id = s.equipped[slot];
       const inst = id ? s.inventory.find((i) => i.instanceId === id) : undefined;
-      const def = inst ? ITEM_BY_ID[inst.itemId] : undefined;
+      const def = inst ? ITEM_REGISTRY[inst.itemId] : undefined;
       if (!inst || !def) continue;
 
       if (def.attackBonus) attack += def.attackBonus;
@@ -679,6 +760,7 @@ export const useGameStore = create<GameState>((set, get) => ({
       if (slot === 'weapon') {
         attack += inst.upgradeLevel * 3;
         weaponName = inst.upgradeLevel > 0 ? `${def.name} +${inst.upgradeLevel}` : def.name;
+        weaponVisual = def.visualWeapon ?? 'sword';
         weaponUpgrade = inst.upgradeLevel;
         weaponRune = inst.rune;
         if (def.skillName) skillName = def.skillName;
@@ -692,16 +774,13 @@ export const useGameStore = create<GameState>((set, get) => ({
       attack,
       defense,
       weaponName,
+      weaponVisual,
       weaponUpgrade,
       weaponRune,
       skillName,
       skillDescription,
     };
   },
-
-  setCombat: (combat) => set({ combat }),
-  patchCombat: (patch) =>
-    set((s) => (s.combat ? { combat: { ...s.combat, ...patch } } : s)),
 
   damagePlayer: (amount) =>
     set((s) => ({ hp: Math.max(0, s.hp - Math.max(1, Math.round(amount))) })),
@@ -711,6 +790,22 @@ export const useGameStore = create<GameState>((set, get) => ({
 
   markSpawnDefeated: (spawnKey) =>
     set((s) => ({ defeatedSpawns: { ...s.defeatedSpawns, [spawnKey]: true } })),
+
+  getPackState: <T extends Record<string, unknown>>(packId: string, defaults: T): T => {
+    const existing = get().packs[packId];
+    return { ...defaults, ...(existing ?? {}) } as T;
+  },
+
+  patchPackState: (packId, patch) =>
+    set((s) => ({
+      packs: {
+        ...s.packs,
+        [packId]: {
+          ...(s.packs[packId] ?? {}),
+          ...patch,
+        },
+      },
+    })),
 
   setFlag: (flag, value) => set((s) => ({ flags: { ...s.flags, [flag]: value } })),
 
@@ -825,8 +920,10 @@ export const useGameStore = create<GameState>((set, get) => ({
         get().pushToast(`+${ef.amount} Gold`, 'gold');
       } else if (ef.type === 'giveItem') {
         get().addItem(ef.itemId, ef.qty ?? 1);
-        const item = ITEM_BY_ID[ef.itemId];
+        const item = ITEM_REGISTRY[ef.itemId];
         if (item) get().pushToast(`Received ${item.name}`, 'gold');
+      } else if (ef.type === 'unlockRune') {
+        get().unlockRune(ef.element);
       } else if (ef.type === 'openModal') {
         set({ activeModal: ef.modal });
       } else if (ef.type === 'addClue') {
@@ -851,17 +948,13 @@ export const useGameStore = create<GameState>((set, get) => ({
 
   isWorldInputLocked: () => {
     const s = get();
-    return (
-      s.screen !== 'playing' ||
-      Boolean(s.activeDialogue) ||
-      Boolean(s.activeModal) ||
-      Boolean(s.combat)
-    );
+    return s.screen !== 'playing' || Boolean(s.activeDialogue) || Boolean(s.activeModal);
   },
 
   saveToLocal: () => {
     const s = get();
     const payload = {
+      schemaVersion: SCHEMA_VERSION,
       playerName: s.playerName,
       appearance: s.appearance,
       gold: s.gold,
@@ -874,12 +967,15 @@ export const useGameStore = create<GameState>((set, get) => ({
       equipped: s.equipped,
       tunicDyeIndex: s.tunicDyeIndex,
       cloakDyeIndex: s.cloakDyeIndex,
+      unlockedRunes: s.unlockedRunes,
+      activeRune: s.activeRune,
       flags: s.flags,
       quests: s.quests,
       trackedQuestId: s.trackedQuestId,
       clues: s.clues,
       affinities: s.affinities,
       defeatedSpawns: s.defeatedSpawns,
+      packs: s.packs,
       catPets: s.catPets,
     };
     window.localStorage.setItem(SAVE_KEY, JSON.stringify(payload));
@@ -887,7 +983,8 @@ export const useGameStore = create<GameState>((set, get) => ({
   },
 
   loadFromLocal: () => {
-    const raw = window.localStorage.getItem(SAVE_KEY);
+    const raw =
+      window.localStorage.getItem(SAVE_KEY) ?? window.localStorage.getItem(LEGACY_SAVE_KEY_V2);
     if (!raw) return false;
     try {
       const parsed = JSON.parse(raw);
@@ -905,6 +1002,7 @@ export const useGameStore = create<GameState>((set, get) => ({
       );
       gameEvents.emit('player:appearanceChanged', synced);
       set({
+        schemaVersion: SCHEMA_VERSION,
         screen: 'playing',
         playerName: parsed.playerName ?? 'Traveler',
         appearance: synced,
@@ -918,6 +1016,8 @@ export const useGameStore = create<GameState>((set, get) => ({
         equipped: eq,
         tunicDyeIndex: tunicDye,
         cloakDyeIndex: cloakDye,
+        unlockedRunes: parsed.unlockedRunes ?? [],
+        activeRune: parsed.activeRune ?? 'none',
         flags: parsed.flags ?? {},
         quests: parsed.quests ?? {},
         trackedQuestId:
@@ -925,11 +1025,12 @@ export const useGameStore = create<GameState>((set, get) => ({
         clues: parsed.clues ?? [],
         affinities: parsed.affinities ?? {},
         defeatedSpawns: parsed.defeatedSpawns ?? {},
+        packs: hydratePackStates(parsed.packs),
         catPets: parsed.catPets ?? 0,
         activeDialogue: null,
         examineNotice: null,
         activeModal: null,
-        combat: null,
+        bossHud: null,
       });
       return true;
     } catch {
@@ -937,5 +1038,8 @@ export const useGameStore = create<GameState>((set, get) => ({
     }
   },
 
-  hasLocalSave: () => Boolean(window.localStorage.getItem(SAVE_KEY)),
+  hasLocalSave: () =>
+    Boolean(
+      window.localStorage.getItem(SAVE_KEY) || window.localStorage.getItem(LEGACY_SAVE_KEY_V2),
+    ),
 }));

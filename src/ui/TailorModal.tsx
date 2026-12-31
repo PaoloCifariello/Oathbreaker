@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react';
-import { ITEM_BY_ID, TAILOR_SHOP_STOCK } from '@/data/items';
+import { TAILOR_SHOP_STOCK } from '@/data/items';
+import { ITEM_REGISTRY as ITEM_BY_ID } from '@/data/registries';
 import { CLOAK_RAMPS, OUTFIT_RAMPS } from '@/data/palettes';
 import { renderCharacterPreviewDataUrl } from '@/game/art/characterCompositor';
 import { useGameStore } from '@/store/gameStore';
