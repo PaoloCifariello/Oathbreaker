@@ -5,6 +5,7 @@ import { hash2D } from '@/game/art/pixelCanvas';
 import { ensureBuildingTexture, TILE_SIZE } from '@/game/art/tilesetBuilder';
 import { gameEvents } from '@/game/events';
 import { AmbianceSystem } from '@/game/systems/AmbianceSystem';
+import { CombatSystem } from '@/game/systems/CombatSystem';
 import { LightingSystem } from '@/game/systems/LightingSystem';
 import { NpcSystem } from '@/game/systems/NpcSystem';
 import { useGameStore } from '@/store/gameStore';
@@ -51,16 +52,24 @@ export class WorldScene extends Phaser.Scene {
   private ambiance!: AmbianceSystem;
   private lighting!: LightingSystem;
   private npcSystem!: NpcSystem;
+  private combatSystem!: CombatSystem;
   private interactables: InteractableTarget[] = [];
   private currentTarget: InteractableTarget | null = null;
   private focusRing!: Phaser.GameObjects.Arc;
   private unsubEvents: Array<() => void> = [];
+  private portalCooldown = 0;
 
   constructor() {
     super('WorldScene');
   }
 
   create(): void {
+    this.waterTiles = [];
+    this.animatedProps = [];
+    this.interactables = [];
+    this.currentTarget = null;
+    this.portalCooldown = 650;
+
     const store = useGameStore.getState();
     const map = MAP_REGISTRY[store.currentMapId] ?? MAP_REGISTRY['alderbrook']!;
     this.mapDef = map;
@@ -73,6 +82,7 @@ export class WorldScene extends Phaser.Scene {
     this.ambiance = new AmbianceSystem(this);
     this.lighting = new LightingSystem(this, worldW, worldH, store.timeOfDay);
     this.npcSystem = new NpcSystem(this, this.ambiance);
+    this.combatSystem = new CombatSystem(this);
 
     // 1. Render organic multi-variant ground tiles & water colliders
     this.renderGround(map, staticColliders);
@@ -82,6 +92,9 @@ export class WorldScene extends Phaser.Scene {
 
     // 3. Render hand-crafted props, foliage, lights & interactive points
     this.renderProps(map, staticColliders);
+
+    // 3b. Render lootable Treasure Chests
+    this.renderChests(map, staticColliders);
 
     // 4. Spawn living wildlife (pettable cat, startling birds, butterflies)
     this.ambiance.spawnWildlife(map.wildlife);
@@ -117,7 +130,9 @@ export class WorldScene extends Phaser.Scene {
     }
 
     // 6. Spawn player with live layered chibi appearance
-    const spawn = map.spawnPoints['south_gate'] ?? { tileX: 17, tileY: 22, facing: 'up' as Direction };
+    const spawn =
+      map.spawnPoints[store.spawnPointId] ??
+      Object.values(map.spawnPoints)[0] ?? { tileX: 17, tileY: 22, facing: 'up' as Direction };
     this.facing = spawn.facing;
     this.playerSheetKey = ensureCharacterSheet(this, store.appearance);
     this.player = this.physics.add.sprite(
@@ -134,6 +149,34 @@ export class WorldScene extends Phaser.Scene {
     this.player.play(`${this.playerSheetKey}_idle_${this.facing}`);
 
     this.physics.add.collider(this.player, staticColliders);
+
+    // 6b. Bind CombatSystem & spawn roaming map enemies
+    this.combatSystem.bindPlayer(this.player, () => this.playerSheetKey);
+    this.combatSystem.spawnEnemies(map.enemies, map.id);
+
+    // 6c. Add subtle portal travel beacons
+    for (const portal of map.portals) {
+      const px = (portal.tileX + portal.tileW / 2) * TILE_SIZE;
+      const py = (portal.tileY + portal.tileH / 2) * TILE_SIZE;
+      const chevron = this.add
+        .text(px, py - 4, portal.tileY <= 2 ? '▲' : '▼', {
+          fontFamily: 'Silkscreen, monospace',
+          fontSize: '8px',
+          color: '#ffe285',
+          stroke: '#26191b',
+          strokeThickness: 2,
+        })
+        .setOrigin(0.5)
+        .setDepth(1420);
+      this.tweens.add({
+        targets: chevron,
+        y: py - 8,
+        yoyo: true,
+        repeat: -1,
+        duration: 850,
+        ease: 'Sine.easeInOut',
+      });
+    }
 
     // Subtle glowing ground ring highlighting the currently focused interactive object/NPC
     this.focusRing = this.add.circle(0, 0, 12, 0xffe285, 0.14);
@@ -164,7 +207,7 @@ export class WorldScene extends Phaser.Scene {
       esc: this.input.keyboard!.addKey(Phaser.Input.Keyboard.KeyCodes.ESC),
     };
 
-    // 9. Subscribe to live appearance & time-of-day updates from React UI
+    // 9. Subscribe to live appearance, travel & time-of-day updates from React UI
     this.unsubEvents.push(
       gameEvents.on('player:appearanceChanged', (appearance) => {
         if (!this.scene.isActive()) return;
@@ -174,12 +217,70 @@ export class WorldScene extends Phaser.Scene {
       gameEvents.on('world:timeChanged', (tod) => {
         this.lighting.setTimeOfDay(tod);
       }),
+      gameEvents.on('world:travel', () => {
+        if (this.scene.isActive()) {
+          this.scene.restart();
+        }
+      }),
     );
 
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
       this.unsubEvents.forEach((fn) => fn());
       this.unsubEvents = [];
+      this.combatSystem.destroy();
     });
+  }
+
+  private renderChests(
+    map: MapDefinition,
+    staticColliders: Phaser.Physics.Arcade.StaticGroup,
+  ): void {
+    if (!map.chests?.length) return;
+    const flags = useGameStore.getState().flags;
+
+    for (const ch of map.chests) {
+      const px = ch.tileX * TILE_SIZE + 8;
+      const py = ch.tileY * TILE_SIZE + 10;
+      const flagKey = `chest_opened_${ch.id}`;
+      const opened = Boolean(flags[flagKey]);
+
+      const sprite = this.add
+        .image(px, py, opened ? 'prop_chest_open' : 'prop_chest_closed')
+        .setOrigin(0.5, 0.85)
+        .setDepth(py);
+
+      const col = this.add.rectangle(px, py - 3, 14, 10);
+      this.physics.add.existing(col, true);
+      staticColliders.add(col);
+
+      this.interactables.push({
+        id: `chest_${ch.id}`,
+        x: px,
+        y: py,
+        radius: 26,
+        label: 'Ironbound Chest',
+        actionHint: opened ? 'Inspect' : 'Open',
+        onInteract: () => {
+          const st = useGameStore.getState();
+          if (st.flags[flagKey]) {
+            st.showExamine('Ironbound Chest', 'Empty—you’ve already claimed its contents.');
+            return;
+          }
+          st.setFlag(flagKey, true);
+          sprite.setTexture('prop_chest_open');
+          if (ch.gold) st.applyEffects([{ type: 'addGold', amount: ch.gold }]);
+          if (ch.items) {
+            for (const it of ch.items) {
+              st.addItem(it.itemId, it.qty ?? 1);
+            }
+          }
+          st.showExamine(
+            'Treasure Found!',
+            ch.examineText ?? 'You pry open the ironbound chest and stow its loot.',
+          );
+        },
+      });
+    }
   }
 
   private renderGround(map: MapDefinition, staticColliders: Phaser.Physics.Arcade.StaticGroup): void {
@@ -391,10 +492,17 @@ export class WorldScene extends Phaser.Scene {
     this.lighting.update(time);
     this.ambiance.update(time, delta, this.player.x, this.player.y);
     this.npcSystem.update(delta, this.player.x, this.player.y, locked);
+    this.combatSystem.update(delta, locked);
+
+    if (this.portalCooldown > 0) {
+      this.portalCooldown = Math.max(0, this.portalCooldown - delta);
+    }
 
     if (locked) {
       this.player.setVelocity(0, 0);
-      this.player.play(`${this.playerSheetKey}_idle_${this.facing}`, true);
+      if (!store.combat) {
+        this.player.play(`${this.playerSheetKey}_idle_${this.facing}`, true);
+      }
       this.focusRing.setVisible(false);
       return;
     }
@@ -444,6 +552,26 @@ export class WorldScene extends Phaser.Scene {
 
     // Crisp Y-sorting depth
     this.player.setDepth(this.player.y);
+
+    // Check seamless map portals when walking across a trail boundary
+    if (this.portalCooldown <= 0) {
+      const ptx = this.player.x / TILE_SIZE;
+      const pty = this.player.y / TILE_SIZE;
+      for (const portal of this.mapDef.portals) {
+        if (
+          ptx >= portal.tileX &&
+          ptx <= portal.tileX + portal.tileW &&
+          pty >= portal.tileY &&
+          pty <= portal.tileY + portal.tileH
+        ) {
+          if (portal.targetMapId && portal.targetSpawnId) {
+            this.portalCooldown = 1000;
+            store.travelToMap(portal.targetMapId, portal.targetSpawnId);
+            return;
+          }
+        }
+      }
+    }
 
     // Find closest interactable in range
     let closest: InteractableTarget | null = null;

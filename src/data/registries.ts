@@ -1,16 +1,25 @@
-import type { DialogueScript, MapDefinition, NpcDefinition, QuestDefinition } from '@/types/game';
+import type {
+  DialogueScript,
+  EnemyDefinition,
+  MapDefinition,
+  NpcDefinition,
+  QuestDefinition,
+} from '@/types/game';
 import { ALDERBROOK_DIALOGUES } from './dialogues/alderbrookDialogues';
+import { ENEMY_BY_ID } from './enemies';
 import { ALDERBROOK_MAP } from './maps/alderbrook';
+import { ALDERBROOK_HILLS_MAP } from './maps/alderbrookHills';
 import { ALDERBROOK_NPCS } from './npcs/alderbrookNpcs';
 import { REGION1_QUESTS } from './quests/region1Quests';
 
 /**
  * Central content registries.
- * To expand the game with a new region, dungeon, NPC, dialogue, or quest,
+ * To expand the game with a new region, dungeon, NPC, enemy, dialogue, or quest,
  * register the new data module here (see docs/ADDING_CONTENT.md).
  */
 export const MAP_REGISTRY: Record<string, MapDefinition> = {
   [ALDERBROOK_MAP.id]: ALDERBROOK_MAP,
+  [ALDERBROOK_HILLS_MAP.id]: ALDERBROOK_HILLS_MAP,
 };
 
 export const NPC_REGISTRY: Record<string, NpcDefinition> = Object.fromEntries(
@@ -24,3 +33,5 @@ export const DIALOGUE_REGISTRY: Record<string, DialogueScript> = Object.fromEntr
 export const QUEST_REGISTRY: Record<string, QuestDefinition> = Object.fromEntries(
   REGION1_QUESTS.map((q) => [q.id, q]),
 );
+
+export const ENEMY_REGISTRY: Record<string, EnemyDefinition> = ENEMY_BY_ID;

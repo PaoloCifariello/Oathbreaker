@@ -255,9 +255,9 @@ export const ALDERBROOK_MAP: MapDefinition = {
       tileY: 1,
       tileW: 3,
       tileH: 1,
-      label: 'Alderbrook Hills & Vault I',
-      lockedText:
-        'Beyond the mossy archway lies the hill road to Vault I (The Sunken Cistern). That region opens in Milestone 3—for now, gather clues from Sera, Rowan, Maren, and Mirella in Alderbrook!',
+      label: 'Alderbrook Hills (Old Mill Trail)',
+      targetMapId: 'alderbrook_hills',
+      targetSpawnId: 'from_alderbrook',
     },
   ],
 };

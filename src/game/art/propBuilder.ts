@@ -223,6 +223,25 @@ export function buildPropTextures(scene: Phaser.Scene): void {
     p.rect(38, 13, 3, 4, W.grassDark);
   });
 
+  // 14b. Ironbound Treasure Chest (closed & opened!)
+  register('prop_chest_closed', 18, 16, (p) => {
+    p.rect(2, 4, 14, 10, W.woodMid);
+    p.rect(3, 5, 12, 4, W.woodLight);
+    p.hline(2, 8, 14, '#363c4a');
+    p.vline(5, 4, 10, '#464e61');
+    p.vline(12, 4, 10, '#464e61');
+    p.rect(8, 7, 2, 3, '#f2ca5c'); // gold clasp
+    p.px(8, 7, '#fff4b8');
+  });
+  register('prop_chest_open', 18, 16, (p) => {
+    p.rect(2, 2, 14, 5, W.woodDark);
+    p.rect(3, 3, 12, 3, '#1f1615');
+    p.rect(2, 7, 14, 7, W.woodMid);
+    p.vline(5, 7, 7, '#464e61');
+    p.vline(12, 7, 7, '#464e61');
+    p.rect(8, 8, 2, 2, '#d9a441');
+  });
+
   // 15. Ginger Village Cat (16x14 — 2 frames: curled tail-flick!)
   for (let frame = 0; frame < 2; frame++) {
     register(`wildlife_cat_${frame}`, 16, 14, (p) => {

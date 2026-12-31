@@ -295,6 +295,35 @@ export interface PortalDef {
 
 export type LightingPreset = 'golden_hour' | 'daylight' | 'dusk' | 'interior_warm';
 
+export interface EnemyDefinition {
+  id: string;
+  name: string;
+  title: string;
+  maxHp: number;
+  attack: number;
+  defense: number;
+  rewardGold: number;
+  dropItems: string[];
+  appearance: CharacterAppearance;
+}
+
+export interface MapEnemySpawn {
+  spawnId: string;
+  enemyId: string;
+  tileX: number;
+  tileY: number;
+  patrolRadius?: number;
+}
+
+export interface MapChestDef {
+  id: string;
+  tileX: number;
+  tileY: number;
+  gold?: number;
+  items?: Array<{ itemId: string; qty?: number }>;
+  examineText?: string;
+}
+
 export interface MapDefinition {
   id: string;
   name: string;
@@ -308,6 +337,8 @@ export interface MapDefinition {
   buildings: BuildingDef[];
   props: PropDef[];
   npcs: MapNpcSpawn[];
+  enemies?: MapEnemySpawn[];
+  chests?: MapChestDef[];
   wildlife: WildlifeSpawn[];
   portals: PortalDef[];
 }
