@@ -12,36 +12,40 @@ src/
   data/                  # Declarative, expandable game content
     palettes.ts          # Cohesive curated warm fantasy color ramps (skin, hair, outfits, stone, foliage)
     ancestries.ts        # Visual anatomies & skin ramps (used for heroes and diverse world NPCs)
-    items.ts             # Weapons, armor, headgear, accessories, runes (extensible registry)
+    items.ts             # Weapons, armor, headgear, cloaks, consumables, materials & runes
+    enemies.ts           # Roaming enemy archetypes, stats, drops & layered visuals
     npcs/                # Modular NPC & companion definitions (one file per region or major cast)
     dialogues/           # Branching dialogue scripts with condition/effect DSL
     quests/              # Main & side quest definitions + stage objectives
-    maps/                # Data-driven region maps (tiles, buildings, props, wildlife, spawns, portals)
-    registries.ts        # Central typed lookup tables for maps, NPCs, dialogues, quests, items
+    maps/                # Data-driven region maps (alderbrook.ts, alderbrookHills.ts, etc.)
+    registries.ts        # Central typed lookup tables for maps, NPCs, enemies, dialogues, quests
   store/
-    gameStore.ts         # Zustand state: screen phase, player, flags, quests, relationships, time, saves
+    gameStore.ts         # Zustand state: player, HP, gear/inventory/dyes, combat, quests, clues, saves
   game/
-    events.ts            # Typed event bus for imperative game actions (toast, portrait, camera shake, etc.)
+    events.ts            # Typed event bus (appearance, travel, time, combat actions & timing taps)
     art/
-      pixelCanvas.ts     # Low-level crisp pixel drawing helpers (shading, dither, outlines, palettes)
-      characterCompositor.ts  # 24x32 layered chibi spritesheet + 32x32 dialogue portrait generator
+      pixelCanvas.ts     # Low-level crisp pixel drawing helpers (shading, outlines, palettes)
+      characterCompositor.ts  # High-detail 32x40 layered chibi spritesheet + portrait generator
       tilesetBuilder.ts  # Hand-crafted 16x16 terrain tiles, roofs, walls, animated water, windows
-      propBuilder.ts     # Hand-crafted multi-tile props (trees, forge, fountain, cat, lanterns, signs)
+      propBuilder.ts     # Hand-crafted props (trees, forge, fountain, chests, cat, lanterns, signs)
     systems/
-      AmbianceSystem.ts  # Footstep dust, rustling grass, startling birds, butterflies, chimney smoke, forge sparks
+      AmbianceSystem.ts  # Footstep dust, rustling grass, startling birds, butterflies, smoke, sparks
       LightingSystem.ts  # Time-of-day golden-hour/dusk tint + warm flickering radial lantern/forge glow
-      NpcSystem.ts       # Y-sorted NPCs, idle micro-behaviors (hammering, strumming, tail-flick), head-turning, ambient chatter
-      InteractionSystem.ts # Proximity detection, crisp floating prompt badge, examine/dialogue/portal triggers
+      NpcSystem.ts       # Y-sorted NPCs, idle micro-behaviors, head-turning, ambient chatter
+      CombatSystem.ts    # Seamless on-map Chrono Trigger / Sea of Stars turn-based + timed-hit combat
     scenes/
       BootScene.ts       # Generates core tileset/prop atlases once and boots into WorldScene
-      WorldScene.ts      # Data-driven map loader, smooth player movement, camera, collisions, systems orchestration
+      WorldScene.ts      # Data-driven map loader, seamless portals, chests, smooth movement & systems
     PhaserGame.tsx       # React wrapper that mounts/destroys Phaser cleanly
   ui/
-    CharacterCreator.tsx # Live animated preview character customization + origin hook
-    HudOverlay.tsx       # Minimal atmospheric HUD (location plaque, time, active objective, quick keys)
-    DialogueOverlay.tsx  # Branching Witcher-style dialogue box with pixel portrait, choices & reputation badges
-    JournalModal.tsx     # Quest log, clues/lore notes, relationships tracker
-    ExamineToast.tsx     # Atmospheric literary narration bar for examining world objects
+    CharacterCreator.tsx # Streamlined classless traveler creator (Name + Look)
+    HudOverlay.tsx       # Compact HP/location plaque, quick buttons, interaction prompt & toasts
+    CombatOverlay.tsx    # Snappy 4-action battle bar + golden Timed Crit & cyan Timed Parry gauge
+    DialogueOverlay.tsx  # Branching Witcher-style dialogue box with pixel portrait & tone badges
+    InventoryModal.tsx   # Gear & Satchel with live paper-doll preview and visible equipment swapping
+    TailorModal.tsx      # Corin's Outfitter & Dye Vat (buy weapons/outfits/hats/cloaks + re-dye gear)
+    ForgeModal.tsx       # Bram's Hearth & Anvil (+1 to +5 visual reforging & Fire/Frost/Shadow runes)
+    JournalModal.tsx     # Quests, Detective Clues, and People/Bonds sheet
     styles.css           # Warm parchment & iron pixel-fantasy styling
 ```
 
@@ -70,11 +74,9 @@ src/
 
 ## 3. Planned Milestone Extensions (Where Future Systems Plug In)
 
-- **Milestone 2 (Combat, Gear, Smithing & Dyes):**
-  - `src/game/systems/CombatSystem.ts` — On-map Chrono Trigger / Sea of Stars turn-based + timed-hit controller attached to `WorldScene`.
-  - `src/ui/CombatOverlay.tsx`, `src/ui/InventoryModal.tsx`, `src/ui/ForgeModal.tsx`, `src/ui/TailorModal.tsx` (buy new gear/cloaks/hats & recolor/dye equipped outfits in towns!).
-- **Milestone 3 (Dungeons & Puzzles):**
-  - `src/game/systems/PuzzleSystem.ts` — Reusable dungeon mechanics (Fire-rune braziers, Frost-rune water switches, pressure plates, cracked walls, locked gates) driven by map object properties.
-- **Milestone 4 (Companions & Cottage):**
-  - `src/game/systems/FollowerSystem.ts` — Trail-following path recorder for active mission companions.
-  - `src/data/cottage.ts` + `src/ui/CottageModal.tsx` — Modest Fable-style cottage furnishings & partner cohabitation state.
+- **Milestone 3 (Vault I Dungeon, Puzzles & Chapter 1 Quests):**
+  - `src/game/systems/PuzzleSystem.ts` — Reusable Zelda-style dungeon mechanics (Fire-rune braziers, Frost-rune water switches, pressure plates, cracked walls, locked gates) driven by map object properties.
+  - `src/data/maps/sunkenCistern.ts` — Vault I dungeon with mini-boss & Chapter 1 mystery resolution.
+- **Milestone 4 (Sporadic Companions, Romance & Modest Cottage):**
+  - `src/game/systems/FollowerSystem.ts` — Trail-following path recorder for temporary mission companions + Dual-Tech combat combos.
+  - `src/data/cottage.ts` + `src/ui/CottageModal.tsx` — Modest Fable-style Maple Lane cottage purchase, furnishings & partner cohabitation.

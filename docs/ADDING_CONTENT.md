@@ -96,7 +96,7 @@
 
 ---
 
-## 5. Adding Weapons, Armor & Runes
+## 5. Adding Weapons, Armor, Outfits, Dyes & Enemies
 
-1. Add an `ItemDefinition` in `src/data/items.ts`.
-2. Weapons and headgear can specify a visual style (`visualWeapon`, `visualAccessory`) understood by `src/game/art/characterCompositor.ts` so equipping or upgrading (`+1` to `+5`) immediately changes the character's in-world sprite.
+1. **Items & Gear:** Add an `ItemDefinition` in `src/data/items.ts`. Weapons can set `visualWeapon` (`sword`, `dagger`, `staff`, `bow`, `hammer`), `skillName`, and `attackBonus`; armor/headgear/cloaks set `visualOutfitColorIndex`, `visualPauldrons`, `visualAccessory`, or `visualCloakColorIndex`. To stock an item at **Corin’s Outfitter**, add its ID to `TAILOR_SHOP_STOCK`.
+2. **Roaming Enemies:** Add an `EnemyDefinition` in `src/data/enemies.ts` (automatically registered in `ENEMY_REGISTRY`), then drop spawn entries into any map’s `enemies` array (`src/data/maps/*.ts`) — `CombatSystem` spawns, patrols, and runs seamless on-map timed-hit battles automatically!

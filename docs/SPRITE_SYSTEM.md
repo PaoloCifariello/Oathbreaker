@@ -8,11 +8,11 @@
 
 1. **Colored Dark Outlines:** Never outline sprites with pure `#000000`. Use warm deep umber (`#26191a`) or midnight indigo (`#1e1b2e`) so sprites feel rich and painterly like classic SNES/modern indie chibi art.
 2. **4-Tone Color Ramps:** Every material (skin, wood, stone, foliage, hair, cloth, steel) uses a curated ramp of `[outline, shadow, base, highlight]` defined in `src/data/palettes.ts`.
-3. **Chibi Proportions (24×32 Character Canvas):**
-   - Large expressive head (12×11 px) with visible eyes (including specular highlight & **blinking frame**!), distinct ancestry silhouettes (elf ears, dwarf braided beards, orc tusks, goblin wide ears, dragonkin horns/snout/tail, tiefling curved horns & tail).
-   - Compact torso with shaded tunic, belt + buckle, optional cloak, and swinging arms/feet.
+3. **High-Detail Chibi Proportions (32×40 Character Canvas):**
+   - Large expressive sculpted head (16×13 px) with eyebrows, 3×3 detailed eyes (white sclera, colored iris, pupil, specular catchlight + blinking frame), warm cheek blush, clean natural chin/expression, and distinct ancestry silhouettes for world NPCs (elf ears, dwarf braided beards, orc tusks, goblin wide ears, dragonkin horns/tail, tiefling curved horns & tail).
+   - Detailed layered torso with linen collar, shaded tunic folds, leather belt + gilded buckle + side pouch, cuffed sleeves, cuffed leather boots, optional steel pauldrons, and flowing cloaks.
    - Grounded soft elliptical shadow beneath every entity and prop.
-4. **Directional & Expressive Animation Sheet Layout (24×32 per frame, 4 columns × 4 rows):**
+4. **Directional & Expressive Animation Sheet Layout (32×40 per frame, 4 columns × 4 rows):**
    - **Rows:** `0 = Down`, `1 = Left`, `2 = Right`, `3 = Up`
    - **Columns:**
      - `0 = Idle A` (resting posture)
@@ -42,7 +42,7 @@ Layers are composited back-to-front per direction and frame:
 
 ## 3. World Tiles & Micro-Details (`tilesetBuilder.ts` & `propBuilder.ts`)
 
-- **Tile Size:** `16×16` logical pixels, rendered at `3×` crisp integer zoom (`48×48` on screen).
+- **Tile Size:** `16×16` logical pixels, rendered at crisp **`2×` integer zoom** alongside `32×40` high-detail chibi character sprites (baked static ground canvas for zero camera tile seams).
 - **Organic Variety:** Grass, cobble, and dirt each generate **4 seeded visual variants** (tiny pebbles, wildflower specks, mossy mortar cracks, clover tufts) so no floor ever looks like a flat repeating checkerboard.
 - **Depth & Overhangs:** Buildings draw grounded shadows, timber-framed stone walls, glowing shuttered windows, flower boxes, and pitched shingle roofs whose upper eaves sort *above* the player when walking behind them.
 - **Living Props:**
