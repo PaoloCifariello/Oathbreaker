@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { MAP_REGISTRY, QUEST_REGISTRY } from '@/data/registries';
 import { useGameStore } from '@/store/gameStore';
 
@@ -25,6 +26,8 @@ export function HudOverlay() {
   const closeExamine = useGameStore((s) => s.closeExamine);
   const saveToLocal = useGameStore((s) => s.saveToLocal);
 
+  const [trackerTucked, setTrackerTucked] = useState(false);
+
   const mapName = MAP_REGISTRY[currentMapId]?.name ?? 'Alderbrook';
   const mainQuestState = quests['mq_ironbound_silence'];
   const mainQuestDef = QUEST_REGISTRY['mq_ironbound_silence'];
@@ -35,7 +38,7 @@ export function HudOverlay() {
 
   return (
     <div className="hud-layer">
-      {/* Top-Left Compact Location & Health Plaque */}
+      {/* Top-Left Compact Pixel-Beveled Location, Health & Tuckable 1-Line Objective */}
       <div className="hud-top-left">
         <div className="location-plaque">
           <div className="location-row">
@@ -45,20 +48,37 @@ export function HudOverlay() {
           <div className="hp-bar-wrap">
             <div className="hp-bar-fill" style={{ width: `${hpPct}%` }} />
             <span className="hp-bar-text">
-              {playerName} • HP {hp}/{maxHp}
+              {playerName} • {hp}/{maxHp}
             </span>
           </div>
           <div className="location-meta">{TIME_LABELS[timeOfDay]}</div>
         </div>
+
         {activeStage && !combat && (
-          <div className="objective-pill" onClick={() => toggleModal('journal')}>
-            <span className="obj-diamond">◆</span>
-            <span>{activeStage.text}</span>
+          <div className={`objective-bar ${trackerTucked ? 'tucked' : ''}`}>
+            <button
+              type="button"
+              className="obj-tuck-btn"
+              title={trackerTucked ? 'Show objective' : 'Hide objective while roaming'}
+              onClick={() => setTrackerTucked((v) => !v)}
+            >
+              {trackerTucked ? '▸' : '▾'}
+            </button>
+            {!trackerTucked && (
+              <button
+                type="button"
+                className="obj-text-btn"
+                onClick={() => toggleModal('journal')}
+              >
+                <span className="obj-diamond">◆</span>
+                <span className="obj-line">{activeStage.text}</span>
+              </button>
+            )}
           </div>
         )}
       </div>
 
-      {/* Top-Right Quick Controls */}
+      {/* Top-Right Viewport-Safe Action Bar (wraps cleanly on narrow panes — never clips!) */}
       {!combat && (
         <div className="hud-top-right">
           <button type="button" className="hud-btn" onClick={() => toggleModal('inventory')}>
@@ -68,7 +88,7 @@ export function HudOverlay() {
             [J] Quests
           </button>
           <button type="button" className="hud-btn" onClick={() => cycleTimeOfDay()}>
-            [T] {timeOfDay === 'dusk' ? '☾ Dusk' : timeOfDay === 'golden_hour' ? '☀ Gold' : '☀ Day'}
+            [T] {timeOfDay === 'dusk' ? 'Dusk' : timeOfDay === 'golden_hour' ? 'Gold' : 'Day'}
           </button>
           <button type="button" className="hud-btn" onClick={() => saveToLocal()}>
             Save
@@ -92,21 +112,21 @@ export function HudOverlay() {
         <div className="examine-bar" onClick={() => closeExamine()}>
           <div className="examine-title">{examineNotice.title}</div>
           <p className="examine-text">{examineNotice.text}</p>
-          <div className="examine-hint">Press [E] / [Space] or walk away to close</div>
+          <div className="examine-hint">[E] / [Space] or walk to close</div>
         </div>
       )}
 
-      {/* Bottom Floating Interaction Badge */}
+      {/* Bottom Crisp Pixel-Beveled Interaction Badge */}
       {nearbyPrompt && !activeDialogue && !examineNotice && !combat && (
         <div className="interact-prompt">
           <span className="keycap">E</span>
           <span className="prompt-action">{nearbyPrompt.actionHint}</span>
-          <span className="prompt-sep">—</span>
+          <span className="prompt-sep">·</span>
           <span className="prompt-target">{nearbyPrompt.label}</span>
         </div>
       )}
 
-      {/* Bottom-Left Subtle Controls Whisper */}
+      {/* Bottom-Left Controls Whisper */}
       {!activeDialogue && !combat && (
         <div className="controls-whisper">
           WASD: Move • E: Interact • I: Gear • J: Quests • T: Time
