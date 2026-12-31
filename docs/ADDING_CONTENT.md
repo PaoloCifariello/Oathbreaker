@@ -70,15 +70,31 @@
 
 ---
 
-## 4. Adding a Branching Dialogue
+## 4. Adding Declarative Dialogue Rules (Fact Blackboard + i18n)
 
-1. Author a `DialogueScript` in `src/data/dialogues/` or your pack.
-2. Follow the **Anti-Bloat Rule**:
-   - **~18–25 words max** per node `text` (supports `{playerName}` interpolation).
-   - **2–3 choices max** per node, each with an optional subtle RPG tone tag (`'quest' | 'insight' | 'flirt' | 'blunt' | 'oath'`).
-   - Portrait renders automatically from `speakerNpcId` via the `32×40` compositor.
-   - Supported `effects`: `setFlag`, `startQuest`, `advanceQuest`, `completeQuest`, `changeAffinity`, `addGold`, `giveItem`, `unlockRune`, `openModal`, `addClue`, `petCat`.
-3. Register in `DIALOGUE_REGISTRY` (`src/data/registries.ts`).
+Never write prose strings or nested `if/else` branching inside NPC dialogue code. Every pack plugs in declarative rules via `registerDialogueRules(packId, rules)` and localized strings via `registerLocaleSlice(packId, { en, it })`:
+
+```ts
+// Example: plugging a side quest or future `dlc-hearts-and-flings` beat into an existing NPC
+registerDialogueRules('my-pack-id', [{
+  id: 'mirella_dusk_toast', speaker: 'npc_mirella', priority: 60, once: true,
+  when: [
+    { fact: 'core.timePhase', op: 'eq', value: 'dusk' },
+    { fact: 'npc.npc_mirella.trust', op: 'gte', value: 2 },
+  ],
+  textKey: 'dlg.mirella.dusk_toast',
+  choices: [
+    { labelKey: 'dlg.mirella.dusk_toast.c0', tag: 'flirt', nextNodeId: null,
+      effects: [{ type: 'adjustBond', npcId: 'npc_mirella', delta: 1 }, { type: 'set', fact: 'flag.mirella_toast_done', value: true }] },
+    { labelKey: 'dlg.mirella.dusk_toast.c1', tag: 'leave', nextNodeId: null },
+  ],
+}]);
+```
+
+- **Priority ladder:** `90+` pack epilogues > `70–85` quest stages > `50–60` live `player.equipTags` / romance beats > `30–40` first-meet intros (`once: true`) > `10–25` context-aware return barks.
+- **Semantic choice tags:** Always tag merchant shops with `'shop'`, blacksmith forging with `'forge'`, exits with `'leave'`, and story clues/objectives with `'lead'` (never tag a shop button `'lead'`).
+- **Gender agreement (`en` + `it`):** Use `{ m: '...', f: '...' }` entries in `registerLocaleSlice` for player-directed greetings/adjectives (e.g., `Benvenuto`/`Benvenuta`).
+- **Validate before committing:** Run `npm run validate:narrative` to verify rule IDs, `nextNodeId` links, fact prefixes, quest/item/clue references, and strict EN/IT parity.
 
 ---
 
@@ -109,7 +125,7 @@ See [docs/ROADMAP.md](ROADMAP.md) for the **Parked Future DLC Backlog** (never i
 - **Pack ID:** `<snake_case_pack_id>` (lives in `src/data/packs/<pack_id>/`)
 - **Player Fantasy & Opt-In Loop:** 1–2 sentences on why it's fun, tactile, and chore-free (no deadlines / decay meters / icon spam).
 - **Map / Portal Hook:** Which existing map(s) connect to it (or which existing map gains a new interactable/NPC) via `{ targetMapId, targetSpawnId }` or declarative spawn hook.
-- **Data Registries Touched:** Exact registries updated (`MAP_REGISTRY`, `NPC_REGISTRY`, `DIALOGUE_REGISTRY`, `QUEST_REGISTRY`, `ENEMY_REGISTRY`, `ITEM_REGISTRY`, `PACK_REGISTRY`).
+- **Data Registries Touched:** Exact registries updated (`MAP_REGISTRY`, `NPC_REGISTRY`, `registerDialogueRules`, `registerLocaleSlice`, `QUEST_REGISTRY`, `ENEMY_REGISTRY`, `ITEM_REGISTRY`, `PACK_REGISTRY`).
 - **Save-State Slice & Migration Defaults:**
   - Namespace: `packs.<pack_id>`
   - Default hydrated state shape (guarantees older saves load cleanly with zero data loss):

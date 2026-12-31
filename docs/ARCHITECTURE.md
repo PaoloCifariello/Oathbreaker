@@ -17,8 +17,9 @@ The engine owns **only reusable mechanics** and never hardcodes region IDs, NPC 
 - **Inventory, Visible Gear, Dyes & Forging** (`gameStore.ts`, `InventoryModal.tsx`, `TailorModal.tsx`, `ForgeModal.tsx`)
 - **Real-Time Action Combat & Direct Rune Casting** (`ActionCombatSystem.ts`, `HudOverlay.tsx`)
 - **Procedural Web Audio / SFX** (`AudioSystem.ts`)
-- **Modular Multi-Language (`i18n`) Layer** (`src/i18n/`, `registerLocaleSlice()`, gender-agreement `{m|f}` + EN/IT dictionaries)
-- **Save / Load & Hydration** (`gameStore.ts`, `schemaVersion: 4`)
+- **Modular Multi-Language (`i18n`) Layer** (`src/i18n/`, `registerLocaleSlice()`, gender-agreement `{m|f}` + EN/IT dictionaries, dev warnings on missing keys)
+- **Fact Blackboard & Rule-Scored Dialogue Engine** (`src/systems/narrative/`, `registerDialogueRules()`, live derived `player.equipTags`, composable `NarrativeEffect`s, `window.__OATH_DEBUG__`)
+- **Save / Load & Hydration** (`gameStore.ts`, `schemaVersion: 5`, automatic legacy migration into `facts` blackboard)
 - **UI Shell** (`HudOverlay.tsx`, `DialogueOverlay.tsx`, `JournalModal.tsx` People Directory, `VisualShopModal.tsx`)
 
 ### Content & Expansion Packs Layer (Pluggable)
@@ -39,14 +40,16 @@ src/
     items.ts             # Base weapons, armor, headgear, cloaks, consumables, materials & runes
     enemies.ts           # Base enemy archetypes, stats, drops & layered visuals
     npcs/                # Base region NPC & companion definitions
-    dialogues/           # Base branching dialogue scripts with condition/effect DSL
+    dialogues/           # Base declarative dialogue rules (alderbrookRules.ts) & EN/IT slice (alderbrookLocales.ts)
     quests/              # Base main & side quest definitions + stage objectives
     maps/                # Data-driven region maps (alderbrook.ts, alderbrookHills.ts, etc.)
-    packs/               # Self-contained DLC packs (e.g., region1Vault1/)
+    packs/               # Self-contained DLC packs (e.g., region1Vault1/ with its own dialogueRules.ts + locales.ts)
     registries.ts        # Central typed lookup tables merging base content + PACK_REGISTRY
-  i18n/                  # Modular EN/IT localization engine (registerLocaleSlice, gender agreement, fallback)
+  systems/
+    narrative/           # Scoped Fact Blackboard, predicate evaluator, rule-scored dialogue selector & effect runner
+  i18n/                  # Modular EN/IT localization engine (registerLocaleSlice, gender agreement, fallback, dev warnings)
   store/
-    gameStore.ts         # Zustand state: player, bodyFrame, locale, pins, gear/dyes, runes, quests, pack slices, v4 saves
+    gameStore.ts         # Zustand state: player, bodyFrame, locale, pins, gear/dyes, runes, facts blackboard, quests, pack slices, v5 saves
   game/
     events.ts            # Typed event bus (appearance, travel, time, direct rune casts & shadow echo)
     art/
@@ -100,7 +103,23 @@ src/
 
 ---
 
-## 4. Save-Safe Expansion Contract (Versioned Hydration)
+## 4. Fact Blackboard & Rule-Scored Dialogue Contract
+
+All NPC conversations and reactive world beats run through `src/systems/narrative/` instead of monolithic hardcoded dialogue maps:
+
+- **Scoped Fact Blackboard (`state.facts` + live derived facts):**
+  - Persisted namespaced keys: `seen.<ruleId>`, `flag.<name>`, `npc.<id>.met`, `npc.<id>.trust`, and pack-scoped keys (e.g., `vault1.waterLevel`, `vault1.twistWitnessed`).
+  - Live derived keys (never saved stale): `core.timePhase`, `core.mapId`, `player.bodyFrame`, `player.equipTags` (computed live from currently equipped gear such as `shinobi_mask`, `style_shinobi`, `style_spellsword`, `weapon_drawn`), `quest.<id>.stage`, and `quest.<id>.completed`.
+- **Pluggable Per-Pack Rules (`registerDialogueRules(packId, rules)`):**
+  - Each pack registers its own `DialogueRule[]` (`id`, `speaker`, `priority`, optional `once`/`cooldown`, `when` predicates, required `textKey`, and 1–3 `choices` with required `labelKey`, semantic `tag` such as `shop | forge | lead | insight | flirt | leave | action | blunt | oath | origin`, optional `nextNodeId`, and composable `effects`).
+  - On talk, the engine filters eligible entry rules for `speaker`, skips exhausted `once` rules and cooldowns, selects the highest `priority` (deterministic tie-break by `id`), marks `seen.<id>`, and runs choice effects cleanly.
+- **Validation & Dev Testing:**
+  - `npm run validate:narrative` (`scripts/validateNarrative.ts`) verifies zero duplicate rule IDs, zero broken `nextNodeId` / item / quest / clue references, zero wrong shop/forge tags, valid fact prefixes, and strict 100% EN ↔ IT key parity.
+  - `window.__OATH_DEBUG__` exposes `getFacts()`, `getLastMatch()`, `setFact()`, `setBodyFrame()`, `setLocale()`, and `inspectSpeaker(npcId)` for instant playtesting.
+
+---
+
+## 5. Save-Safe Expansion Contract (Versioned Hydration)
 
 Because new DLC packs will be added iteratively over time, **saves must never break or lose player progress** when a new pack ships:
 

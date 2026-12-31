@@ -21,9 +21,10 @@ Read this file first before modifying code. You do **not** need to read the enti
 ## 2. Commands
 
 ```bash
-npm run dev        # Start local dev server (http://localhost:5173)
-npm run typecheck  # Strict TypeScript check (must pass with 0 errors)
-npm run build      # Typecheck + production bundle
+npm run dev                # Start local dev server (http://localhost:5173)
+npm run typecheck          # Strict TypeScript check (must pass with 0 errors)
+npm run validate:narrative # Validate Fact Blackboard rules, references & EN/IT parity
+npm run build              # Typecheck + production bundle
 ```
 
 ---
@@ -45,8 +46,9 @@ npm run build      # Typecheck + production bundle
 3. **Open-World "RDR2-Style" Agency Without Chores:**
    - Players must be free to ignore the main mystery indefinitely—buy/furnish a modest home, hang out in town, fish, forage, cook, farm, camp, pet animals, dye gear, or wander off into ruins.
    - Keep side activities tactile and opt-in: **no forced deadlines, no daily chore meters that punish skipping, and no cluttered map-icon spam.**
-4. **Anti-Bloat / Zero Wall-of-Text Rule:**
+4. **Anti-Bloat / Zero Wall-of-Text & Declarative Narrative Rule:**
    - Dialogue must stay punchy and cinematic: **max ~18–25 words per box** and **2–3 choices max**.
+   - **Never write prose strings or nested `if/else` branching directly inside NPC dialogue code—always author declarative rules (`registerDialogueRules`) referencing `en` + `it` keys (`registerLocaleSlice`) and run `npm run validate:narrative`.**
    - Prefer visual/environmental clues (footprints, props, locked levers, lit braziers) over text dumps or notebook homework.
    - Keep the HUD objective pinned to a **single short line**, with the ability to tuck/hide the tracker away when freely roaming or living in the world.
 5. **Exploration & Spatial Puzzles First, Scarce Intentional Combat:**
