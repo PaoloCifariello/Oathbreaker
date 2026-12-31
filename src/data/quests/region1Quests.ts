@@ -19,7 +19,11 @@ export const REGION1_QUESTS: QuestDefinition[] = [
       },
       {
         id: 'follow_north_trail',
-        text: 'Follow muddy tracks north to Alderbrook Hills',
+        text: 'Follow tracks north to Old Mill Woods & Vault I',
+      },
+      {
+        id: 'uncover_sanctum',
+        text: 'Drain Vault I’s atrium and search its Sanctum',
       },
     ],
   },

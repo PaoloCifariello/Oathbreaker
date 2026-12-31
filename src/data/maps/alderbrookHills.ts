@@ -25,12 +25,12 @@ function buildHillsGround(): GroundTileType[][] {
   // Winding dirt trailhead from Alderbrook's north arch up toward Old Mill Woods
   fill(15, 11, 3, 19, 'dirt');
   fill(15, 8, 3, 3, 'bridge'); // wooden bridge over hill brook
-  fill(15, 3, 3, 5, 'dirt');
+  fill(15, 0, 3, 8, 'dirt');
   // West clearing trail (Relic-hunter camp)
   fill(6, 15, 10, 2, 'dirt');
   // East wildflower ridge trail (Secret Chest clearing)
   fill(18, 16, 10, 2, 'dirt');
-  // Ancient mossy stone forecourt in front of the collapsed Old Mill pass
+  // Ancient mossy stone forecourt in front of the open Old Mill pass
   fill(12, 2, 9, 4, 'stone_plaza');
 
   // Lush tall grass & wildflowers
@@ -54,20 +54,21 @@ export const ALDERBROOK_HILLS_MAP: MapDefinition = {
   lightingPreset: 'golden_hour',
   spawnPoints: {
     from_alderbrook: { tileX: 16, tileY: 26, facing: 'up' },
+    from_old_mill: { tileX: 16, tileY: 5, facing: 'down' },
   },
   ground: buildHillsGround(),
   buildings: [],
   props: [
-    // Collapsed Limestone Pass leading onward into Old Mill Woods & Vault I
+    // Open Stone Arch leading onward into Old Mill Woods & Vault I
     {
-      id: 'old_mill_sealed_gate',
-      kind: 'sealed_gate',
+      id: 'old_mill_open_arch',
+      kind: 'stone_arch',
       tileX: 16,
       tileY: 2,
-      solid: true,
-      examineTitle: 'Sealed Trail to Old Mill Woods & Vault I',
+      solid: false,
+      examineTitle: 'Old Mill Pass',
       examineText:
-        'Fallen limestone boulders choke the pass into Old Mill Woods and Vault I (The Sunken Cistern). Fresh boot prints vanish between the stones.',
+        'Fallen stones have been dragged aside. Fresh river-clay tracks lead straight north into Old Mill Woods and Vault I.',
     },
     {
       id: 'old_mill_sign',
@@ -77,7 +78,7 @@ export const ALDERBROOK_HILLS_MAP: MapDefinition = {
       solid: true,
       examineTitle: 'Old Mill Pass Marker',
       examineText:
-        'NORTH: Old Mill Woods → Vault I (The Sunken Cistern). Pass clears in the upcoming Vault I expansion pack.',
+        'NORTH: Old Mill Woods → Vault I (The Sunken Cistern). Beware relic-looters and flooded sluices.',
     },
 
     // Immediate Trailhead Storytelling near South Entrance
@@ -214,6 +215,16 @@ export const ALDERBROOK_HILLS_MAP: MapDefinition = {
     { kind: 'butterfly', tileX: 26, tileY: 4 },
   ],
   portals: [
+    {
+      id: 'portal_to_old_mill',
+      tileX: 15,
+      tileY: 0,
+      tileW: 3,
+      tileH: 2,
+      label: 'Enter Old Mill Woods',
+      targetMapId: 'old_mill_woods',
+      targetSpawnId: 'south_pass',
+    },
     {
       id: 'portal_back_alderbrook',
       tileX: 15,

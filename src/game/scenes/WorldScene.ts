@@ -574,7 +574,7 @@ export class WorldScene extends Phaser.Scene {
               st.healPlayer(15);
               st.pushToast('Warmed by spiced cider (+15 HP)', 'affinity');
             }
-            if (pr.onExamineEffects) {
+            if (pr.onExamineEffects && (!pr.onExamineFlag || !st.flags[pr.onExamineFlag])) {
               st.applyEffects(pr.onExamineEffects);
             }
             st.showExamine(pr.examineTitle ?? 'Notice', pr.examineText!, pr.onExamineFlag);

@@ -14,13 +14,14 @@ import { ALDERBROOK_MAP } from './maps/alderbrook';
 import { ALDERBROOK_HILLS_MAP } from './maps/alderbrookHills';
 import { ALDERBROOK_INTERIORS } from './maps/alderbrookInteriors';
 import { ALDERBROOK_NPCS } from './npcs/alderbrookNpcs';
+import { REGION1_VAULT1_PACK } from './packs/region1Vault1';
 import { REGION1_QUESTS } from './quests/region1Quests';
 
 /**
  * Registered pluggable expansion packs ("Personal DLCs").
  * Each pack is self-contained under src/data/packs/<packId>/ and merged cleanly below.
  */
-const REGISTERED_PACKS: PackDefinition[] = [];
+const REGISTERED_PACKS: PackDefinition[] = [REGION1_VAULT1_PACK];
 
 export const PACK_REGISTRY: Record<string, PackDefinition> = Object.fromEntries(
   REGISTERED_PACKS.map((p) => [p.id, p]),

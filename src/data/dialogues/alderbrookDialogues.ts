@@ -14,6 +14,7 @@ export const ALDERBROOK_DIALOGUES: DialogueScript[] = [
     id: 'dlg_rowan',
     entryNodeId: 'intro',
     conditionalEntries: [
+      { condition: { type: 'hasFlag', flag: 'vault1_twist_witnessed' }, nodeId: 'epilogue_vault1' },
       { condition: { type: 'hasFlag', flag: 'rowan_saw_prints_react' }, nodeId: 'after_prints' },
       { condition: { type: 'hasFlag', flag: 'clue_tower_prints' }, nodeId: 'react_prints' },
       { condition: { type: 'hasFlag', flag: 'tower_unbarred' }, nodeId: 'waiting_tower' },
@@ -130,6 +131,21 @@ export const ALDERBROOK_DIALOGUES: DialogueScript[] = [
         text: '"Stay sharp past the Northern Arch, {playerName}. Once the magistrate arrives, I’ll catch up on the Cistern trail."',
         choices: [{ text: 'See you on the ridge, Rowan.', nextNodeId: null }],
       },
+      epilogue_vault1: {
+        id: 'epilogue_vault1',
+        speakerName: 'Rowan Hale',
+        speakerTitle: 'Oathsworn Squire',
+        speakerNpcId: 'npc_rowan',
+        text: '"A secret tunnel straight from Vault I into Haldor’s floor? Forty years he wasn’t guarding a monster—he was hiding someone."',
+        choices: [
+          {
+            text: 'And whoever lived down there finally walked out.',
+            tag: 'oath',
+            nextNodeId: null,
+            effects: [{ type: 'changeAffinity', npcId: 'npc_rowan', delta: 1 }],
+          },
+        ],
+      },
     },
   },
 
@@ -140,6 +156,7 @@ export const ALDERBROOK_DIALOGUES: DialogueScript[] = [
     id: 'dlg_sera',
     entryNodeId: 'first_meet',
     conditionalEntries: [
+      { condition: { type: 'hasFlag', flag: 'vault1_twist_witnessed' }, nodeId: 'epilogue_vault1' },
       { condition: { type: 'hasFlag', flag: 'clue_tower_prints' }, nodeId: 'after_tower' },
       { condition: { type: 'hasFlag', flag: 'flirted_sera_early' }, nodeId: 'return_flirt' },
       { condition: { type: 'hasFlag', flag: 'met_sera' }, nodeId: 'return_chat' },
@@ -242,6 +259,21 @@ export const ALDERBROOK_DIALOGUES: DialogueScript[] = [
         text: '"Rowan’s still hovering by Haldor’s steps. Get inside that tower, then we’ll see who reaches the Hills first."',
         choices: [{ text: 'Later, Sera.', nextNodeId: null }],
       },
+      epilogue_vault1: {
+        id: 'epilogue_vault1',
+        speakerName: 'Sera Vance',
+        speakerTitle: 'Relic Hunter',
+        speakerNpcId: 'npc_sera',
+        text: 'Her cocky grin vanishes. "Forty years in a velvet chair with chiselled silver coins? {playerName}... I think I know who the sixth name is."',
+        choices: [
+          {
+            text: 'Save that confession for our next fire, Sera.',
+            tag: 'flirt',
+            nextNodeId: null,
+            effects: [{ type: 'changeAffinity', npcId: 'npc_sera', delta: 1 }],
+          },
+        ],
+      },
     },
   },
 
@@ -252,6 +284,7 @@ export const ALDERBROOK_DIALOGUES: DialogueScript[] = [
     id: 'dlg_maren',
     entryNodeId: 'intro',
     conditionalEntries: [
+      { condition: { type: 'hasFlag', flag: 'vault1_twist_witnessed' }, nodeId: 'epilogue_vault1' },
       { condition: { type: 'hasFlag', flag: 'maren_rewarded' }, nodeId: 'after_reward' },
       { condition: { type: 'hasFlag', flag: 'inspected_arch_keystone' }, nodeId: 'arch_report' },
       { condition: { type: 'hasFlag', flag: 'met_maren' }, nodeId: 'waiting_arch' },
@@ -336,6 +369,14 @@ export const ALDERBROOK_DIALOGUES: DialogueScript[] = [
         speakerNpcId: 'npc_maren',
         text: '"The Oath Stone north in Alderbrook Hills is humming even louder. Check the fissure up there when you’re ready."',
         choices: [{ text: 'Will do, Maren.', nextNodeId: null }],
+      },
+      epilogue_vault1: {
+        id: 'epilogue_vault1',
+        speakerName: 'Maren Kael',
+        speakerTitle: 'Wandering Runesmith',
+        speakerNpcId: 'npc_maren',
+        text: '"A lived-in Sanctum and a broken key-half... If Vault I held a person, what on earth are the other four Vaults hiding?"',
+        choices: [{ text: 'We’ll find out together, Maren.', nextNodeId: null }],
       },
     },
   },
