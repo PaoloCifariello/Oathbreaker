@@ -1,4 +1,10 @@
-import { bakeAllEnemies, bakeAlderbrookNpcs, bakeCoreHeroLayers } from './bakers/characterBaker';
+import {
+  bakeAlderbrookNpcs,
+  bakeAllEnemies,
+  bakeCoreHeroLayers,
+  bakeShadowCellarNpcs,
+} from './bakers/characterBaker';
+import { bakeShadowCellarFx } from './bakers/shadowFxBaker';
 import { bakeAllWeaponsAndSmears } from './bakers/weaponBaker';
 
 const rootDir = process.cwd();
@@ -7,8 +13,10 @@ const force = process.argv.includes('--force');
 const results = [
   ...bakeCoreHeroLayers(rootDir, force),
   ...bakeAlderbrookNpcs(rootDir, force),
+  ...bakeShadowCellarNpcs(rootDir, force),
   ...bakeAllEnemies(rootDir, force),
   ...bakeAllWeaponsAndSmears(rootDir, force),
+  ...bakeShadowCellarFx(rootDir, force),
 ];
 
 const written = results.filter((r) => r.status === 'written').length;

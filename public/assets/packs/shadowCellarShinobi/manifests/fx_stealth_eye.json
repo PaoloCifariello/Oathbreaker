@@ -1,0 +1,128 @@
+{
+  "anchors": {
+    "down": {
+      "backSheathPivot": {
+        "x": 8,
+        "y": 6
+      },
+      "handPivot": {
+        "x": 8,
+        "y": 6
+      },
+      "headPivot": {
+        "x": 8,
+        "y": 6
+      },
+      "smearOffset": {
+        "x": 0,
+        "y": 0
+      },
+      "vfxTierAnchor": {
+        "x": 8,
+        "y": 6
+      },
+      "zOrder": 3
+    },
+    "left": {
+      "backSheathPivot": {
+        "x": 8,
+        "y": 6
+      },
+      "handPivot": {
+        "x": 8,
+        "y": 6
+      },
+      "headPivot": {
+        "x": 8,
+        "y": 6
+      },
+      "smearOffset": {
+        "x": 0,
+        "y": 0
+      },
+      "vfxTierAnchor": {
+        "x": 8,
+        "y": 6
+      },
+      "zOrder": 3
+    },
+    "right": {
+      "backSheathPivot": {
+        "x": 8,
+        "y": 6
+      },
+      "handPivot": {
+        "x": 8,
+        "y": 6
+      },
+      "headPivot": {
+        "x": 8,
+        "y": 6
+      },
+      "smearOffset": {
+        "x": 0,
+        "y": 0
+      },
+      "vfxTierAnchor": {
+        "x": 8,
+        "y": 6
+      },
+      "zOrder": 3
+    },
+    "up": {
+      "backSheathPivot": {
+        "x": 8,
+        "y": 6
+      },
+      "handPivot": {
+        "x": 8,
+        "y": 6
+      },
+      "headPivot": {
+        "x": 8,
+        "y": 6
+      },
+      "smearOffset": {
+        "x": 0,
+        "y": 0
+      },
+      "vfxTierAnchor": {
+        "x": 8,
+        "y": 6
+      },
+      "zOrder": 3
+    }
+  },
+  "animations": {
+    "hidden": {
+      "fps": 1,
+      "frames": [
+        0
+      ],
+      "loop": false
+    },
+    "lit": {
+      "fps": 1,
+      "frames": [
+        1
+      ],
+      "loop": false
+    },
+    "spotted": {
+      "fps": 1,
+      "frames": [
+        2
+      ],
+      "loop": false
+    }
+  },
+  "category": "fx",
+  "columns": 3,
+  "frameHeight": 12,
+  "frameWidth": 16,
+  "id": "fx_stealth_eye",
+  "packId": "pack-shadow-cellar-shinobi",
+  "rows": 1,
+  "sheet": "sheets/fx_stealth_eye.png",
+  "source": "generated"
+}

@@ -1,0 +1,80 @@
+import type { DisciplineTrackDef } from '@/systems/abilities';
+
+export const SHADOW_CELLAR_PACK_ID = 'pack-shadow-cellar-shinobi';
+
+export const SHADOW_SHINOBI_TRACK: DisciplineTrackDef = {
+  id: 'shadow_shinobi',
+  packId: SHADOW_CELLAR_PACK_ID,
+  mentorNpcId: 'npc_kestrel',
+  nameKey: 'track.shadow_shinobi.name',
+  taglineKey: 'track.shadow_shinobi.tagline',
+  accentHex: '#8e5ce6',
+  techniques: [
+    {
+      id: 'tech_shadow_crouch',
+      trackId: 'shadow_shinobi',
+      kind: 'passive_form',
+      nameKey: 'tech.shadow_crouch.name',
+      shortDescKey: 'tech.shadow_crouch.desc',
+      iconId: 'shadow_crouch',
+      unlockFact: 'shadow_cellar.lesson1Done',
+      cooldownMs: 0,
+      synergyAnimStyles: ['daggers_dual'],
+      allowInStealth: true,
+      tierNotes: [
+        { tier: 1, summaryKey: 'tech.shadow_crouch.t1' },
+        { tier: 2, summaryKey: 'tech.shadow_crouch.t2' },
+        { tier: 3, summaryKey: 'tech.shadow_crouch.t3' },
+      ],
+    },
+    {
+      id: 'tech_smoke_bomb',
+      trackId: 'shadow_shinobi',
+      kind: 'active',
+      nameKey: 'tech.smoke_bomb.name',
+      shortDescKey: 'tech.smoke_bomb.desc',
+      iconId: 'smoke_bomb',
+      unlockFact: 'shadow_cellar.lesson2Done',
+      cooldownMs: 12000,
+      allowInStealth: true,
+      tierNotes: [
+        { tier: 1, summaryKey: 'tech.smoke_bomb.t1' },
+        { tier: 2, summaryKey: 'tech.smoke_bomb.t2' },
+        { tier: 3, summaryKey: 'tech.smoke_bomb.t3' },
+      ],
+    },
+    {
+      id: 'tech_snuff_kunai',
+      trackId: 'shadow_shinobi',
+      kind: 'active',
+      nameKey: 'tech.snuff_kunai.name',
+      shortDescKey: 'tech.snuff_kunai.desc',
+      iconId: 'snuff_kunai',
+      unlockFact: 'shadow_cellar.lesson3Done',
+      cooldownMs: 4500,
+      allowInStealth: true,
+      tierNotes: [
+        { tier: 1, summaryKey: 'tech.snuff_kunai.t1' },
+        { tier: 2, summaryKey: 'tech.snuff_kunai.t2' },
+        { tier: 3, summaryKey: 'tech.snuff_kunai.t3' },
+      ],
+    },
+    {
+      id: 'tech_night_step',
+      trackId: 'shadow_shinobi',
+      kind: 'active',
+      nameKey: 'tech.night_step.name',
+      shortDescKey: 'tech.night_step.desc',
+      iconId: 'night_step',
+      unlockFact: 'shadow_cellar.trialCleared',
+      cooldownMs: 9000,
+      synergyAnimStyles: ['daggers_dual'],
+      allowInStealth: true,
+      tierNotes: [
+        { tier: 1, summaryKey: 'tech.night_step.t1' },
+        { tier: 2, summaryKey: 'tech.night_step.t2' },
+        { tier: 3, summaryKey: 'tech.night_step.t3' },
+      ],
+    },
+  ],
+};

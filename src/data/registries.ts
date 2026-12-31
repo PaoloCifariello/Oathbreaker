@@ -12,6 +12,7 @@ import { CORE_ASSET_MANIFESTS } from './coreAssets';
 import { ITEM_BY_ID } from './items';
 import { ALDERBROOK_PACK } from './packs/alderbrook';
 import { REGION1_VAULT1_PACK } from './packs/region1Vault1';
+import { SHADOW_CELLAR_PACK } from './packs/shadowCellarShinobi';
 
 // Register shared core hero rig, weapon, and slash-smear PNG/JSON asset pack
 registerAssetPack('core', CORE_ASSET_MANIFESTS, 'core');
@@ -21,7 +22,11 @@ registerAssetPack('core', CORE_ASSET_MANIFESTS, 'core');
  * Every region/pack—including Alderbrook—lives vertically under src/data/packs/<packId>/
  * and merges into the central registries below without cross-pack edits.
  */
-const REGISTERED_PACKS: PackDefinition[] = [ALDERBROOK_PACK, REGION1_VAULT1_PACK];
+const REGISTERED_PACKS: PackDefinition[] = [
+  ALDERBROOK_PACK,
+  REGION1_VAULT1_PACK,
+  SHADOW_CELLAR_PACK,
+];
 
 export const PACK_REGISTRY: Record<string, PackDefinition> = Object.fromEntries(
   REGISTERED_PACKS.map((p) => [p.id, p]),

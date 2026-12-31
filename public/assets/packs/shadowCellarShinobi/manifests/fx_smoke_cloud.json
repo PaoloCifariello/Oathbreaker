@@ -1,0 +1,117 @@
+{
+  "anchors": {
+    "down": {
+      "backSheathPivot": {
+        "x": 16,
+        "y": 16
+      },
+      "handPivot": {
+        "x": 16,
+        "y": 16
+      },
+      "headPivot": {
+        "x": 16,
+        "y": 16
+      },
+      "smearOffset": {
+        "x": 0,
+        "y": 0
+      },
+      "vfxTierAnchor": {
+        "x": 16,
+        "y": 16
+      },
+      "zOrder": 3
+    },
+    "left": {
+      "backSheathPivot": {
+        "x": 16,
+        "y": 16
+      },
+      "handPivot": {
+        "x": 16,
+        "y": 16
+      },
+      "headPivot": {
+        "x": 16,
+        "y": 16
+      },
+      "smearOffset": {
+        "x": 0,
+        "y": 0
+      },
+      "vfxTierAnchor": {
+        "x": 16,
+        "y": 16
+      },
+      "zOrder": 3
+    },
+    "right": {
+      "backSheathPivot": {
+        "x": 16,
+        "y": 16
+      },
+      "handPivot": {
+        "x": 16,
+        "y": 16
+      },
+      "headPivot": {
+        "x": 16,
+        "y": 16
+      },
+      "smearOffset": {
+        "x": 0,
+        "y": 0
+      },
+      "vfxTierAnchor": {
+        "x": 16,
+        "y": 16
+      },
+      "zOrder": 3
+    },
+    "up": {
+      "backSheathPivot": {
+        "x": 16,
+        "y": 16
+      },
+      "handPivot": {
+        "x": 16,
+        "y": 16
+      },
+      "headPivot": {
+        "x": 16,
+        "y": 16
+      },
+      "smearOffset": {
+        "x": 0,
+        "y": 0
+      },
+      "vfxTierAnchor": {
+        "x": 16,
+        "y": 16
+      },
+      "zOrder": 3
+    }
+  },
+  "animations": {
+    "puff": {
+      "fps": 6,
+      "frames": [
+        0,
+        1,
+        2,
+        3
+      ],
+      "loop": false
+    }
+  },
+  "category": "fx",
+  "columns": 4,
+  "frameHeight": 32,
+  "frameWidth": 32,
+  "id": "fx_smoke_cloud",
+  "packId": "pack-shadow-cellar-shinobi",
+  "rows": 1,
+  "sheet": "sheets/fx_smoke_cloud.png",
+  "source": "generated"
+}

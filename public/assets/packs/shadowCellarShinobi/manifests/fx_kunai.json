@@ -1,0 +1,117 @@
+{
+  "anchors": {
+    "down": {
+      "backSheathPivot": {
+        "x": 8,
+        "y": 8
+      },
+      "handPivot": {
+        "x": 8,
+        "y": 8
+      },
+      "headPivot": {
+        "x": 8,
+        "y": 8
+      },
+      "smearOffset": {
+        "x": 0,
+        "y": 0
+      },
+      "vfxTierAnchor": {
+        "x": 8,
+        "y": 8
+      },
+      "zOrder": 3
+    },
+    "left": {
+      "backSheathPivot": {
+        "x": 8,
+        "y": 8
+      },
+      "handPivot": {
+        "x": 8,
+        "y": 8
+      },
+      "headPivot": {
+        "x": 8,
+        "y": 8
+      },
+      "smearOffset": {
+        "x": 0,
+        "y": 0
+      },
+      "vfxTierAnchor": {
+        "x": 8,
+        "y": 8
+      },
+      "zOrder": 3
+    },
+    "right": {
+      "backSheathPivot": {
+        "x": 8,
+        "y": 8
+      },
+      "handPivot": {
+        "x": 8,
+        "y": 8
+      },
+      "headPivot": {
+        "x": 8,
+        "y": 8
+      },
+      "smearOffset": {
+        "x": 0,
+        "y": 0
+      },
+      "vfxTierAnchor": {
+        "x": 8,
+        "y": 8
+      },
+      "zOrder": 3
+    },
+    "up": {
+      "backSheathPivot": {
+        "x": 8,
+        "y": 8
+      },
+      "handPivot": {
+        "x": 8,
+        "y": 8
+      },
+      "headPivot": {
+        "x": 8,
+        "y": 8
+      },
+      "smearOffset": {
+        "x": 0,
+        "y": 0
+      },
+      "vfxTierAnchor": {
+        "x": 8,
+        "y": 8
+      },
+      "zOrder": 3
+    }
+  },
+  "animations": {
+    "spin": {
+      "fps": 14,
+      "frames": [
+        0,
+        1,
+        2,
+        3
+      ],
+      "loop": true
+    }
+  },
+  "category": "fx",
+  "columns": 4,
+  "frameHeight": 16,
+  "frameWidth": 16,
+  "id": "fx_kunai",
+  "packId": "pack-shadow-cellar-shinobi",
+  "rows": 1,
+  "sheet": "sheets/fx_kunai.png",
+  "source": "generated"
+}
