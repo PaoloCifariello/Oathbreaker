@@ -375,6 +375,19 @@ export function bakeAutotiledGround(scene: Phaser.Scene, map: MapDefinition): st
           p.px(px + 11, py + 9, W.plazaLight);
         }
       }
+
+      // Rounded bank bevels where the winding river curves
+      const bevelBank = (cx: number, cy: number, dx: number, dy: number) => {
+        for (let r = 0; r < 5; r++) {
+          for (let c = 0; c < 5 - r; c++) {
+            p.px(cx + dx * c, cy + dy * r, r + c >= 3 ? W.bankMud : W.grassDark);
+          }
+        }
+      };
+      if (nLand && wLand) bevelBank(px, py, 1, 1);
+      if (nLand && eLand) bevelBank(px + 15, py, -1, 1);
+      if (sLand && wLand) bevelBank(px, py + 15, 1, -1);
+      if (sLand && eLand) bevelBank(px + 15, py + 15, -1, -1);
     }
   }
 
