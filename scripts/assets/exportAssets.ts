@@ -2,8 +2,10 @@ import {
   bakeAlderbrookNpcs,
   bakeAllEnemies,
   bakeCoreHeroLayers,
+  bakeSaltwoodCoastNpcs,
   bakeShadowCellarNpcs,
 } from './bakers/characterBaker';
+import { bakeSaltwoodCoastFx } from './bakers/saltwoodCoastBaker';
 import { bakeShadowCellarFx } from './bakers/shadowFxBaker';
 import { bakeAllWeaponsAndSmears } from './bakers/weaponBaker';
 import { bakeWorldMapParchment } from './bakers/worldMapBaker';
@@ -15,9 +17,11 @@ const results = [
   ...bakeCoreHeroLayers(rootDir, force),
   ...bakeAlderbrookNpcs(rootDir, force),
   ...bakeShadowCellarNpcs(rootDir, force),
+  ...bakeSaltwoodCoastNpcs(rootDir, force),
   ...bakeAllEnemies(rootDir, force),
   ...bakeAllWeaponsAndSmears(rootDir, force),
   ...bakeShadowCellarFx(rootDir, force),
+  ...bakeSaltwoodCoastFx(rootDir, force),
   ...bakeWorldMapParchment(rootDir, force),
 ];
 

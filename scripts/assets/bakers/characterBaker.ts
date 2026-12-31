@@ -12,6 +12,9 @@ import {
 import { ALDERBROOK_ENEMIES } from '@/data/packs/alderbrook/enemies';
 import { ALDERBROOK_NPCS } from '@/data/packs/alderbrook/npcs';
 import { VAULT1_ENEMIES } from '@/data/packs/region1Vault1/enemies';
+import { SALTWOOD_COAST_ENEMIES } from '@/data/packs/region2SaltwoodCoast/enemies';
+import { SALTWOOD_COAST_NPCS } from '@/data/packs/region2SaltwoodCoast/npcs';
+import { REGION2_SALTWOOD_PACK_ID } from '@/data/packs/region2SaltwoodCoast/track';
 import { SHADOW_CELLAR_ENEMIES } from '@/data/packs/shadowCellarShinobi/enemies';
 import { SHADOW_CELLAR_NPCS } from '@/data/packs/shadowCellarShinobi/npcs';
 import { SHADOW_CELLAR_PACK_ID } from '@/data/packs/shadowCellarShinobi/track';
@@ -1627,6 +1630,34 @@ export function bakeShadowCellarNpcs(rootDir: string, force: boolean): BakeWrite
   return results;
 }
 
+export function bakeSaltwoodCoastNpcs(rootDir: string, force: boolean): BakeWriteResult[] {
+  const results: BakeWriteResult[] = [];
+  for (const npc of SALTWOOD_COAST_NPCS) {
+    const sheet = new SoftwareCanvas(CHAR_FRAME_W * 4, CHAR_FRAME_H * 4);
+    DIRECTIONS.forEach((dir, row) => {
+      for (let col = 0; col < 4; col++) {
+        drawFullCharacterToSheet(sheet, col, row, npc.appearance, dir, col, true);
+      }
+    });
+
+    const manifest: AssetManifest = {
+      id: npc.id,
+      packId: REGION2_SALTWOOD_PACK_ID,
+      category: 'npc',
+      source: 'generated',
+      sheet: `sheets/${npc.id}.png`,
+      frameWidth: CHAR_FRAME_W,
+      frameHeight: CHAR_FRAME_H,
+      columns: 4,
+      rows: 4,
+      animations: buildStandard4ColAnims(),
+      anchors: DEFAULT_CHAR_ANCHORS,
+    };
+    results.push(writeBakedAsset(rootDir, 'region2SaltwoodCoast', manifest, sheet, force));
+  }
+  return results;
+}
+
 export function bakeAllEnemies(rootDir: string, force: boolean): BakeWriteResult[] {
   return [
     ...bakeEnemyList(rootDir, 'alderbrook', 'alderbrook', ALDERBROOK_ENEMIES, force),
@@ -1636,6 +1667,13 @@ export function bakeAllEnemies(rootDir: string, force: boolean): BakeWriteResult
       SHADOW_CELLAR_PACK_ID,
       'shadowCellarShinobi',
       SHADOW_CELLAR_ENEMIES,
+      force,
+    ),
+    ...bakeEnemyList(
+      rootDir,
+      REGION2_SALTWOOD_PACK_ID,
+      'region2SaltwoodCoast',
+      SALTWOOD_COAST_ENEMIES,
       force,
     ),
   ];

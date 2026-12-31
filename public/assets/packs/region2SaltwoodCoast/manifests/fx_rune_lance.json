@@ -1,0 +1,117 @@
+{
+  "anchors": {
+    "down": {
+      "backSheathPivot": {
+        "x": 12,
+        "y": 8
+      },
+      "handPivot": {
+        "x": 12,
+        "y": 8
+      },
+      "headPivot": {
+        "x": 12,
+        "y": 8
+      },
+      "smearOffset": {
+        "x": 0,
+        "y": 0
+      },
+      "vfxTierAnchor": {
+        "x": 12,
+        "y": 8
+      },
+      "zOrder": 3
+    },
+    "left": {
+      "backSheathPivot": {
+        "x": 12,
+        "y": 8
+      },
+      "handPivot": {
+        "x": 12,
+        "y": 8
+      },
+      "headPivot": {
+        "x": 12,
+        "y": 8
+      },
+      "smearOffset": {
+        "x": 0,
+        "y": 0
+      },
+      "vfxTierAnchor": {
+        "x": 12,
+        "y": 8
+      },
+      "zOrder": 3
+    },
+    "right": {
+      "backSheathPivot": {
+        "x": 12,
+        "y": 8
+      },
+      "handPivot": {
+        "x": 12,
+        "y": 8
+      },
+      "headPivot": {
+        "x": 12,
+        "y": 8
+      },
+      "smearOffset": {
+        "x": 0,
+        "y": 0
+      },
+      "vfxTierAnchor": {
+        "x": 12,
+        "y": 8
+      },
+      "zOrder": 3
+    },
+    "up": {
+      "backSheathPivot": {
+        "x": 12,
+        "y": 8
+      },
+      "handPivot": {
+        "x": 12,
+        "y": 8
+      },
+      "headPivot": {
+        "x": 12,
+        "y": 8
+      },
+      "smearOffset": {
+        "x": 0,
+        "y": 0
+      },
+      "vfxTierAnchor": {
+        "x": 12,
+        "y": 8
+      },
+      "zOrder": 3
+    }
+  },
+  "animations": {
+    "fly": {
+      "fps": 12,
+      "frames": [
+        0,
+        1,
+        2,
+        3
+      ],
+      "loop": true
+    }
+  },
+  "category": "fx",
+  "columns": 4,
+  "frameHeight": 16,
+  "frameWidth": 24,
+  "id": "fx_rune_lance",
+  "packId": "pack-region2-saltwood-coast",
+  "rows": 1,
+  "sheet": "sheets/fx_rune_lance.png",
+  "source": "generated"
+}
