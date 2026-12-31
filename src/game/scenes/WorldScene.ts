@@ -3,6 +3,7 @@ import { MAP_REGISTRY } from '@/data/registries';
 import { ensureCharacterSheet } from '@/game/art/characterCompositor';
 import { bakeAutotiledGround, ensureBuildingTexture, TILE_SIZE } from '@/game/art/tilesetBuilder';
 import { gameEvents } from '@/game/events';
+import { WorldStealthOverlay } from '@/game/scene/stealthOverlay';
 import { ActionCombatSystem, type StealthLanternTarget, type StealthOccluderRect, type TrainingDummyTarget } from '@/game/systems/ActionCombatSystem';
 import { AmbianceSystem } from '@/game/systems/AmbianceSystem';
 import { audioSystem, type AmbientSceneProfile } from '@/game/systems/AudioSystem';
@@ -80,11 +81,7 @@ export class WorldScene extends Phaser.Scene {
   private interactables: InteractableTarget[] = [];
   private currentTarget: InteractableTarget | null = null;
   private focusMarker!: Phaser.GameObjects.Text;
-  private crouchRingGfx!: Phaser.GameObjects.Graphics;
-  private lanternCueGfx!: Phaser.GameObjects.Graphics;
-  private lanternCueLabel!: Phaser.GameObjects.Text;
-  private litRimGfx!: Phaser.GameObjects.Graphics;
-  private wasCrouching = false;
+  private stealthOverlay!: WorldStealthOverlay;
   private unsubEvents: Array<() => void> = [];
   private portalCooldown = 0;
   private isTransitioning = false;
@@ -101,7 +98,6 @@ export class WorldScene extends Phaser.Scene {
     this.trainingDummy = null;
     this.interactables = [];
     this.currentTarget = null;
-    this.wasCrouching = useGameStore.getState().isCrouching;
     this.portalCooldown = 650;
     this.isTransitioning = false;
 
@@ -236,23 +232,7 @@ export class WorldScene extends Phaser.Scene {
     this.player.body?.setOffset(10, 29);
     this.player.play(`${this.playerSheetKey}_idle_${this.facing}`);
 
-    this.crouchRingGfx = this.add.graphics().setDepth(6);
-    this.lanternCueGfx = this.add.graphics().setDepth(1612);
-    this.litRimGfx = this.add
-      .graphics()
-      .setBlendMode(Phaser.BlendModes.ADD)
-      .setDepth(1614);
-    this.lanternCueLabel = this.add
-      .text(0, 0, '', {
-        fontFamily: 'Silkscreen, monospace',
-        fontSize: '7px',
-        color: '#ffe599',
-        stroke: '#261a1e',
-        strokeThickness: 2,
-      })
-      .setOrigin(0.5)
-      .setDepth(1685)
-      .setVisible(false);
+    this.stealthOverlay = new WorldStealthOverlay(this, store.isCrouching);
 
     this.physics.add.collider(this.player, staticColliders);
 
@@ -964,197 +944,6 @@ export class WorldScene extends Phaser.Scene {
     }
   }
 
-  private getPlayerFeetCenter(): { x: number; y: number } {
-    const body = this.player.body as Phaser.Physics.Arcade.Body | null;
-    if (body) {
-      return { x: body.center.x, y: body.center.y };
-    }
-    return { x: this.player.x, y: this.player.y - 1 };
-  }
-
-  /** Brief stepped cloak-dip dust puff on [C] crouch toggle for snappy tactile feedback */
-  private spawnCrouchTogglePuff(enteringCrouch: boolean): void {
-    const feet = this.getPlayerFeetCenter();
-    const tint = enteringCrouch ? 0x9b88c9 : 0xd8c9b0;
-    const dirs = [
-      { dx: -8, dy: 0 },
-      { dx: 8, dy: 0 },
-      { dx: -5, dy: 2 },
-      { dx: 5, dy: 2 },
-    ];
-    for (const d of dirs) {
-      const puff = this.add
-        .image(Math.round(feet.x + d.dx * 0.35), Math.round(feet.y + 1), 'fx_pixel')
-        .setScale(2)
-        .setTint(tint)
-        .setAlpha(0.9)
-        .setDepth(feet.y + 2);
-      this.tweens.add({
-        targets: puff,
-        x: Math.round(feet.x + d.dx),
-        y: Math.round(feet.y + 1 + d.dy),
-        alpha: 0,
-        duration: 150,
-        ease: 'Stepped',
-        easeParams: [3],
-        onComplete: () => puff.destroy(),
-      });
-    }
-  }
-
-  /**
-   * Crisp stepped pixel oval foot posture ring rendered ONLY while crouched:
-   * - Violet/indigo when crouched AND hidden inside shadow
-   * - Warm amber when crouched BUT exposed inside an active lantern pool
-   */
-  private renderCrouchPostureRing(crouching: boolean): void {
-    this.crouchRingGfx.clear();
-    if (!crouching) return;
-
-    const feet = this.getPlayerFeetCenter();
-    const cx = Math.round(feet.x);
-    const cy = Math.round(feet.y + 2);
-    const inShadow = this.lighting.isPointInShadow(feet.x, feet.y);
-
-    const fillHex = inShadow ? 0x5c37a6 : 0xd98026;
-    const rimHex = inShadow ? 0xb580ff : 0xffc154;
-
-    // Stepped pixel oval interior (rx=8, ry=4)
-    this.crouchRingGfx.fillStyle(fillHex, inShadow ? 0.24 : 0.28);
-    this.crouchRingGfx.fillRect(cx - 5, cy - 3, 10, 6);
-    this.crouchRingGfx.fillRect(cx - 7, cy - 2, 14, 4);
-
-    // Crisp 1px stepped pixel perimeter segments (zero anti-aliased strokes)
-    this.crouchRingGfx.fillStyle(rimHex, 0.92);
-    // Top & bottom flats
-    this.crouchRingGfx.fillRect(cx - 4, cy - 4, 8, 1);
-    this.crouchRingGfx.fillRect(cx - 4, cy + 3, 8, 1);
-    // Diagonal shoulders
-    this.crouchRingGfx.fillRect(cx - 6, cy - 3, 2, 1);
-    this.crouchRingGfx.fillRect(cx + 4, cy - 3, 2, 1);
-    this.crouchRingGfx.fillRect(cx - 6, cy + 2, 2, 1);
-    this.crouchRingGfx.fillRect(cx + 4, cy + 2, 2, 1);
-    // Side edges
-    this.crouchRingGfx.fillRect(cx - 8, cy - 2, 2, 1);
-    this.crouchRingGfx.fillRect(cx + 6, cy - 2, 2, 1);
-    this.crouchRingGfx.fillRect(cx - 8, cy + 1, 2, 1);
-    this.crouchRingGfx.fillRect(cx + 6, cy + 1, 2, 1);
-    this.crouchRingGfx.fillRect(cx - 9, cy - 1, 1, 2);
-    this.crouchRingGfx.fillRect(cx + 8, cy - 1, 1, 2);
-  }
-
-  /**
-   * Subtle stepped warm-amber rim highlight on the hero when standing inside an active lantern pool
-   * on dark/stealth maps so light -> shadow transitions read immediately on the sprite itself.
-   */
-  private renderHeroLitPoolRim(crouching: boolean): void {
-    this.litRimGfx.clear();
-    const feet = this.getPlayerFeetCenter();
-    if (!this.lighting.isPointInActiveLightPool(feet.x, feet.y)) return;
-
-    const px = Math.round(this.player.x);
-    const py = Math.round(this.player.y);
-    const topY = crouching ? py - 24 : py - 29;
-    const shoulderY = crouching ? py - 15 : py - 18;
-
-    this.litRimGfx.fillStyle(0xffd27a, 0.34);
-    // Crown glint pixels
-    this.litRimGfx.fillRect(px - 3, topY, 6, 1);
-    this.litRimGfx.fillRect(px - 4, topY + 1, 1, 2);
-    this.litRimGfx.fillRect(px + 3, topY + 1, 1, 2);
-    // Shoulder rim ticks
-    this.litRimGfx.fillRect(px - 6, shoulderY, 2, 1);
-    this.litRimGfx.fillRect(px + 4, shoulderY, 2, 1);
-  }
-
-  /**
-   * Makes snuffable hanging lanterns self-explanatory (separate from decorative lights):
-   * - Draws a faint stepped amber pixel rim at each lit lantern's effective light radius (`radius * 0.82`)
-   *   when crouched nearby or while Snuff Kunai is equipped
-   * - Draws crisp stepped corner target brackets + `[E] Snuff` (or `[1/2/3] Snuff` for Kunai) on the nearest lit lantern
-   */
-  private renderSnuffableLanternCues(crouching: boolean, time: number): void {
-    this.lanternCueGfx.clear();
-    this.lanternCueLabel.setVisible(false);
-    if (this.stealthLanterns.length === 0) return;
-
-    const store = useGameStore.getState();
-    const kunaiSlot = store.unlockedTechniques.includes('tech_snuff_kunai')
-      ? store.equippedTechniques.indexOf('tech_snuff_kunai')
-      : -1;
-    const hasKunaiEquipped = kunaiSlot >= 0;
-    const feet = this.getPlayerFeetCenter();
-
-    let bestLantern: (typeof this.stealthLanterns)[number] | null = null;
-    let bestDist = Infinity;
-
-    for (const lantern of this.stealthLanterns) {
-      if (!lantern.isLit()) continue;
-      const lx = Math.round(lantern.x);
-      const ly = Math.round(lantern.y - 2);
-      const effR = Math.round(lantern.lightRadius * 0.82);
-      const dist = Phaser.Math.Distance.Between(feet.x, feet.y, lx, ly);
-
-      // Show faint stepped amber rim around effective light boundary when crouching nearby or with Snuff Kunai equipped
-      const rimReach = hasKunaiEquipped ? Math.max(148, effR + 72) : crouching ? effR + 60 : 40;
-      if ((crouching || hasKunaiEquipped || dist <= 38) && dist <= rimReach) {
-        this.lanternCueGfx.fillStyle(0xffbe55, crouching || hasKunaiEquipped ? 0.36 : 0.24);
-        const steps = 28;
-        for (let i = 0; i < steps; i++) {
-          if (i % 2 === 1) continue; // crisp dashed stepped perimeter
-          const a = (Math.PI * 2 * i) / steps;
-          const rx = Math.round(lx + Math.cos(a) * effR);
-          const ry = Math.round(ly + Math.sin(a) * effR);
-          this.lanternCueGfx.fillRect(rx, ry, 2, 1);
-        }
-      }
-
-      const targetMaxDist = hasKunaiEquipped ? 136 : crouching ? 72 : 34;
-      if (dist <= targetMaxDist && dist < bestDist) {
-        bestDist = dist;
-        bestLantern = lantern;
-      }
-    }
-
-    if (!bestLantern) return;
-
-    const bx = Math.round(bestLantern.x);
-    const by = Math.round(bestLantern.y - 1);
-    const pulse = Math.floor(time / 280) % 2 === 0 ? 0 : 1;
-    const half = 7 + pulse;
-
-    // Crisp stepped corner target brackets around the lantern head
-    const drawCorner = (cx: number, cy: number, dx: number, dy: number) => {
-      this.lanternCueGfx.fillStyle(0x261a1e, 0.85);
-      this.lanternCueGfx.fillRect(dx > 0 ? cx + 1 : cx - 1, cy + 1, 3, 1);
-      this.lanternCueGfx.fillStyle(0xffe599, 0.96);
-      this.lanternCueGfx.fillRect(dx > 0 ? cx : cx - 2, cy, 3, 1);
-      this.lanternCueGfx.fillRect(cx, dy > 0 ? cy : cy - 2, 1, 3);
-    };
-    drawCorner(bx - half, by - half, 1, 1);
-    drawCorner(bx + half, by - half, -1, 1);
-    drawCorner(bx - half, by + half, 1, -1);
-    drawCorner(bx + half, by + half, -1, -1);
-
-    const snuffWord = this.tr('hud.prompt.Snuff', 'Snuff');
-    if (bestDist <= 32) {
-      this.lanternCueLabel
-        .setText(`[E] ${snuffWord}`)
-        .setPosition(bx, by - 16)
-        .setVisible(true);
-    } else if (hasKunaiEquipped && bestDist <= 136) {
-      this.lanternCueLabel
-        .setText(`[${kunaiSlot + 1}] ${snuffWord}`)
-        .setPosition(bx, by - 16)
-        .setVisible(true);
-    } else if (crouching) {
-      this.lanternCueLabel
-        .setText(`[E] ${snuffWord}`)
-        .setPosition(bx, by - 16)
-        .setVisible(true);
-    }
-  }
-
   private isEditableElementFocused(): boolean {
     const el = document.activeElement as HTMLElement | null;
     if (!el) return false;
@@ -1293,23 +1082,13 @@ export class WorldScene extends Phaser.Scene {
       }
     }
 
-    // Unmistakable crouched pose anchored strictly at the feet + cloak-dip dust puff + posture ring
-    const crouchingNow = useGameStore.getState().isCrouching;
-    const targetScaleX = crouchingNow ? 1.08 : 1;
-    const targetScaleY = crouchingNow ? 0.82 : 1;
-    if (this.player.scaleX !== targetScaleX || this.player.scaleY !== targetScaleY) {
-      this.player.setScale(targetScaleX, targetScaleY);
-    }
-    if (crouchingNow !== this.wasCrouching) {
-      this.wasCrouching = crouchingNow;
-      this.spawnCrouchTogglePuff(crouchingNow);
-      if (crouchingNow) {
-        audioSystem.playEvent('cloak_rustle');
-      }
-    }
-    this.renderCrouchPostureRing(crouchingNow);
-    this.renderHeroLitPoolRim(crouchingNow);
-    this.renderSnuffableLanternCues(crouchingNow, time);
+    const crouchingNow = this.stealthOverlay.sync(
+      this.player,
+      this.lighting,
+      this.stealthLanterns,
+      time,
+      (key, fallback) => this.tr(key, fallback),
+    );
 
     // Smooth 8-directional Zelda/Stardew movement (+ snappy Space dodge-roll!)
     let vx = 0;
