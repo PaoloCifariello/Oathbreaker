@@ -73,6 +73,16 @@ export const SALTWOOD_QUAY_ALLEY_MAP: MapDefinition = {
       examineTitle: 'Saltwood Harbor Gate',
       examineText: 'Iron tide-gate barred from the harbor road. The coastal route opens in Region II.',
     },
+    // Dedicated Crossroads Signpost (strictly separate from quay_harbor_arch so [E] never conflicts!)
+    {
+      id: 'quay_dock_signpost',
+      kind: 'signpost',
+      tileX: 6,
+      tileY: 9,
+      solid: true,
+      examineTitle: 'Quay Crossroads Post',
+      examineText: 'Weathered harbor mileage boards pointing inland toward Alderbrook Valley.',
+    },
     // Visual breadcrumb trail (wet bootprints & dockside shadow crates)
     { id: 'quay_prints_1', kind: 'muddy_prints', tileX: 7, tileY: 11 },
     { id: 'quay_prints_2', kind: 'muddy_prints', tileX: 14, tileY: 11 },

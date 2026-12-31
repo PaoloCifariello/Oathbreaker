@@ -13,6 +13,7 @@ import { ITEM_BY_ID } from './items';
 import { ALDERBROOK_PACK } from './packs/alderbrook';
 import { REGION1_VAULT1_PACK } from './packs/region1Vault1';
 import { SHADOW_CELLAR_PACK } from './packs/shadowCellarShinobi';
+import { WORLD_MAP_SIGNPOSTS_PACK } from './packs/worldMapSignposts';
 
 // Register shared core hero rig, weapon, and slash-smear PNG/JSON asset pack
 registerAssetPack('core', CORE_ASSET_MANIFESTS, 'core');
@@ -26,6 +27,7 @@ const REGISTERED_PACKS: PackDefinition[] = [
   ALDERBROOK_PACK,
   REGION1_VAULT1_PACK,
   SHADOW_CELLAR_PACK,
+  WORLD_MAP_SIGNPOSTS_PACK,
 ];
 
 export const PACK_REGISTRY: Record<string, PackDefinition> = Object.fromEntries(

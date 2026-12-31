@@ -105,6 +105,8 @@ export const SHADOW_CELLAR_LOCALES = {
     // Props & Chests (1-line crisp inspections)
     'prop.quay_harbor_arch.title': 'Saltwood Harbor Gate',
     'prop.quay_harbor_arch.text': 'Iron tide-gate barred from the harbor road. Region II opens beyond.',
+    'prop.quay_dock_signpost.title': 'Quay Crossroads Post',
+    'prop.quay_dock_signpost.text': 'Weathered harbor mileage boards pointing inland toward Alderbrook Valley.',
     'prop.quay_scarf_crate.title': 'Snagged Scarf Thread',
     'prop.quay_scarf_crate.text': 'A torn crimson shinobi thread snagged on a nail pointing northeast.',
     'prop.quay_lantern_1.title': 'Quay Hanging Lantern',
@@ -239,6 +241,8 @@ export const SHADOW_CELLAR_LOCALES = {
     // Props & Chests (1-line crisp inspections)
     'prop.quay_harbor_arch.title': 'Cancello del Porto Saltwood',
     'prop.quay_harbor_arch.text': 'Cancello di marea sbarrato verso il porto. La Regione II si apre oltre.',
+    'prop.quay_dock_signpost.title': 'Cartello del Molo',
+    'prop.quay_dock_signpost.text': 'Cartelli sbiaditi dal sale che indicano la strada verso Alderbrook.',
     'prop.quay_scarf_crate.title': 'Filo di Sciarpa Impigliato',
     'prop.quay_scarf_crate.text': 'Un filo cremisi strappato da una sciarpa punta verso nord-est.',
     'prop.quay_lantern_1.title': 'Lanterna del Molo',
