@@ -13,14 +13,19 @@ import {
 import type { CharacterAppearance, ColorRamp, Direction } from '@/types/game';
 import { PixelCanvas } from './pixelCanvas';
 
-export const CHAR_FRAME_W = 24;
-export const CHAR_FRAME_H = 32;
+/**
+ * High-detail 32x40 chibi spritesheet (2.5x facial & clothing pixel density over 24x32).
+ * Inspired by warm, expressive 3/4 top-down fantasy pixel art with sculpted hair,
+ * detailed eyes & brows, layered tunics, cuffed boots, and clean warm dark outlines.
+ */
+export const CHAR_FRAME_W = 32;
+export const CHAR_FRAME_H = 40;
 
 const DIRECTIONS: Direction[] = ['down', 'left', 'right', 'up'];
 
 export function getAppearanceKey(appearance: CharacterAppearance): string {
   return [
-    'char',
+    'char32',
     appearance.ancestry,
     appearance.skinIndex,
     appearance.hairStyle,
@@ -41,8 +46,8 @@ function getSafeRamp(list: ColorRamp[], idx: number): ColorRamp {
 }
 
 /**
- * Draws a single 24x32 chibi frame with warm multi-tone shading and a crisp 1px colored outline.
- * Frame indices: 0 = idle A, 1 = walk step A, 2 = idle B (breath + blink), 3 = walk step B
+ * Draws a single 32x40 high-detail chibi frame.
+ * Frames: 0 = idle A, 1 = walk step A, 2 = idle B (breath + blink), 3 = walk step B
  */
 function drawCharacterFrame(
   target: PixelCanvas,
@@ -56,16 +61,16 @@ function drawCharacterFrame(
   const skin = getSafeRamp(ancestry.skinRamps, appearance.skinIndex);
   const hair = getSafeRamp(HAIR_RAMPS, appearance.hairColorIndex);
   const outfit = getSafeRamp(OUTFIT_RAMPS, appearance.outfitColorIndex);
-  const cloak = appearance.cloakColorIndex >= 0 ? getSafeRamp(CLOAK_RAMPS, appearance.cloakColorIndex) : null;
+  const cloak =
+    appearance.cloakColorIndex >= 0 ? getSafeRamp(CLOAK_RAMPS, appearance.cloakColorIndex) : null;
   const eye = EYE_COLORS[Math.abs(appearance.eyeColorIndex) % EYE_COLORS.length] ?? EYE_COLORS[0]!;
   const steel = STEEL_RAMPS[Math.min(5, Math.max(0, appearance.weaponTier ?? 0))] ?? STEEL_RAMPS[0]!;
   const runeGlow = RUNE_GLOW_COLORS[appearance.weaponRune ?? 'none'];
 
-  // Soft grounded shadow drawn BEFORE the outlined sprite
-  target.ellipse(offsetX + 11.5, offsetY + 28, 6.2, 2.2, 'rgba(26, 16, 18, 0.34)');
-  target.ellipse(offsetX + 11.5, offsetY + 28, 4.4, 1.4, 'rgba(26, 16, 18, 0.25)');
+  // Soft grounded shadow drawn beneath the outlined sprite
+  target.ellipse(offsetX + 15.5, offsetY + 35.5, 8.2, 2.8, 'rgba(26, 16, 18, 0.30)');
+  target.ellipse(offsetX + 15.5, offsetY + 35.5, 5.8, 1.8, 'rgba(26, 16, 18, 0.24)');
 
-  // Render sprite onto scratch canvas so we can apply a clean 1px warm ink outline
   const p = new PixelCanvas(CHAR_FRAME_W, CHAR_FRAME_H);
 
   const isWalkA = frameIdx === 1;
@@ -78,285 +83,334 @@ function drawCharacterFrame(
   const swayX = isWalkA ? -1 : isWalkB ? 1 : 0;
   const blink = isIdleBreath;
 
-  const hy = 7 + bobY + headBreathY; // Head top Y
-  const ty = 17 + bobY; // Torso top Y
+  const hy = 9 + bobY + headBreathY; // Head top Y (head spans hy..hy+12 -> 13px tall!)
+  const ty = 22 + bobY; // Torso top Y (torso spans ty..ty+9 -> 10px tall!)
 
   // 1. Tail (dragonkin / tiefling) behind body
   if (ancestry.hasTail) {
-    const tailWag = isWalkA ? 1 : isWalkB ? -1 : isIdleBreath ? 1 : 0;
+    const wag = isWalkA ? 1 : isWalkB ? -1 : isIdleBreath ? 1 : 0;
     if (dir === 'down' || dir === 'up') {
-      const tx = dir === 'up' ? 12 + tailWag : 16 + tailWag;
-      p.rect(tx, ty + 4, 2, 2, skin.shadow);
-      p.rect(tx + 1, ty + 5, 2, 2, skin.base);
-      if (ancestry.hasTail === 'tiefling') {
-        p.px(tx + 3, ty + 4, skin.highlight);
-      } else {
-        p.px(tx + 2, ty + 5, skin.highlight);
-      }
+      const tx = dir === 'up' ? 16 + wag : 21 + wag;
+      p.rect(tx, ty + 5, 3, 2, skin.shadow);
+      p.rect(tx + 2, ty + 6, 3, 2, skin.base);
+      p.px(tx + 4, ty + 5, skin.highlight);
     } else {
-      const behindX = dir === 'left' ? 15 : 6;
+      const bx = dir === 'left' ? 20 : 8;
       const step = dir === 'left' ? 1 : -1;
-      p.rect(behindX, ty + 5, 2, 2, skin.shadow);
-      p.px(behindX + step * 2, ty + 4 + tailWag, skin.base);
-      p.px(behindX + step * 3, ty + 3 + tailWag, skin.highlight);
+      p.rect(bx, ty + 5, 3, 2, skin.shadow);
+      p.rect(bx + step * 2, ty + 4 + wag, 3, 2, skin.base);
+      p.px(bx + step * 4, ty + 3 + wag, skin.highlight);
     }
   }
 
-  // 2. Back Cloak (when facing down/left/right, cloak sits behind torso)
+  // 2. Back Cloak (when facing down / side)
   if (cloak && dir !== 'up') {
     if (dir === 'down') {
-      p.rect(7, ty + 1, 10, 7, cloak.shadow);
-      p.rect(8, ty + 1, 8, 6, cloak.base);
-      p.hline(7 + (swayX < 0 ? 0 : 1), ty + 8, 9, cloak.shadow);
+      p.rect(9, ty + 1, 14, 10, cloak.shadow);
+      p.rect(10, ty + 1, 12, 9, cloak.base);
+      p.vline(10, ty + 2, 8, cloak.highlight);
+      p.hline(9 + (swayX < 0 ? 0 : 1), ty + 11, 13, cloak.shadow);
     } else {
-      const bx = dir === 'left' ? 13 : 6;
-      p.rect(bx, ty + 1, 5, 7, cloak.shadow);
-      p.rect(bx + (dir === 'left' ? 0 : 1), ty + 1, 3, 6, cloak.base);
+      const bx = dir === 'left' ? 17 : 8;
+      p.rect(bx, ty + 1, 7, 10, cloak.shadow);
+      p.rect(bx + (dir === 'left' ? 0 : 1), ty + 1, 5, 9, cloak.base);
+      p.vline(bx + (dir === 'left' ? 1 : 5), ty + 2, 8, cloak.highlight);
     }
   }
 
-  // 3. Legs & Boots
-  const leftFootY = 24 + (isWalkA ? -1 : isWalkB ? 1 : 0);
-  const rightFootY = 24 + (isWalkB ? -1 : isWalkA ? 1 : 0);
+  // 3. Legs & Cuffed Leather Boots
+  const leftFootY = 31 + (isWalkA ? -1 : isWalkB ? 1 : 0);
+  const rightFootY = 31 + (isWalkB ? -1 : isWalkA ? 1 : 0);
   if (dir === 'down' || dir === 'up') {
-    // Left leg/boot
-    p.rect(8, leftFootY, 3, 3, LEATHER_RAMP.shadow);
-    p.rect(8, leftFootY, 2, 2, LEATHER_RAMP.base);
-    p.px(8, leftFootY, LEATHER_RAMP.highlight);
-    // Right leg/boot
-    p.rect(13, rightFootY, 3, 3, LEATHER_RAMP.shadow);
-    p.rect(13, rightFootY, 2, 2, LEATHER_RAMP.base);
-    p.px(13, rightFootY, LEATHER_RAMP.highlight);
+    // Pants peeking beneath tunic
+    p.rect(11, 30, 4, 2, '#3d3436');
+    p.rect(17, 30, 4, 2, '#2e2628');
+    // Left cuffed boot
+    p.rect(11, leftFootY, 4, 4, LEATHER_RAMP.shadow);
+    p.rect(11, leftFootY, 3, 3, LEATHER_RAMP.base);
+    p.hline(11, leftFootY, 4, LEATHER_RAMP.highlight); // cuff
+    p.hline(11, leftFootY + 3, 4, LEATHER_RAMP.outline); // sole
+    // Right cuffed boot
+    p.rect(17, rightFootY, 4, 4, LEATHER_RAMP.shadow);
+    p.rect(17, rightFootY, 3, 3, LEATHER_RAMP.base);
+    p.hline(17, rightFootY, 4, LEATHER_RAMP.highlight);
+    p.hline(17, rightFootY + 3, 4, LEATHER_RAMP.outline);
   } else {
     const stride = isWalkA ? -2 : isWalkB ? 2 : 0;
     // Back boot
-    p.rect(10 - stride, 24, 3, 3, LEATHER_RAMP.shadow);
+    p.rect(13 - stride, 31, 4, 4, LEATHER_RAMP.shadow);
+    p.hline(13 - stride, 34, 4, LEATHER_RAMP.outline);
     // Front boot
-    p.rect(11 + stride, 24, 3, 3, LEATHER_RAMP.base);
-    p.px(11 + stride, 24, LEATHER_RAMP.highlight);
+    p.rect(15 + stride, 31, 4, 4, LEATHER_RAMP.base);
+    p.hline(15 + stride, 31, 4, LEATHER_RAMP.highlight);
+    p.hline(15 + stride, 34, 4, LEATHER_RAMP.outline);
   }
 
-  // 4. Torso & Tunic / Armor
+  // 4. Layered Tunic / Armor Torso with Collar, Folds, Belt & Pouch
   if (dir === 'down' || dir === 'up') {
-    p.rect(8, ty, 8, 7, outfit.base);
-    p.vline(8, ty, 7, outfit.highlight);
-    p.vline(15, ty, 7, outfit.shadow);
-    p.hline(8, ty + 6, 8, outfit.shadow);
-    // Tunic neckline & chest shading
+    p.rect(10, ty, 12, 9, outfit.base);
+    p.vline(10, ty + 1, 8, outfit.highlight);
+    p.vline(11, ty + 1, 7, outfit.highlight);
+    p.vline(21, ty + 1, 8, outfit.shadow);
+    p.vline(20, ty + 2, 7, outfit.shadow);
+    p.hline(10, ty + 8, 12, outfit.shadow);
+
+    // Subtle fabric fold lines
+    p.vline(14, ty + 2, 4, outfit.shadow);
+    p.vline(18, ty + 2, 4, outfit.shadow);
+
     if (dir === 'down') {
-      p.hline(10, ty, 4, outfit.highlight);
-      p.rect(11, ty, 2, 2, skin.shadow);
+      // Tailored crisp linen collar & V-neck trim (clean, never touching chin!)
+      p.hline(12, ty, 8, '#ebe0cc');
+      p.hline(13, ty + 1, 6, '#cfc0a7');
+      p.rect(15, ty + 1, 2, 2, outfit.highlight);
     }
-    // Leather belt + brass buckle
-    p.hline(8, ty + 4, 8, LEATHER_RAMP.shadow);
-    p.hline(8, ty + 3, 8, LEATHER_RAMP.base);
+
+    // Leather belt + gilded buckle + side pouch
+    p.hline(10, ty + 5, 12, LEATHER_RAMP.base);
+    p.hline(10, ty + 6, 12, LEATHER_RAMP.shadow);
     if (dir === 'down') {
-      p.rect(11, ty + 3, 2, 2, '#e8be5a');
-      p.px(11, ty + 3, '#fff0a6');
+      p.rect(15, ty + 5, 2, 2, '#e8be5a');
+      p.px(15, ty + 5, '#fff4b8');
+      // Tiny leather belt pouch on hip
+      p.rect(19, ty + 6, 2, 2, LEATHER_RAMP.highlight);
     }
   } else {
-    p.rect(9, ty, 6, 7, outfit.base);
-    const frontEdge = dir === 'left' ? 9 : 14;
-    const backEdge = dir === 'left' ? 14 : 9;
-    p.vline(frontEdge, ty, 7, outfit.highlight);
-    p.vline(backEdge, ty, 7, outfit.shadow);
-    p.hline(9, ty + 3, 6, LEATHER_RAMP.base);
-    p.hline(9, ty + 4, 6, LEATHER_RAMP.shadow);
-    p.px(frontEdge + (dir === 'left' ? 1 : -1), ty + 3, '#e8be5a');
+    p.rect(12, ty, 8, 9, outfit.base);
+    const frontX = dir === 'left' ? 12 : 19;
+    const backX = dir === 'left' ? 19 : 12;
+    p.vline(frontX, ty, 9, outfit.highlight);
+    p.vline(backX, ty, 9, outfit.shadow);
+    p.hline(12, ty, 8, '#ebe0cc');
+    p.hline(12, ty + 5, 8, LEATHER_RAMP.base);
+    p.hline(12, ty + 6, 8, LEATHER_RAMP.shadow);
+    p.px(frontX + (dir === 'left' ? 1 : -1), ty + 5, '#f2ca5c');
   }
 
   // Front Cloak drape when facing UP
   if (cloak && dir === 'up') {
-    p.rect(7, ty + 1, 10, 8, cloak.base);
-    p.vline(7, ty + 1, 8, cloak.highlight);
-    p.vline(16, ty + 1, 8, cloak.shadow);
-    p.hline(8, ty + 7, 8, cloak.shadow);
-    p.rect(8, ty + 1, 8, 2, cloak.highlight);
+    p.rect(9, ty + 1, 14, 11, cloak.base);
+    p.vline(9, ty + 1, 11, cloak.highlight);
+    p.vline(10, ty + 2, 10, cloak.highlight);
+    p.vline(22, ty + 1, 11, cloak.shadow);
+    p.vline(21, ty + 2, 10, cloak.shadow);
+    p.vline(15, ty + 3, 8, cloak.shadow); // cloak vertical fold
+    p.hline(10, ty + 10, 12, cloak.shadow);
+    p.rect(10, ty + 1, 12, 2, cloak.highlight);
   }
 
-  // 5. Arms & Hands
+  // 5. Sleeved Arms & Hands
   if (dir === 'down' || dir === 'up') {
     const lArmY = ty + 1 + (isWalkB ? -1 : 0);
     const rArmY = ty + 1 + (isWalkA ? -1 : 0);
-    // Left arm
-    p.rect(6, lArmY, 2, 4, outfit.highlight);
-    p.rect(6, lArmY + 3, 2, 2, skin.base);
-    // Right arm
-    p.rect(16, rArmY, 2, 4, outfit.shadow);
-    p.rect(16, rArmY + 3, 2, 2, skin.shadow);
+    // Left arm + cuff + hand
+    p.rect(7, lArmY, 3, 5, outfit.base);
+    p.vline(7, lArmY, 4, outfit.highlight);
+    p.hline(7, lArmY + 4, 3, LEATHER_RAMP.base); // cuff
+    p.rect(7, lArmY + 5, 3, 2, skin.base);
+    p.px(7, lArmY + 5, skin.highlight);
+    // Right arm + cuff + hand
+    p.rect(22, rArmY, 3, 5, outfit.shadow);
+    p.vline(22, rArmY, 4, outfit.base);
+    p.hline(22, rArmY + 4, 3, LEATHER_RAMP.shadow);
+    p.rect(22, rArmY + 5, 3, 2, skin.shadow);
+    p.px(23, rArmY + 5, skin.base);
   } else {
-    const armSwing = isWalkA ? -1 : isWalkB ? 1 : 0;
-    const ax = 11 + armSwing;
-    p.rect(ax, ty + 1, 2, 4, outfit.highlight);
-    p.rect(ax, ty + 4, 2, 2, skin.base);
+    const swing = isWalkA ? -1 : isWalkB ? 1 : 0;
+    const ax = 14 + swing;
+    p.rect(ax, ty + 1, 4, 5, outfit.base);
+    p.vline(ax, ty + 1, 4, outfit.highlight);
+    p.hline(ax, ty + 5, 4, LEATHER_RAMP.base);
+    p.rect(ax, ty + 6, 3, 2, skin.base);
   }
 
-  // 6. Cloak Shoulder Clasp & Optional Knight Steel Pauldrons
+  // 6. Cloak Shoulder Clasps & Optional Steel Pauldrons
   if (cloak && dir === 'down') {
-    p.rect(8, ty, 2, 2, cloak.highlight);
-    p.rect(14, ty, 2, 2, cloak.base);
-    p.px(10, ty + 1, '#e8be5a');
-    p.px(13, ty + 1, '#e8be5a');
+    p.rect(9, ty, 3, 2, cloak.highlight);
+    p.rect(20, ty, 3, 2, cloak.base);
+    p.px(12, ty + 1, '#f2ca5c');
+    p.px(19, ty + 1, '#f2ca5c');
   }
   if (appearance.hasPauldrons) {
     if (dir === 'down' || dir === 'up') {
-      p.rect(6, ty, 3, 3, steel.base);
-      p.hline(6, ty, 3, steel.highlight);
-      p.rect(15, ty, 3, 3, steel.shadow);
-      p.hline(15, ty, 3, steel.base);
+      p.rect(7, ty, 4, 3, steel.base);
+      p.hline(7, ty, 4, steel.highlight);
+      p.hline(7, ty + 2, 4, steel.shadow);
+      p.rect(21, ty, 4, 3, steel.shadow);
+      p.hline(21, ty, 4, steel.base);
+      p.hline(21, ty + 2, 4, steel.outline);
     } else {
-      p.rect(10, ty, 4, 3, steel.base);
-      p.hline(10, ty, 4, steel.highlight);
+      p.rect(13, ty, 5, 3, steel.base);
+      p.hline(13, ty, 5, steel.highlight);
+      p.hline(13, ty + 2, 5, steel.shadow);
     }
   }
 
-  // 7. Head Base + Shading
+  // 7. Expressive Sculpted Chibi Head (16px wide x 13px tall — smooth rounded contours!)
   if (dir === 'down' || dir === 'up') {
-    p.rect(7, hy + 1, 10, 8, skin.base);
-    p.hline(8, hy, 8, skin.highlight);
-    p.hline(8, hy + 9, 8, skin.shadow);
-    p.vline(7, hy + 2, 6, skin.highlight);
-    p.vline(16, hy + 2, 6, skin.shadow);
-    p.hline(8, hy + 8, 8, skin.shadow);
+    p.rect(8, hy + 2, 16, 9, skin.base);
+    p.rect(9, hy + 1, 14, 11, skin.base);
+    p.hline(10, hy, 12, skin.highlight);
+    p.hline(10, hy + 12, 12, skin.shadow); // gentle clean chin contour
+    // Warm sunlit left rim & soft right shading
+    p.vline(8, hy + 3, 7, skin.highlight);
+    p.vline(9, hy + 2, 8, skin.highlight);
+    p.vline(23, hy + 3, 7, skin.shadow);
+    p.vline(22, hy + 4, 7, skin.shadow);
+    p.hline(11, hy + 11, 10, skin.base); // keep chin clean (no mouth-smudge!)
   } else {
     const shift = dir === 'left' ? -1 : 1;
-    p.rect(7 + shift, hy + 1, 9, 8, skin.base);
-    p.hline(8 + shift, hy, 7, skin.highlight);
-    p.hline(8 + shift, hy + 9, 7, skin.shadow);
+    p.rect(9 + shift, hy + 2, 14, 9, skin.base);
+    p.rect(10 + shift, hy + 1, 12, 11, skin.base);
+    p.hline(11 + shift, hy, 10, skin.highlight);
+    p.hline(11 + shift, hy + 12, 10, skin.shadow);
     if (dir === 'left') {
-      p.vline(7 + shift, hy + 2, 6, skin.highlight);
-      p.vline(15 + shift, hy + 2, 6, skin.shadow);
+      p.vline(9 + shift, hy + 3, 7, skin.highlight);
+      p.vline(22 + shift, hy + 3, 7, skin.shadow);
     } else {
-      p.vline(15 + shift, hy + 2, 6, skin.highlight);
-      p.vline(7 + shift, hy + 2, 6, skin.shadow);
+      p.vline(22 + shift, hy + 3, 7, skin.highlight);
+      p.vline(9 + shift, hy + 3, 7, skin.shadow);
     }
   }
 
   // 8. Ancestry Ears & Horns
   if (ancestry.hasPointedEars) {
     if (dir === 'down' || dir === 'up') {
-      p.rect(5, hy + 4, 2, 2, skin.highlight);
-      p.px(4, hy + 4, skin.base);
-      p.rect(17, hy + 4, 2, 2, skin.shadow);
-      p.px(19, hy + 4, skin.base);
+      p.rect(5, hy + 6, 3, 2, skin.highlight);
+      p.px(4, hy + 5, skin.highlight);
+      p.px(5, hy + 8, skin.shadow);
+      p.rect(24, hy + 6, 3, 2, skin.shadow);
+      p.px(27, hy + 5, skin.base);
+      p.px(26, hy + 8, skin.shadow);
     } else {
-      const earX = dir === 'left' ? 14 : 8;
-      p.rect(earX, hy + 4, 2, 2, skin.highlight);
-      p.px(earX + (dir === 'left' ? 2 : -1), hy + 4, skin.base);
+      const ex = dir === 'left' ? 19 : 10;
+      p.rect(ex, hy + 6, 3, 2, skin.highlight);
+      p.px(ex + (dir === 'left' ? 3 : -1), hy + 5, skin.base);
     }
   } else if (ancestry.hasWideEars) {
-    // Goblin expressive wide ears
     if (dir === 'down' || dir === 'up') {
-      p.rect(4, hy + 4, 3, 2, skin.base);
-      p.px(3, hy + 3, skin.highlight);
-      p.rect(17, hy + 4, 3, 2, skin.shadow);
-      p.px(20, hy + 3, skin.base);
+      p.rect(4, hy + 6, 4, 3, skin.base);
+      p.px(3, hy + 5, skin.highlight);
+      p.rect(24, hy + 6, 4, 3, skin.shadow);
+      p.px(28, hy + 5, skin.base);
     } else {
-      const earX = dir === 'left' ? 14 : 7;
-      p.rect(earX, hy + 4, 3, 2, skin.base);
+      const ex = dir === 'left' ? 19 : 9;
+      p.rect(ex, hy + 6, 4, 2, skin.base);
     }
+  } else if (dir === 'down') {
+    // Subtle rounded human ears
+    p.rect(7, hy + 6, 1, 3, skin.highlight);
+    p.rect(24, hy + 6, 1, 3, skin.shadow);
   }
 
   if (ancestry.hasHorns === 'dragon') {
-    // Dragonkin swept bone/gold horns
-    p.rect(7, hy - 2, 2, 3, '#d9c598');
-    p.px(6, hy - 3, '#f7ebd0');
-    p.rect(15, hy - 2, 2, 3, '#b59d6e');
-    p.px(17, hy - 3, '#d9c598');
+    p.rect(9, hy - 3, 2, 4, '#d9c598');
+    p.px(8, hy - 4, '#f7ebd0');
+    p.rect(21, hy - 3, 2, 4, '#b59d6e');
+    p.px(23, hy - 4, '#d9c598');
   } else if (ancestry.hasHorns === 'tiefling') {
-    // Tiefling curved dark horns
-    p.rect(7, hy - 2, 2, 3, '#4a303a');
-    p.px(6, hy - 3, '#75505e');
-    p.px(5, hy - 2, '#301d25');
-    p.rect(15, hy - 2, 2, 3, '#38222b');
-    p.px(17, hy - 3, '#5c3c48');
-    p.px(18, hy - 2, '#2b1920');
+    // Sculpted curved tiefling horns
+    p.rect(9, hy - 3, 2, 4, '#4a303a');
+    p.rect(7, hy - 5, 2, 3, '#6e4957');
+    p.px(6, hy - 4, '#301d25');
+    p.rect(21, hy - 3, 2, 4, '#38222b');
+    p.rect(23, hy - 5, 2, 3, '#5c3c48');
+    p.px(25, hy - 4, '#2b1920');
   }
 
-  // 9. Face: Eyes, Cheek Blush, Tusks, Dwarf Beard
+  // 9. Expressive High-Detail Face (Brows, 3x3 Eyes with Sclera + Iris + Glint, Warm Blush, Clean Expression!)
   if (dir === 'down') {
-    // Subtle warm cheeks
-    p.px(7, hy + 6, skin.shadow);
-    p.px(16, hy + 6, skin.shadow);
+    // Warm rosy cheek pixels
+    p.rect(9, hy + 9, 2, 1, skin.shadow);
+    p.rect(21, hy + 9, 2, 1, skin.shadow);
+
+    // Expressive eyebrows
+    p.hline(10, hy + 5, 3, hair.shadow);
+    p.hline(19, hy + 5, 3, hair.shadow);
 
     if (blink) {
-      p.hline(8, hy + 5, 2, INK_DARK);
-      p.hline(14, hy + 5, 2, INK_DARK);
+      p.hline(10, hy + 8, 3, INK_DARK);
+      p.hline(19, hy + 8, 3, INK_DARK);
     } else {
-      // Expressive 2x3 chibi eyes with colored iris + white specular catchlight
-      p.rect(8, hy + 4, 2, 3, INK_DARK);
-      p.px(8, hy + 4, '#ffffff');
-      p.px(9, hy + 5, eye.iris);
-      p.px(8, hy + 6, eye.color);
+      // Left 3x3 detailed eye
+      p.rect(10, hy + 6, 3, 3, '#fff9f2'); // crisp sclera
+      p.rect(11, hy + 6, 2, 3, INK_DARK); // pupil + lash
+      p.px(11, hy + 8, eye.color);
+      p.px(12, hy + 8, eye.iris);
+      p.px(11, hy + 6, '#ffffff'); // bright catchlight
 
-      p.rect(14, hy + 4, 2, 3, INK_DARK);
-      p.px(14, hy + 4, '#ffffff');
-      p.px(15, hy + 5, eye.iris);
-      p.px(14, hy + 6, eye.color);
+      // Right 3x3 detailed eye
+      p.rect(19, hy + 6, 3, 3, '#fff9f2');
+      p.rect(19, hy + 6, 2, 3, INK_DARK);
+      p.px(19, hy + 8, eye.iris);
+      p.px(20, hy + 8, eye.color);
+      p.px(19, hy + 6, '#ffffff');
     }
 
+    // Subtle tiny nose highlight + gentle warm 2px smile (never a harsh black blotch!)
+    p.px(15, hy + 8, skin.highlight);
+    p.hline(15, hy + 10, 2, skin.shadow);
+
     if (ancestry.hasTusks) {
-      p.px(9, hy + 8, '#f5eedc');
-      p.px(14, hy + 8, '#f5eedc');
+      p.px(13, hy + 10, '#f7f1e1');
+      p.px(18, hy + 10, '#f7f1e1');
     }
   } else if (dir === 'left' || dir === 'right') {
-    const ex = dir === 'left' ? 7 : 15;
+    const ex = dir === 'left' ? 10 : 19;
+    p.hline(ex, hy + 5, 3, hair.shadow);
     if (blink) {
-      p.hline(ex, hy + 5, 2, INK_DARK);
+      p.hline(ex, hy + 8, 3, INK_DARK);
     } else {
-      p.rect(ex, hy + 4, 2, 3, INK_DARK);
-      p.px(ex, hy + 4, '#ffffff');
-      p.px(ex + (dir === 'left' ? 1 : 0), hy + 5, eye.iris);
-      p.px(ex, hy + 6, eye.color);
+      p.rect(ex, hy + 6, 3, 3, '#fff9f2');
+      const px = dir === 'left' ? ex : ex + 1;
+      p.rect(px, hy + 6, 2, 3, INK_DARK);
+      p.px(px, hy + 8, eye.iris);
+      p.px(px, hy + 6, '#ffffff');
     }
-    if (ancestry.hasTusks) {
-      p.px(dir === 'left' ? 7 : 16, hy + 8, '#f5eedc');
-    }
+    // Clean side cheek blush & tiny warm mouth corner
+    const cheekX = dir === 'left' ? ex + 2 : ex - 1;
+    p.px(cheekX, hy + 9, skin.shadow);
+    p.px(dir === 'left' ? 10 : 21, hy + 10, skin.shadow);
   }
 
   // Dwarf sculpted braided beard
   if (ancestry.hasBeardByDefault && dir !== 'up') {
     if (dir === 'down') {
-      p.rect(7, hy + 7, 10, 3, hair.base);
-      p.rect(8, hy + 9, 8, 3, hair.shadow);
-      p.rect(9, hy + 10, 6, 2, hair.base);
-      p.hline(9, hy + 7, 6, hair.highlight);
-      // Golden beard clasp
-      p.rect(11, hy + 10, 2, 1, '#f2ca5c');
+      p.rect(9, hy + 9, 14, 4, hair.base);
+      p.rect(10, hy + 12, 12, 4, hair.shadow);
+      p.rect(12, hy + 14, 8, 3, hair.base);
+      p.hline(11, hy + 9, 10, hair.highlight);
+      p.vline(13, hy + 11, 5, hair.highlight);
+      p.vline(18, hy + 11, 5, hair.highlight);
+      // Gilded twin beard clasps
+      p.rect(14, hy + 14, 4, 1, '#f2ca5c');
     } else {
-      const bx = dir === 'left' ? 6 : 13;
-      p.rect(bx, hy + 7, 5, 4, hair.base);
-      p.rect(bx + 1, hy + 10, 3, 2, hair.shadow);
-      p.px(bx + 1, hy + 8, hair.highlight);
+      const bx = dir === 'left' ? 8 : 17;
+      p.rect(bx, hy + 9, 7, 5, hair.base);
+      p.rect(bx + 1, hy + 13, 5, 3, hair.shadow);
+      p.hline(bx + 1, hy + 10, 4, hair.highlight);
     }
   }
 
-  // 10. Hair Styles (Front, Side, Back)
-  if (appearance.hairStyle !== 'bald' && !ancestry.hasHorns) {
-    drawHair(p, appearance.hairStyle, hair, dir, hy, swayX);
-  } else if (appearance.hairStyle !== 'bald' && ancestry.hasHorns === 'tiefling') {
-    // Tieflings also rock great hair between their horns!
+  // 10. Detailed Sculpted Hair (multi-tone volume, bangs & flowing locks!)
+  if (appearance.hairStyle !== 'bald' && ancestry.hasHorns !== 'dragon') {
     drawHair(p, appearance.hairStyle, hair, dir, hy, swayX);
   } else if (ancestry.hasHorns === 'dragon') {
-    // Dragonkin subtle dorsal crest
-    p.rect(11, hy - 1, 2, 2, skin.highlight);
-    if (dir === 'up') {
-      p.rect(11, hy, 2, 8, skin.highlight);
-    }
+    p.rect(15, hy - 2, 2, 3, skin.highlight);
+    if (dir === 'up') p.rect(15, hy, 2, 10, skin.highlight);
   }
 
-  // 11. Accessories & Headgear
+  // 11. Headgear & Accessories
   drawAccessory(p, appearance.accessory, dir, hy, ty, cloak);
 
-  // 12. Handheld Weapon (+ upgrade sheen & elemental rune glow)
+  // 12. Detailed Handheld Weapon (+ steel tier & elemental rune glow)
   if (appearance.weapon !== 'none') {
     drawWeapon(p, appearance.weapon, steel, runeGlow, dir, ty, isWalkA, isWalkB);
   }
 
-  // Apply crisp 1px warm outline around the composed sprite
+  // Crisp 1px warm ink outline around entire sprite
   p.outlineRegion(0, 0, CHAR_FRAME_W, CHAR_FRAME_H, INK_DARK);
 
-  // Blit completed outlined sprite over the ground shadow
   target.blitFrom(p, 0, 0, CHAR_FRAME_W, CHAR_FRAME_H, offsetX, offsetY);
 }
 
@@ -369,77 +423,97 @@ function drawHair(
   swayX: number,
 ): void {
   if (dir === 'up') {
-    // Back of head covered smoothly by hair
-    p.rect(7, hy, 10, 9, hair.base);
-    p.hline(8, hy - 1, 8, hair.highlight);
-    p.hline(8, hy + 1, 8, hair.highlight);
-    p.rect(7, hy + 6, 10, 3, hair.shadow);
+    // Full sculpted back of head
+    p.rect(8, hy - 1, 16, 12, hair.base);
+    p.hline(10, hy - 2, 12, hair.highlight);
+    p.hline(9, hy, 14, hair.highlight);
+    p.hline(10, hy + 2, 12, hair.highlight); // crown sheen band
+    p.rect(8, hy + 8, 16, 4, hair.shadow);
+    p.vline(8, hy + 1, 9, hair.highlight);
+    p.vline(23, hy + 1, 9, hair.shadow);
+
     if (style === 'long' || style === 'braided') {
-      p.rect(7 + (swayX < 0 ? 0 : 0), hy + 8, 10, 5, hair.base);
-      p.rect(8, hy + 11, 8, 2, hair.shadow);
+      p.rect(8, hy + 10, 16, 7, hair.base);
+      p.rect(9, hy + 15, 14, 2, hair.shadow);
+      p.vline(11, hy + 11, 5, hair.highlight);
+      p.vline(20, hy + 11, 5, hair.shadow);
       if (style === 'braided') {
-        p.rect(10, hy + 12, 4, 3, hair.highlight);
-        p.px(11, hy + 14, '#e8be5a');
+        p.rect(13, hy + 15, 6, 4, hair.highlight);
+        p.hline(14, hy + 18, 4, '#e8be5a');
       }
     } else if (style === 'ponytail') {
-      p.rect(10, hy + 5, 4, 2, '#e8be5a');
-      p.rect(10 + swayX, hy + 7, 4, 6, hair.base);
-      p.rect(11 + swayX, hy + 8, 2, 4, hair.highlight);
+      p.rect(13, hy + 8, 6, 2, '#e8be5a');
+      p.rect(13 + swayX, hy + 10, 6, 8, hair.base);
+      p.rect(14 + swayX, hy + 11, 3, 5, hair.highlight);
+      p.rect(14 + swayX, hy + 17, 4, 2, hair.shadow);
     } else if (style === 'spiky') {
-      p.px(8, hy - 2, hair.highlight);
-      p.px(11, hy - 3, hair.highlight);
-      p.px(15, hy - 2, hair.base);
+      p.rect(10, hy - 4, 3, 3, hair.highlight);
+      p.rect(15, hy - 5, 3, 4, hair.highlight);
+      p.rect(20, hy - 4, 2, 3, hair.base);
     }
     return;
   }
 
-  // Crown & top volume (front & side)
-  p.rect(7, hy - 1, 10, 4, hair.base);
-  p.hline(8, hy - 2, 8, hair.highlight);
-  p.hline(8, hy, 7, hair.highlight);
+  // Sculpted top crown + sheen band (Front & Side)
+  p.rect(8, hy - 2, 16, 6, hair.base);
+  p.hline(10, hy - 3, 12, hair.highlight);
+  p.hline(10, hy - 1, 11, hair.highlight);
+  p.hline(9, hy + 1, 14, hair.shadow);
 
   if (style === 'tousled') {
-    // Classic expressive bangs like the tavern bard/hero
-    p.rect(6, hy, 2, 5, hair.base);
-    p.rect(16, hy, 2, 5, hair.shadow);
-    p.px(9, hy + 3, hair.base);
-    p.px(12, hy + 3, hair.highlight);
-    p.px(14, hy + 3, hair.shadow);
-    p.px(10, hy - 3, hair.highlight);
+    // Sweeping expressive bangs & side locks (inspired by the tavern heroes!)
+    p.rect(7, hy, 3, 8, hair.base);
+    p.vline(7, hy + 1, 6, hair.highlight);
+    p.rect(22, hy, 3, 8, hair.shadow);
+    p.rect(10, hy + 2, 3, 3, hair.base);
+    p.rect(14, hy + 2, 3, 4, hair.highlight);
+    p.rect(18, hy + 2, 4, 3, hair.base);
+    p.px(12, hy - 4, hair.highlight);
+    p.px(17, hy - 4, hair.base);
   } else if (style === 'long') {
-    p.rect(6, hy, 2, 10, hair.base);
-    p.rect(16, hy, 2, 10, hair.shadow);
-    p.px(6, hy + 2, hair.highlight);
-    p.rect(8, hy + 2, 3, 2, hair.highlight);
-    p.rect(13, hy + 2, 3, 2, hair.base);
+    // Flowing locks framing both cheeks down over shoulders
+    p.rect(6, hy, 3, 14, hair.base);
+    p.vline(6, hy + 1, 12, hair.highlight);
+    p.rect(23, hy, 3, 14, hair.shadow);
+    p.vline(24, hy + 2, 10, hair.base);
+    p.rect(9, hy + 2, 4, 3, hair.highlight);
+    p.rect(18, hy + 2, 4, 3, hair.base);
   } else if (style === 'braided') {
-    p.rect(6, hy, 2, 9, hair.base);
-    p.rect(16, hy, 2, 9, hair.shadow);
-    p.px(6, hy + 8, '#e8be5a');
-    p.px(17, hy + 8, '#e8be5a');
-    p.hline(8, hy + 2, 8, hair.highlight);
+    p.rect(6, hy, 3, 13, hair.base);
+    p.vline(7, hy + 2, 10, hair.highlight);
+    p.rect(23, hy, 3, 13, hair.shadow);
+    // Golden braid ties
+    p.hline(6, hy + 11, 3, '#f2ca5c');
+    p.hline(23, hy + 11, 3, '#f2ca5c');
+    p.hline(10, hy + 2, 12, hair.highlight);
   } else if (style === 'spiky') {
-    p.rect(6, hy - 1, 2, 4, hair.base);
-    p.rect(16, hy - 1, 2, 4, hair.shadow);
-    p.rect(8, hy - 3, 2, 2, hair.highlight);
-    p.rect(11, hy - 4, 2, 3, hair.highlight);
-    p.rect(14, hy - 3, 2, 2, hair.base);
-    p.px(10, hy + 3, hair.shadow);
-    p.px(13, hy + 3, hair.shadow);
+    p.rect(7, hy - 1, 2, 6, hair.base);
+    p.rect(23, hy - 1, 2, 6, hair.shadow);
+    p.rect(9, hy - 5, 3, 3, hair.highlight);
+    p.rect(14, hy - 6, 4, 4, hair.highlight);
+    p.rect(19, hy - 5, 3, 3, hair.base);
+    p.rect(11, hy + 3, 2, 2, hair.shadow);
+    p.rect(16, hy + 3, 2, 3, hair.base);
+    p.rect(20, hy + 3, 2, 2, hair.shadow);
   } else if (style === 'bob') {
-    p.rect(6, hy, 2, 7, hair.base);
-    p.rect(16, hy, 2, 7, hair.shadow);
-    p.hline(8, hy + 2, 8, hair.base);
-    p.hline(9, hy + 1, 6, hair.highlight);
+    p.rect(6, hy, 3, 10, hair.base);
+    p.vline(7, hy + 1, 8, hair.highlight);
+    p.rect(23, hy, 3, 10, hair.shadow);
+    p.rect(9, hy + 2, 14, 3, hair.base);
+    p.hline(10, hy + 1, 12, hair.highlight);
   } else if (style === 'ponytail') {
-    p.rect(7, hy, 10, 3, hair.base);
-    p.hline(9, hy - 1, 6, hair.highlight);
+    p.rect(8, hy, 16, 4, hair.base);
+    p.hline(10, hy - 1, 11, hair.highlight);
+    p.rect(7, hy + 1, 2, 6, hair.base);
+    p.rect(23, hy + 1, 2, 6, hair.shadow);
     if (dir === 'left' || dir === 'right') {
-      const px = dir === 'left' ? 16 : 5;
-      p.rect(px, hy + 2, 3, 6, hair.base);
-      p.px(px + 1, hy + 3, hair.highlight);
+      const px = dir === 'left' ? 23 : 5;
+      p.rect(px, hy + 3, 4, 9, hair.base);
+      p.vline(px + 1, hy + 4, 7, hair.highlight);
+      p.hline(px, hy + 3, 4, '#e8be5a');
     } else {
-      p.rect(16, hy + 2, 2, 5, hair.shadow);
+      p.rect(23, hy + 4, 3, 8, hair.shadow);
+      p.vline(24, hy + 5, 6, hair.base);
     }
   }
 }
@@ -455,64 +529,66 @@ function drawAccessory(
   if (acc === 'none') return;
 
   if (acc === 'wanderer_hat') {
-    // Wide-brimmed adventurer/mage hat inspired by the bottom-right tavern character!
+    // Classic wide-brimmed fantasy wizard/wanderer hat with tilted point & gold buckle!
     const hatDark = '#24293b';
     const hatMid = '#3b4461';
-    const hatLight = '#5a688f';
-    p.hline(3, hy + 1, 18, hatDark);
-    p.hline(4, hy, 16, hatMid);
-    p.rect(7, hy - 3, 10, 3, hatMid);
-    p.rect(8, hy - 5, 7, 2, hatLight);
-    p.rect(10, hy - 6, 4, 1, hatLight);
-    // Warm leather hatband
-    p.hline(7, hy - 1, 10, '#c78c38');
-    p.px(11, hy - 1, '#ffe48f');
+    const hatLight = '#5e6d96';
+    p.hline(3, hy + 2, 26, hatDark);
+    p.hline(4, hy + 1, 24, hatMid);
+    p.hline(6, hy, 20, hatLight);
+    p.rect(9, hy - 4, 14, 4, hatMid);
+    p.rect(11, hy - 7, 10, 3, hatLight);
+    p.rect(14, hy - 9, 6, 2, hatLight);
+    p.rect(18, hy - 8, 3, 2, hatMid); // playful tip droop
+    // Leather hatband & brass clasp
+    p.hline(9, hy - 1, 14, '#c78c38');
+    p.rect(14, hy - 2, 3, 2, '#ffe48f');
   } else if (acc === 'hood') {
     const hRamp = cloak ?? CLOAK_RAMPS[1]!;
-    p.rect(6, hy - 2, 12, 4, hRamp.base);
-    p.hline(7, hy - 2, 10, hRamp.highlight);
-    p.rect(6, hy + 1, 2, 7, hRamp.shadow);
-    p.rect(16, hy + 1, 2, 7, hRamp.shadow);
+    p.rect(7, hy - 3, 18, 5, hRamp.base);
+    p.hline(9, hy - 3, 14, hRamp.highlight);
+    p.rect(6, hy + 1, 3, 10, hRamp.shadow);
+    p.rect(23, hy + 1, 3, 10, hRamp.shadow);
     if (dir === 'up') {
-      p.rect(6, hy - 1, 12, 10, hRamp.base);
-      p.rect(8, hy + 1, 8, 6, hRamp.highlight);
+      p.rect(7, hy - 2, 18, 14, hRamp.base);
+      p.rect(10, hy, 12, 9, hRamp.highlight);
+      p.hline(8, hy + 11, 16, hRamp.shadow);
     }
   } else if (acc === 'shinobi_mask') {
-    // Sleek ninja/assassin dark cloth hood + lower face wrap + crimson sash knot
-    p.rect(6, hy - 2, 12, 4, '#272b3d');
-    p.hline(7, hy - 2, 10, '#444b66');
-    p.rect(6, hy + 1, 2, 8, '#1e2130');
-    p.rect(16, hy + 1, 2, 8, '#1e2130');
+    // Sleek assassin cowl + lower cloth face-wrap + crimson neck sash
+    p.rect(7, hy - 3, 18, 5, '#272b3d');
+    p.hline(9, hy - 3, 14, '#47506e');
+    p.rect(6, hy + 1, 3, 11, '#1e2130');
+    p.rect(23, hy + 1, 3, 11, '#1e2130');
     if (dir === 'down') {
-      p.rect(7, hy + 7, 10, 3, '#272b3d');
-      p.hline(8, hy + 7, 8, '#3f4661');
-      // Subtle crimson scarf collar
-      p.hline(8, ty, 8, '#a83240');
-      p.px(14, ty + 1, '#cf4e5d');
+      p.rect(8, hy + 9, 16, 4, '#272b3d');
+      p.hline(9, hy + 9, 14, '#424966');
+      p.hline(9, ty, 14, '#b83545');
+      p.rect(19, ty + 1, 3, 4, '#e35d6c');
     } else if (dir === 'left' || dir === 'right') {
-      const mx = dir === 'left' ? 6 : 12;
-      p.rect(mx, hy + 7, 5, 3, '#272b3d');
-      p.hline(8, ty, 7, '#a83240');
+      const mx = dir === 'left' ? 8 : 17;
+      p.rect(mx, hy + 9, 7, 4, '#272b3d');
+      p.hline(11, ty, 10, '#b83545');
     } else {
-      p.rect(6, hy - 1, 12, 10, '#272b3d');
-      p.rect(8, hy + 1, 8, 6, '#3b425c');
-      p.rect(12, ty, 2, 4, '#a83240');
+      p.rect(7, hy - 2, 18, 14, '#272b3d');
+      p.rect(10, hy, 12, 9, '#3c435e');
+      p.rect(15, ty, 3, 6, '#b83545');
     }
   } else if (acc === 'scarf') {
-    p.rect(7, ty - 1, 10, 3, '#b83945');
-    p.hline(8, ty - 1, 8, '#e3646d');
+    p.rect(9, ty - 1, 14, 3, '#b83945');
+    p.hline(10, ty - 1, 12, '#e3646d');
     if (dir === 'down') {
-      p.rect(13, ty + 1, 2, 4, '#942834');
-      p.px(13, ty + 2, '#e3646d');
+      p.rect(18, ty + 1, 3, 6, '#942834');
+      p.vline(18, ty + 2, 4, '#e3646d');
     }
   } else if (acc === 'circlet' && dir !== 'up') {
-    p.hline(8, hy + 1, 8, '#e8be5a');
-    p.px(11, hy + 1, '#59e3d8');
-    p.px(12, hy + 1, '#ffffff');
+    p.hline(10, hy + 2, 12, '#e8be5a');
+    p.rect(15, hy + 1, 2, 2, '#59e3d8');
+    p.px(15, hy + 1, '#ffffff');
   } else if (acc === 'eyepatch' && dir === 'down') {
-    p.hline(7, hy + 3, 10, '#2e2226');
-    p.rect(14, hy + 4, 2, 3, '#2e2226');
-    p.px(14, hy + 4, '#59454c');
+    p.hline(9, hy + 5, 14, '#2e2226');
+    p.rect(19, hy + 6, 3, 3, '#2e2226');
+    p.px(19, hy + 6, '#59454c');
   }
 }
 
@@ -529,65 +605,71 @@ function drawWeapon(
   const swing = isWalkA ? -1 : isWalkB ? 1 : 0;
 
   if (weapon === 'lute') {
-    // Warm wooden bard lute slung across chest!
     if (dir !== 'up') {
-      p.rect(9, ty + 1, 5, 4, '#9e6232');
-      p.rect(10, ty + 2, 3, 2, '#c98849');
-      p.px(11, ty + 2, '#3d2213');
-      p.px(14, ty, '#704120');
-      p.px(15, ty - 1, '#704120');
-      p.px(16, ty - 2, '#d9b571');
+      p.rect(11, ty + 2, 7, 5, '#9e6232');
+      p.rect(12, ty + 3, 5, 3, '#c98849');
+      p.rect(14, ty + 4, 2, 2, '#3d2213');
+      p.px(18, ty + 1, '#704120');
+      p.px(19, ty, '#704120');
+      p.px(20, ty - 1, '#704120');
+      p.rect(21, ty - 3, 2, 2, '#d9b571');
     }
     return;
   }
 
-  const wx = dir === 'left' ? 5 : 18;
-  const wy = ty + 2 + swing;
+  const wx = dir === 'left' ? 5 : 24;
+  const wy = ty + 3 + swing;
 
   if (weapon === 'sword') {
-    // Angled gleaming sword held cleanly at side
-    p.rect(wx, wy - 5, 2, 7, steel.base);
+    // Gleaming detailed longsword with fuller, crossguard & pommel
+    p.rect(wx, wy - 9, 3, 11, steel.base);
+    p.vline(wx, wy - 9, 10, steel.highlight);
+    p.vline(wx + 2, wy - 8, 9, steel.shadow);
+    p.px(wx + 1, wy - 10, steel.highlight);
+    p.hline(wx - 2, wy + 2, 7, '#e3ad42');
+    p.px(wx - 2, wy + 2, '#fff0a6');
+    p.rect(wx + 1, wy + 3, 1, 3, LEATHER_RAMP.base);
+    p.px(wx + 1, wy + 6, '#e3ad42');
+    if (runeGlow) {
+      p.px(wx + 1, wy - 6, runeGlow.core);
+      p.px(wx + 1, wy - 4, runeGlow.glow);
+      p.px(wx + 1, wy - 2, runeGlow.core);
+    }
+  } else if (weapon === 'dagger') {
+    p.rect(wx, wy - 4, 2, 6, steel.base);
     p.vline(wx, wy - 5, 6, steel.highlight);
-    p.px(wx + 1, wy - 6, steel.highlight);
-    // Crossguard + pommel
     p.hline(wx - 1, wy + 2, 4, '#d9a441');
     p.px(wx, wy + 3, LEATHER_RAMP.base);
     if (runeGlow) {
-      p.px(wx, wy - 3, runeGlow.core);
+      p.px(wx, wy - 2, runeGlow.core);
       p.px(wx + 1, wy - 1, runeGlow.glow);
     }
-  } else if (weapon === 'dagger') {
-    p.rect(wx, wy - 2, 2, 4, steel.base);
-    p.px(wx, wy - 3, steel.highlight);
-    p.hline(wx - 1, wy + 2, 3, '#c7933b');
-    if (runeGlow) {
-      p.px(wx, wy - 1, runeGlow.core);
-    }
   } else if (weapon === 'staff') {
-    // Tall carved staff with glowing gem finial
-    p.vline(wx, wy - 7, 13, '#73482c');
-    p.vline(wx + 1, wy - 7, 13, '#4f301c');
-    p.rect(wx - 1, wy - 9, 3, 3, runeGlow ? runeGlow.glow : '#48b8d6');
-    p.px(wx, wy - 8, runeGlow ? runeGlow.core : '#d9fbff');
+    p.vline(wx, wy - 10, 18, '#855434');
+    p.vline(wx + 1, wy - 10, 18, '#54331d');
+    // Carved golden cradle + glowing crystal finial
+    p.hline(wx - 1, wy - 10, 4, '#e3ad42');
+    p.rect(wx - 1, wy - 14, 4, 4, runeGlow ? runeGlow.glow : '#48b8d6');
+    p.rect(wx, wy - 13, 2, 2, runeGlow ? runeGlow.core : '#e6fcff');
   } else if (weapon === 'bow') {
-    // Curved ranger recurve bow with taut bowstring
-    const bx = dir === 'left' ? 4 : 18;
-    p.vline(bx, wy - 4, 9, '#966343');
-    p.px(bx + 1, wy - 5, '#ba855d');
-    p.px(bx + 1, wy + 5, '#6e452d');
-    p.px(bx - 1, wy - 2, '#ba855d');
-    p.px(bx - 1, wy + 2, '#6e452d');
-    // Bowstring
-    p.vline(bx + 1, wy - 4, 9, '#e8dfc8');
+    const bx = dir === 'left' ? 4 : 25;
+    p.vline(bx, wy - 6, 13, '#966343');
+    p.px(bx + 1, wy - 7, '#ba855d');
+    p.px(bx + 1, wy + 7, '#6e452d');
+    p.px(bx - 1, wy - 3, '#ba855d');
+    p.px(bx - 1, wy + 3, '#6e452d');
+    p.vline(bx + 1, wy - 6, 13, '#f0e7d1');
     if (runeGlow) {
       p.px(bx, wy, runeGlow.core);
+      p.px(bx, wy - 2, runeGlow.glow);
     }
   } else if (weapon === 'hammer') {
-    p.vline(wx, wy - 3, 8, '#73482c');
-    p.rect(wx - 2, wy - 6, 5, 3, steel.base);
-    p.hline(wx - 2, wy - 6, 5, steel.highlight);
+    p.vline(wx, wy - 5, 11, '#73482c');
+    p.rect(wx - 2, wy - 9, 6, 4, steel.base);
+    p.hline(wx - 2, wy - 9, 6, steel.highlight);
+    p.hline(wx - 2, wy - 6, 6, steel.shadow);
     if (runeGlow) {
-      p.px(wx, wy - 5, runeGlow.core);
+      p.rect(wx, wy - 8, 2, 2, runeGlow.core);
     }
   }
 }
@@ -610,14 +692,12 @@ export function ensureCharacterSheet(
     }
   }
 
-  // Register as a spritesheet texture with crisp nearest-neighbor filtering
   const tex = scene.textures.addSpriteSheet(key, sheet.canvas as unknown as HTMLImageElement, {
     frameWidth: CHAR_FRAME_W,
     frameHeight: CHAR_FRAME_H,
   });
   tex?.setFilter(Phaser.Textures.FilterMode.NEAREST);
 
-  // Register 4-direction idle (with natural blink) and 4-direction walk animations
   DIRECTIONS.forEach((dir, row) => {
     const base = row * 4;
     const idleKey = `${key}_idle_${dir}`;
@@ -627,7 +707,7 @@ export function ensureCharacterSheet(
         frames: [
           { key, frame: base + 0, duration: 950 },
           { key, frame: base + 0, duration: 950 },
-          { key, frame: base + 2, duration: 240 },
+          { key, frame: base + 2, duration: 220 },
         ],
         repeat: -1,
       });
@@ -653,8 +733,8 @@ export function ensureCharacterSheet(
 }
 
 /**
- * Renders a crisp zoomed-in character portrait or full-body preview as a data URL
- * for React UI (Character Creator, Dialogue Portraits, Journal).
+ * Renders a crisp zoomed-in character full-body or portrait preview as a data URL
+ * for React UI (Character Creator, Dialogue Portraits, Gear Screen, Chronicle).
  */
 export function renderCharacterPreviewDataUrl(
   appearance: CharacterAppearance,

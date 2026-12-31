@@ -55,9 +55,9 @@ export class NpcSystem {
       let questMark: Phaser.GameObjects.Text | undefined;
       if (def.isCompanion) {
         questMark = this.scene.add
-          .text(px, py - 30, '◆', {
+          .text(px, py - 37, '◆', {
             fontFamily: 'Silkscreen, monospace',
-            fontSize: '7px',
+            fontSize: '8px',
             color: '#ffe285',
             stroke: '#26191b',
             strokeThickness: 2,
@@ -66,7 +66,7 @@ export class NpcSystem {
           .setDepth(1460);
         this.scene.tweens.add({
           targets: questMark,
-          y: py - 33,
+          y: py - 40,
           yoyo: true,
           repeat: -1,
           duration: 1100,
@@ -160,7 +160,7 @@ export class NpcSystem {
     );
     bg.setStrokeStyle(1, 0x5c4234, 1);
 
-    const container = this.scene.add.container(npc.sprite.x, npc.sprite.y - 36, [bg, label]);
+    const container = this.scene.add.container(npc.sprite.x, npc.sprite.y - 44, [bg, label]);
     container.setDepth(1700);
     container.setAlpha(0);
     npc.bubble = container;
@@ -168,7 +168,7 @@ export class NpcSystem {
     this.scene.tweens.add({
       targets: container,
       alpha: 1,
-      y: npc.sprite.y - 40,
+      y: npc.sprite.y - 48,
       duration: 240,
       onComplete: () => {
         this.scene.time.delayedCall(3200, () => {

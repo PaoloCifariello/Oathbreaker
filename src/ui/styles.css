@@ -148,8 +148,8 @@ body,
 
 .hero-preview-sprite {
   position: relative;
-  width: 120px;
-  height: 160px;
+  width: 144px;
+  height: 180px;
   image-rendering: pixelated;
   image-rendering: crisp-edges;
   filter: drop-shadow(0 8px 10px rgba(0, 0, 0, 0.45));

@@ -127,21 +127,21 @@ export class WorldScene extends Phaser.Scene {
     this.player.setOrigin(0.5, 0.85);
     this.player.setCollideWorldBounds(true);
     // Forgiving foot collider for crisp Zelda/Stardew corner sliding
-    this.player.body?.setSize(10, 7);
-    this.player.body?.setOffset(7, 22);
+    this.player.body?.setSize(12, 8);
+    this.player.body?.setOffset(10, 29);
     this.player.play(`${this.playerSheetKey}_idle_${this.facing}`);
 
     this.physics.add.collider(this.player, staticColliders);
 
     // Subtle glowing ground ring highlighting the currently focused interactive object/NPC
-    this.focusRing = this.add.circle(0, 0, 10, 0xffe285, 0.14);
+    this.focusRing = this.add.circle(0, 0, 12, 0xffe285, 0.14);
     this.focusRing.setStrokeStyle(1, 0xffe285, 0.85);
     this.focusRing.setDepth(5);
     this.focusRing.setVisible(false);
 
-    // 7. Crisp pixel-perfect 3x camera
+    // 7. Crisp pixel-perfect 2x integer camera (pairs cleanly with 32x40 high-detail chibi sprites!)
     const cam = this.cameras.main;
-    cam.setZoom(3);
+    cam.setZoom(2);
     cam.setRoundPixels(true);
     cam.setBounds(0, 0, worldW, worldH);
     cam.startFollow(this.player, true, 0.12, 0.12);
