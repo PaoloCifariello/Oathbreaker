@@ -157,8 +157,35 @@ export const ALDERBROOK_MAP: MapDefinition = {
       solid: false,
       examineTitle: 'Ancient Northern Archway',
       examineText:
-        'The mossy keystone feels faintly warm—pulsing like sun-baked iron to a slow heartbeat.',
+        'The mossy keystone pulses warm beneath your hand—like iron left near a live furnace.',
       onExamineFlag: 'inspected_arch_keystone',
+    },
+    {
+      id: 'north_trail_sign',
+      kind: 'signpost',
+      tileX: 15,
+      tileY: 5,
+      solid: true,
+      examineTitle: 'Northern Trailhead Sign',
+      examineText:
+        'NORTH: Alderbrook Hills → Old Mill Woods → Vault I (The Sunken Cistern). Fresh chalk reads: "TREMOR AHEAD."',
+    },
+    {
+      id: 'north_mud_trail_1',
+      kind: 'muddy_prints',
+      tileX: 17,
+      tileY: 5,
+      solid: false,
+      examineTitle: 'Fresh Muddy Boot Prints',
+      examineText:
+        'Heavy clay-caked tracks matching the watchtower—striding briskly north through the Stone Arch.',
+    },
+    {
+      id: 'north_mud_trail_2',
+      kind: 'muddy_prints',
+      tileX: 17,
+      tileY: 3,
+      solid: false,
     },
     // Larger Crafted Central Fountain
     {
