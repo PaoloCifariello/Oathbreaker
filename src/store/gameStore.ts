@@ -32,6 +32,7 @@ import type {
   ClueEntry,
   GearSlot,
   InventoryItemInstance,
+  ItemDefinition,
   PronounSet,
   RuneElement,
   ScreenPhase,
@@ -41,6 +42,7 @@ import type {
 } from '@/types/game';
 
 const SAVE_KEY = 'oath_and_vault_save_v3';
+const DEV_SAVE_KEY = 'oath_and_vault_dev_save_v1';
 const LEGACY_SAVE_KEY_V2 = 'oath_and_vault_save_v2';
 const SCHEMA_VERSION = 5;
 
@@ -137,6 +139,10 @@ export interface GameState {
   toasts: ToastMessage[];
   audioMuted: boolean;
   audioSettings: AudioSettings;
+  /** True when launched from DEV: Jump Post-Vault I so saves never overwrite manual slots */
+  devSaveMode: boolean;
+  /** Dev toggle to preview every registered weapon/outfit at Corin's mirror */
+  debugShopAll: boolean;
 
   // Identity & World Actions
   setLocale: (locale: LocaleCode) => void;
@@ -146,6 +152,9 @@ export interface GameState {
   setAppearance: (patch: Partial<CharacterAppearance>) => void;
   setPlayerName: (name: string) => void;
   beginAdventure: () => void;
+  startDevPostVault1: () => void;
+  toggleDebugShopAll: () => boolean;
+  unlockAllGear: () => number;
   travelToMap: (mapId: string, spawnId: string) => void;
   cycleTimeOfDay: () => void;
   toggleAudioMute: (showToast?: boolean) => void;
@@ -442,6 +451,8 @@ export const useGameStore = create<GameState>((set, get) => {
     toasts: [],
     audioMuted: audioSystem.getSettings().muted,
     audioSettings: audioSystem.getSettings(),
+    devSaveMode: false,
+    debugShopAll: false,
 
     setLocale: (locale) => {
       persistLocale(locale);
@@ -509,10 +520,13 @@ export const useGameStore = create<GameState>((set, get) => {
       gameEvents.emit('player:appearanceChanged', synced);
       set({
         screen: 'playing',
+        devSaveMode: false,
         playerName: cleanName,
         gold: 65,
         hp: 60,
         maxHp: 60,
+        currentMapId: 'alderbrook',
+        spawnPointId: 'south_gate',
         inventory: fresh.inventory,
         equipped: fresh.equipped,
         appearance: synced,
@@ -542,6 +556,214 @@ export const useGameStore = create<GameState>((set, get) => {
           text: tr('notice.arrival.text'),
         },
       });
+    },
+
+    startDevPostVault1: () => {
+      const state = get();
+      const cleanName = state.playerName.trim() || 'Traveler';
+      const starterTunicTint = state.appearance.outfitColorIndex ?? 0;
+
+      const oathblade: InventoryItemInstance = {
+        instanceId: 'inst_dev_oathblade',
+        itemId: 'wpn_oathbreaker_edge',
+        qty: 1,
+        upgradeLevel: 1,
+        rune: 'fire',
+      };
+      const starterBlade: InventoryItemInstance = {
+        instanceId: 'inst_dev_traveler_blade',
+        itemId: 'wpn_traveler_blade',
+        qty: 1,
+        upgradeLevel: 0,
+        rune: 'none',
+      };
+      const wayfarerCoat: InventoryItemInstance = {
+        instanceId: 'inst_dev_wayfarer_coat',
+        itemId: 'arm_wayfarer_coat',
+        qty: 1,
+        upgradeLevel: 1,
+        rune: 'none',
+      };
+      const cider: InventoryItemInstance = {
+        instanceId: 'inst_dev_cider',
+        itemId: 'cons_cider',
+        qty: 3,
+        upgradeLevel: 0,
+        rune: 'none',
+      };
+      const shards: InventoryItemInstance = {
+        instanceId: 'inst_dev_shards',
+        itemId: 'mat_runeshard',
+        qty: 3,
+        upgradeLevel: 0,
+        rune: 'none',
+      };
+      const brassCore: InventoryItemInstance = {
+        instanceId: 'inst_dev_brass_core',
+        itemId: 'mat_ironbound_brass_core',
+        qty: 1,
+        upgradeLevel: 0,
+        rune: 'none',
+      };
+
+      const devInventory = [oathblade, starterBlade, wayfarerCoat, cider, shards, brassCore];
+      const devEquipped: Record<GearSlot, string | null> = {
+        weapon: oathblade.instanceId,
+        armor: wayfarerCoat.instanceId,
+        headgear: null,
+        cloak: null,
+      };
+
+      const synced = computeSyncedAppearance(
+        {
+          ...DEFAULT_APPEARANCE,
+          bodyFrame: state.bodyFrame,
+          skinIndex: state.appearance.skinIndex,
+          hairStyle: state.appearance.hairStyle,
+          hairColorIndex: state.appearance.hairColorIndex,
+          eyeColorIndex: state.appearance.eyeColorIndex,
+          outfitColorIndex: starterTunicTint,
+        },
+        devInventory,
+        devEquipped,
+        starterTunicTint,
+        -1,
+      );
+
+      const devFlags: Record<string, boolean> = {
+        tower_unbarred: true,
+        haldor_tower_searched: true,
+        vault1_cleared: true,
+        defeated_enemy_ironbound_automaton: true,
+      };
+
+      const devPacks: Record<string, Record<string, unknown>> = {
+        ...buildDefaultPackStates(),
+        'pack-region1-vault1': {
+          waterLevel: 'low',
+          braziersLit: ['brazier_east_1', 'brazier_east_2'],
+          shortcutGatesOpen: ['gate_south_shortcut', 'gate_west_portcullis'],
+          bossDefeated: true,
+          twistWitnessed: true,
+          watchtowerShortcutOpen: true,
+        },
+      };
+
+      const devFacts: FactBlackboard = {
+        ...migrateLegacyStateToFacts({
+          flags: devFlags,
+          affinities: {
+            npc_sera: 1,
+            npc_rowan: 1,
+            npc_maren: 1,
+            npc_mirella: 1,
+            npc_bram: 1,
+            npc_corin: 1,
+          },
+          packs: devPacks,
+        }),
+        'npc.npc_rowan.met': true,
+        'npc.npc_mirella.met': true,
+        'npc.npc_bram.met': true,
+        'npc.npc_corin.met': true,
+        'npc.npc_maren.met': true,
+        'npc.npc_sera.met': true,
+      };
+
+      const devClueIds = [
+        'clue_tower_mud',
+        'clue_tower_wax',
+        'clue_erased_sixth',
+        'clue_vault1_twist',
+      ];
+      const devClues: ClueEntry[] = devClueIds.map((id) => ({
+        id,
+        title: tr(`clue.${id}.title`),
+        text: tr(`clue.${id}.text`),
+        discoveredAt: id === 'clue_vault1_twist' ? 'Vault I' : 'Alderbrook',
+      }));
+
+      gameEvents.emit('player:appearanceChanged', synced);
+      set({
+        screen: 'playing',
+        devSaveMode: true,
+        playerName: cleanName,
+        gold: 150,
+        hp: 60,
+        maxHp: 60,
+        currentMapId: 'alderbrook',
+        spawnPointId: 'north_arch',
+        timeOfDay: 'golden_hour',
+        inventory: devInventory,
+        equipped: devEquipped,
+        appearance: synced,
+        styleTag: deriveStyleTag(devInventory, devEquipped),
+        tunicDyeIndex: starterTunicTint,
+        cloakDyeIndex: -1,
+        unlockedRunes: ['fire', 'frost', 'shadow'],
+        activeRune: 'fire',
+        facts: devFacts,
+        dialogueTurn: 0,
+        ruleLastPlayedTurn: {},
+        lastDialogueMatch: null,
+        flags: devFlags,
+        clues: devClues,
+        affinities: {
+          npc_sera: 1,
+          npc_rowan: 1,
+          npc_maren: 1,
+          npc_mirella: 1,
+          npc_bram: 1,
+          npc_corin: 1,
+        },
+        defeatedSpawns: {
+          'vault1_cistern:boss_ironbound': true,
+        },
+        packs: devPacks,
+        quests: {
+          mq_ironbound_silence: {
+            questId: 'mq_ironbound_silence',
+            currentStageId: 'uncover_sanctum',
+            completed: true,
+            completedStageIds: [
+              'gather_threads',
+              'inspect_tower',
+              'follow_north_trail',
+              'uncover_sanctum',
+            ],
+          },
+        },
+        trackedQuestId: null,
+        activeDialogue: null,
+        activeModal: null,
+        bossHud: null,
+        examineNotice: null,
+      });
+      gameEvents.emit('world:travel', { mapId: 'alderbrook', spawnId: 'north_arch' });
+      get().pushToast(tr('toast.devPostVault1'), 'clue');
+    },
+
+    toggleDebugShopAll: () => {
+      const next = !get().debugShopAll;
+      set({ debugShopAll: next });
+      get().pushToast(tr(next ? 'toast.devShopAllOn' : 'toast.devShopAllOff'), 'clue');
+      return next;
+    },
+
+    unlockAllGear: () => {
+      const s = get();
+      const gearSlots = new Set<ItemDefinition['slot']>(['weapon', 'armor', 'headgear', 'cloak']);
+      const ownedIds = new Set(s.inventory.map((i) => i.itemId));
+      let added = 0;
+      for (const def of Object.values(ITEM_REGISTRY)) {
+        if (!gearSlots.has(def.slot)) continue;
+        if (ownedIds.has(def.id)) continue;
+        get().addItem(def.id, 1);
+        added++;
+      }
+      set((cur) => ({ gold: cur.gold + 500 }));
+      get().pushToast(tr('toast.devGearUnlocked', { count: added }), 'gold');
+      return added;
     },
 
     travelToMap: (mapId, spawnId) => {
@@ -1326,8 +1548,9 @@ export const useGameStore = create<GameState>((set, get) => {
         packs: s.packs,
         catPets: s.catPets,
       };
-      window.localStorage.setItem(SAVE_KEY, JSON.stringify(payload));
-      get().pushToast(tr('toast.saved'), 'gold');
+      const targetKey = s.devSaveMode ? DEV_SAVE_KEY : SAVE_KEY;
+      window.localStorage.setItem(targetKey, JSON.stringify(payload));
+      get().pushToast(tr(s.devSaveMode ? 'toast.devSaved' : 'toast.saved'), 'gold');
     },
 
     loadFromLocal: () => {
@@ -1371,6 +1594,7 @@ export const useGameStore = create<GameState>((set, get) => {
         set({
           schemaVersion: SCHEMA_VERSION,
           screen: 'playing',
+          devSaveMode: false,
           locale,
           playerName: parsed.playerName ?? 'Traveler',
           bodyFrame,
@@ -1423,7 +1647,7 @@ export const useGameStore = create<GameState>((set, get) => {
   };
 });
 
-// Install lightweight dev-only / testing Fact Blackboard inspector (`window.__OATH_DEBUG__`)
+// Install lightweight dev-only / testing Fact Blackboard & wardrobe inspector (`window.__OATH_DEBUG__`)
 installNarrativeDebugHelper({
   getFacts: () => useGameStore.getState().getLiveFacts(),
   getLastMatch: () => useGameStore.getState().lastDialogueMatch,
@@ -1431,4 +1655,7 @@ installNarrativeDebugHelper({
   setBodyFrame: (frame) => useGameStore.getState().setBodyFrame(frame),
   setLocale: (locale) => useGameStore.getState().setLocale(locale),
   openDialogue: (speakerId) => useGameStore.getState().openDialogue(speakerId),
+  toggleDebugShopAll: () => useGameStore.getState().toggleDebugShopAll(),
+  unlockAllGear: () => useGameStore.getState().unlockAllGear(),
+  jumpPostVault1: () => useGameStore.getState().startDevPostVault1(),
 });

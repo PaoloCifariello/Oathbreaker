@@ -33,8 +33,10 @@ export function CharacterCreator() {
   const setBodyFrame = useGameStore((s) => s.setBodyFrame);
   const setStarterTunicColor = useGameStore((s) => s.setStarterTunicColor);
   const beginAdventure = useGameStore((s) => s.beginAdventure);
+  const startDevPostVault1 = useGameStore((s) => s.startDevPostVault1);
   const loadFromLocal = useGameStore((s) => s.loadFromLocal);
   const hasSave = useGameStore((s) => s.hasLocalSave());
+  const isDev = Boolean((import.meta as unknown as { env?: { DEV?: boolean } }).env?.DEV);
 
   const [previewDirIdx, setPreviewDirIdx] = useState(0);
   const [sheathedPreview, setSheathedPreview] = useState(true);
@@ -374,6 +376,16 @@ export function CharacterCreator() {
             </div>
 
             <div className="creator-footer">
+              {isDev && (
+                <button
+                  type="button"
+                  className="btn-dev-jump"
+                  title="Start a separate Post-Vault I dev session without overwriting your manual save"
+                  onClick={() => startDevPostVault1()}
+                >
+                  ⚡ {t('creator.devPostVault1')}
+                </button>
+              )}
               <button
                 type="button"
                 className="btn-primary-embark"

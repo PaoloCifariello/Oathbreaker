@@ -16,6 +16,9 @@ export interface NarrativeDebugBridge {
   setBodyFrame: (frame: BodyFrame) => void;
   setLocale: (locale: LocaleCode) => void;
   openDialogue: (speakerId: string) => void;
+  toggleDebugShopAll?: () => boolean;
+  unlockAllGear?: () => number;
+  jumpPostVault1?: () => void;
 }
 
 export interface OathDebugApi {
@@ -25,6 +28,9 @@ export interface OathDebugApi {
   setBodyFrame: (frame: BodyFrame) => void;
   setLocale: (locale: LocaleCode) => void;
   openDialogue: (speakerId: string) => void;
+  toggleDebugShopAll: () => boolean;
+  unlockAllGear: () => number;
+  jumpPostVault1: () => void;
   inspectSpeaker: (speakerId: string) => Array<{
     id: string;
     priority: number;
@@ -38,7 +44,7 @@ export interface OathDebugApi {
 
 /**
  * Installs `window.__OATH_DEBUG__` for painless playtesting of Fact Blackboard state,
- * rule winning IDs, Male/Female agreement, and EN/IT switching.
+ * rule winning IDs, Male/Female agreement, EN/IT switching, full wardrobe preview, and Post-Vault I jump.
  */
 export function installNarrativeDebugHelper(bridge: NarrativeDebugBridge): void {
   if (typeof window === 'undefined') return;
@@ -52,6 +58,9 @@ export function installNarrativeDebugHelper(bridge: NarrativeDebugBridge): void 
     setBodyFrame: (frame) => bridge.setBodyFrame(frame),
     setLocale: (locale) => bridge.setLocale(locale),
     openDialogue: (speakerId) => bridge.openDialogue(speakerId),
+    toggleDebugShopAll: () => bridge.toggleDebugShopAll?.() ?? false,
+    unlockAllGear: () => bridge.unlockAllGear?.() ?? 0,
+    jumpPostVault1: () => bridge.jumpPostVault1?.(),
     inspectSpeaker: (speakerId) => {
       const facts = bridge.getFacts();
       return getRulesForSpeaker(speakerId)

@@ -344,7 +344,27 @@ body,
   margin-top: auto;
   padding-top: 8px;
   display: flex;
+  align-items: center;
   justify-content: flex-end;
+  gap: 10px;
+}
+
+.btn-dev-jump {
+  padding: 9px 13px;
+  background: rgba(28, 32, 42, 0.85);
+  border: 1px dashed rgba(140, 198, 224, 0.58);
+  border-radius: 4px;
+  color: #b7dcf0;
+  font-family: 'Silkscreen', monospace;
+  font-size: 0.58rem;
+  cursor: pointer;
+  transition: border-color 0.12s, color 0.12s, background 0.12s;
+}
+
+.btn-dev-jump:hover {
+  border-color: #e2f3ff;
+  color: #ffffff;
+  background: rgba(42, 50, 68, 0.94);
 }
 
 .btn-primary-embark {
