@@ -126,12 +126,26 @@ export interface AncestryDefinition {
 
 export type GearSlot = 'weapon' | 'armor' | 'headgear' | 'cloak';
 
+export type ItemAvailability =
+  | 'starter'
+  | 'shadow_mentor'
+  | 'ranger_mentor'
+  | 'arcane_mentor'
+  | 'warrior_mentor'
+  | 'hunter_mentor'
+  | 'region2'
+  | 'region3'
+  | 'vault_reward';
+
 export interface ItemDefinition {
   id: string;
   name: string;
   slot: GearSlot | 'consumable' | 'material' | 'rune' | 'quest';
   description: string;
   rarity: 'common' | 'uncommon' | 'rare' | 'relic';
+  availability?: ItemAvailability;
+  unlockTag?: string;
+  regionTier?: 1 | 2 | 3;
   visualWeapon?: WeaponVisualId;
   animStyle?: WeaponAnimStyle;
   bladeProfile?: BladeProfile;
