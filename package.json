@@ -7,6 +7,7 @@
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
     "typecheck": "tsc --noEmit",
+    "validate:narrative": "node scripts/runValidateNarrative.mjs",
     "preview": "vite preview"
   },
   "dependencies": {

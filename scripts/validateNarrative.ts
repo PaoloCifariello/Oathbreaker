@@ -1,0 +1,312 @@
+import {
+  ITEM_REGISTRY,
+  MAP_REGISTRY,
+  NPC_REGISTRY,
+  PACK_REGISTRY,
+  QUEST_REGISTRY,
+} from '@/data/registries';
+import { getAllLocaleKeys, hasTranslationKey } from '@/i18n';
+import {
+  ALLOWED_FACT_PREFIXES,
+  getAllRegisteredRules,
+  getDuplicateRuleIds,
+  getRuleById,
+  type FactPredicate,
+  type NarrativeEffect,
+} from '@/systems/narrative';
+
+const KEY_PATTERN = /^[a-z][a-z0-9_.-]+$/i;
+const VALID_SHOPS = new Set(['tailor']);
+
+const errors: string[] = [];
+const warnings: string[] = [];
+
+function err(msg: string): void {
+  errors.push(msg);
+}
+
+function warn(msg: string): void {
+  warnings.push(msg);
+}
+
+function checkLocaleKey(key: string, context: string): void {
+  if (!KEY_PATTERN.test(key) || key.includes(' ')) {
+    err(`[RAW_TEXT] ${context}: "${key}" looks like raw prose instead of an i18n key.`);
+    return;
+  }
+  if (!hasTranslationKey(key, 'en')) {
+    err(`[MISSING_EN] ${context}: key "${key}" is missing in EN locales.`);
+  }
+  if (!hasTranslationKey(key, 'it')) {
+    err(`[MISSING_IT] ${context}: key "${key}" is missing in IT locales.`);
+  }
+}
+
+function checkFactPrefix(fact: string, context: string): void {
+  const valid = ALLOWED_FACT_PREFIXES.some((prefix) => fact.startsWith(prefix));
+  if (!valid) {
+    err(
+      `[BAD_FACT_PREFIX] ${context}: fact "${fact}" does not start with a known namespace (${ALLOWED_FACT_PREFIXES.join(', ')}).`,
+    );
+  }
+}
+
+function checkPredicates(preds: FactPredicate[] | undefined, context: string): void {
+  if (!preds) return;
+  for (const p of preds) {
+    checkFactPrefix(p.fact, `${context} predicate`);
+  }
+}
+
+function checkEffects(effects: NarrativeEffect[] | undefined, context: string): void {
+  if (!effects) return;
+  for (const ef of effects) {
+    switch (ef.type) {
+      case 'set':
+      case 'inc':
+      case 'dec':
+        checkFactPrefix(ef.fact, `${context} effect(${ef.type})`);
+        break;
+      case 'addItem':
+      case 'removeItem':
+        if (!ITEM_REGISTRY[ef.itemId]) {
+          err(`[BROKEN_ITEM] ${context}: item "${ef.itemId}" not found in ITEM_REGISTRY.`);
+        }
+        break;
+      case 'unlockClue':
+        checkLocaleKey(`clue.${ef.clueId}.title`, `${context} unlockClue(${ef.clueId})`);
+        checkLocaleKey(`clue.${ef.clueId}.text`, `${context} unlockClue(${ef.clueId})`);
+        break;
+      case 'startQuest':
+      case 'advanceQuest': {
+        const q = QUEST_REGISTRY[ef.questId];
+        if (!q) {
+          err(`[BROKEN_QUEST] ${context}: quest "${ef.questId}" not found in QUEST_REGISTRY.`);
+        } else if (!q.stages.some((st) => st.id === ef.stageId)) {
+          err(
+            `[BROKEN_STAGE] ${context}: stage "${ef.stageId}" not found on quest "${ef.questId}".`,
+          );
+        }
+        break;
+      }
+      case 'completeQuest':
+        if (!QUEST_REGISTRY[ef.questId]) {
+          err(`[BROKEN_QUEST] ${context}: quest "${ef.questId}" not found in QUEST_REGISTRY.`);
+        }
+        break;
+      case 'adjustBond':
+        if (!NPC_REGISTRY[ef.npcId]) {
+          err(`[BROKEN_NPC] ${context}: NPC "${ef.npcId}" not found in NPC_REGISTRY.`);
+        }
+        break;
+      case 'openShop':
+        if (!VALID_SHOPS.has(ef.shopId)) {
+          err(`[BROKEN_SHOP] ${context}: shop "${ef.shopId}" is not a valid shop modal.`);
+        }
+        break;
+      default:
+        break;
+    }
+  }
+}
+
+// =============================================================================
+// 1. DIALOGUE RULES VALIDATION
+// =============================================================================
+const allRules = getAllRegisteredRules();
+const dupes = getDuplicateRuleIds();
+for (const d of dupes) {
+  err(`[DUPLICATE_RULE] Duplicate dialogue rule id "${d}" registered.`);
+}
+
+const referencedFollowups = new Set<string>();
+const collisionBuckets = new Map<string, string[]>();
+
+for (const rule of allRules) {
+  const ctx = `Rule "${rule.id}" (${rule.packId ?? 'unknown'})`;
+
+  if (!NPC_REGISTRY[rule.speaker]) {
+    err(`[BROKEN_SPEAKER] ${ctx}: speaker "${rule.speaker}" not found in NPC_REGISTRY.`);
+  }
+
+  checkLocaleKey(rule.textKey, `${ctx}.textKey`);
+  checkPredicates(rule.when, ctx);
+  checkEffects(rule.onEnterEffects, `${ctx}.onEnterEffects`);
+
+  if (rule.choices.length === 0) {
+    err(`[EMPTY_CHOICES] ${ctx}: dialogue rule must have at least 1 choice.`);
+  }
+  if (rule.choices.length > 3) {
+    warn(`[ANTI_BLOAT] ${ctx}: has ${rule.choices.length} choices (guideline max is 3).`);
+  }
+
+  // Detect identical speaker + priority + when collisions on entry rules
+  if (!rule.isFollowupNode) {
+    const sig = `${rule.speaker}|p=${rule.priority}|w=${JSON.stringify(rule.when ?? [])}`;
+    const bucket = collisionBuckets.get(sig) ?? [];
+    bucket.push(rule.id);
+    collisionBuckets.set(sig, bucket);
+
+    if (rule.once && rule.when?.some((p) => p.fact === `seen.${rule.id}` && p.op === 'eq' && p.value === true)) {
+      err(`[UNREACHABLE_ONCE] ${ctx}: once rule requires its own seen flag to be true.`);
+    }
+  }
+
+  rule.choices.forEach((choice, idx) => {
+    const cCtx = `${ctx}.choices[${idx}]`;
+    checkLocaleKey(choice.labelKey, `${cCtx}.labelKey`);
+    checkPredicates(choice.when, cCtx);
+    checkEffects(choice.effects, cCtx);
+
+    if (choice.tag) {
+      checkLocaleKey(`dlg.tag.${choice.tag}`, `${cCtx}.tag`);
+    }
+
+    // Semantic choice tag guardrails: shop/forge must never carry 'lead'
+    const opensShop = choice.effects?.some((e) => e.type === 'openShop');
+    const opensForge = choice.effects?.some((e) => e.type === 'openForge');
+    if (opensShop && choice.tag === 'lead') {
+      err(`[WRONG_TAG] ${cCtx}: opens shop but is tagged "lead" instead of "shop".`);
+    }
+    if (opensForge && choice.tag === 'lead') {
+      err(`[WRONG_TAG] ${cCtx}: opens forge but is tagged "lead" instead of "forge".`);
+    }
+
+    if (choice.nextNodeId) {
+      const target = getRuleById(choice.nextNodeId);
+      if (!target) {
+        err(`[BROKEN_LINK] ${cCtx}: nextNodeId "${choice.nextNodeId}" does not exist.`);
+      } else {
+        referencedFollowups.add(choice.nextNodeId);
+      }
+    }
+  });
+}
+
+for (const [sig, ids] of collisionBuckets.entries()) {
+  if (ids.length > 1) {
+    err(`[PRIORITY_COLLISION] Identical speaker/priority/when (${sig}) across rules: ${ids.join(', ')}`);
+  }
+}
+
+for (const rule of allRules) {
+  if (rule.isFollowupNode && !referencedFollowups.has(rule.id)) {
+    err(`[ORPHAN_FOLLOWUP] Follow-up rule "${rule.id}" is never referenced by any nextNodeId.`);
+  }
+}
+
+// =============================================================================
+// 2. NPCs, QUESTS & WORLD MAPS / PROPS / PUZZLES VALIDATION
+// =============================================================================
+for (const npc of Object.values(NPC_REGISTRY)) {
+  const ctx = `NPC "${npc.id}"`;
+  checkLocaleKey(`npc.${npc.id}.title`, `${ctx}.title`);
+  checkLocaleKey(`npc.${npc.id}.bio`, `${ctx}.bio`);
+  checkLocaleKey(`npc.${npc.id}.loc`, `${ctx}.loc`);
+  npc.ambientLines.forEach((_, idx) => {
+    checkLocaleKey(`npc.${npc.id}.bark.${idx}`, `${ctx}.bark[${idx}]`);
+  });
+}
+
+for (const quest of Object.values(QUEST_REGISTRY)) {
+  const ctx = `Quest "${quest.id}"`;
+  checkLocaleKey(`quest.${quest.id}.title`, `${ctx}.title`);
+  checkLocaleKey(`quest.${quest.id}.summary`, `${ctx}.summary`);
+  checkLocaleKey(`quest.cat.${quest.category}`, `${ctx}.category`);
+  for (const st of quest.stages) {
+    checkLocaleKey(`quest.${quest.id}.stage.${st.id}`, `${ctx}.stage(${st.id})`);
+  }
+}
+
+for (const map of Object.values(MAP_REGISTRY)) {
+  const ctx = `Map "${map.id}"`;
+  checkLocaleKey(`map.${map.id}.name`, `${ctx}.name`);
+
+  for (const b of map.buildings) {
+    if (b.doorPortal || b.doorExamineText) {
+      checkLocaleKey(`bldg.${b.id}.name`, `${ctx}.building(${b.id}).name`);
+    }
+    if (b.doorPortal?.lockedText) {
+      checkLocaleKey(`bldg.${b.id}.locked`, `${ctx}.building(${b.id}).locked`);
+    }
+    if (b.doorExamineText) {
+      checkLocaleKey(`bldg.${b.id}.examine`, `${ctx}.building(${b.id}).examine`);
+    }
+  }
+
+  for (const pr of map.props) {
+    if (pr.examineTitle) {
+      checkLocaleKey(`prop.${pr.id}.title`, `${ctx}.prop(${pr.id}).title`);
+    }
+    if (pr.examineText) {
+      checkLocaleKey(`prop.${pr.id}.text`, `${ctx}.prop(${pr.id}).text`);
+    }
+    if (pr.onExamineEffects) {
+      checkEffects(pr.onExamineEffects, `${ctx}.prop(${pr.id}).onExamineEffects`);
+    }
+  }
+
+  for (const ch of map.chests ?? []) {
+    if (ch.examineText) {
+      checkLocaleKey(`chest.${ch.id}.text`, `${ctx}.chest(${ch.id}).text`);
+    }
+    for (const it of ch.items ?? []) {
+      if (!ITEM_REGISTRY[it.itemId]) {
+        err(`[BROKEN_ITEM] ${ctx}.chest(${ch.id}): item "${it.itemId}" not found.`);
+      }
+    }
+  }
+
+  for (const valve of map.puzzles?.valves ?? []) {
+    checkLocaleKey(`valve.${valve.id}.label`, `${ctx}.valve(${valve.id}).label`);
+  }
+  for (const ped of map.puzzles?.pedestals ?? []) {
+    checkLocaleKey(`pedestal.${ped.id}.title`, `${ctx}.pedestal(${ped.id}).title`);
+    checkLocaleKey(`pedestal.${ped.id}.text`, `${ctx}.pedestal(${ped.id}).text`);
+  }
+}
+
+// =============================================================================
+// 3. GLOBAL EN <-> IT PARITY CHECK
+// =============================================================================
+const enKeys = getAllLocaleKeys('en');
+const itKeys = getAllLocaleKeys('it');
+
+for (const k of enKeys) {
+  if (!itKeys.has(k)) {
+    err(`[PARITY_MISSING_IT] Key "${k}" exists in EN but is missing in IT.`);
+  }
+}
+for (const k of itKeys) {
+  if (!enKeys.has(k)) {
+    err(`[PARITY_MISSING_EN] Key "${k}" exists in IT but is missing in EN.`);
+  }
+}
+
+// =============================================================================
+// REPORT
+// =============================================================================
+const packCount = Object.keys(PACK_REGISTRY).length + 1; // +1 for core-alderbrook
+console.log('============================================================');
+console.log('Oath & Vault — Narrative & i18n Validator');
+console.log('============================================================');
+console.log(`Packs scanned:    ${packCount} (core-alderbrook + ${Object.keys(PACK_REGISTRY).join(', ')})`);
+console.log(`Dialogue rules:   ${allRules.length}`);
+console.log(`NPCs / Quests:    ${Object.keys(NPC_REGISTRY).length} NPCs · ${Object.keys(QUEST_REGISTRY).length} Quests`);
+console.log(`Maps scanned:     ${Object.keys(MAP_REGISTRY).length}`);
+console.log(`Locale keys:      ${enKeys.size} EN / ${itKeys.size} IT`);
+console.log(`Warnings:         ${warnings.length}`);
+console.log(`Errors:           ${errors.length}`);
+
+if (warnings.length > 0) {
+  console.log('\nWarnings:');
+  for (const w of warnings) console.log(`  ! ${w}`);
+}
+
+if (errors.length > 0) {
+  console.error('\nErrors:');
+  for (const e of errors) console.error(`  ✗ ${e}`);
+  process.exit(1);
+}
+
+console.log('\n✓ Narrative rules, references, and EN/IT locale parity passed with 0 errors.');
