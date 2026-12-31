@@ -322,7 +322,19 @@ export class WorldScene extends Phaser.Scene {
         staticColliders.add(col);
       }
 
-      if (pr.examineText) {
+      if (pr.openModal) {
+        this.interactables.push({
+          id: pr.id,
+          x: px,
+          y: py,
+          radius: 30,
+          label: pr.examineTitle ?? 'Use',
+          actionHint: 'Open',
+          onInteract: () => {
+            useGameStore.getState().openModal(pr.openModal!);
+          },
+        });
+      } else if (pr.examineText) {
         this.interactables.push({
           id: pr.id,
           x: px,

@@ -1,0 +1,211 @@
+import { useMemo, useState } from 'react';
+import { ITEM_BY_ID } from '@/data/items';
+import { STEEL_RAMPS } from '@/data/palettes';
+import { renderCharacterPreviewDataUrl } from '@/game/art/characterCompositor';
+import { useGameStore } from '@/store/gameStore';
+
+const RUNE_ITEMS = ['rune_fire', 'rune_frost', 'rune_shadow'] as const;
+
+export function ForgeModal() {
+  const activeModal = useGameStore((s) => s.activeModal);
+  const openModal = useGameStore((s) => s.openModal);
+  const gold = useGameStore((s) => s.gold);
+  const appearance = useGameStore((s) => s.appearance);
+  const inventory = useGameStore((s) => s.inventory);
+  const equipped = useGameStore((s) => s.equipped);
+  const countItem = useGameStore((s) => s.countItem);
+  const upgradeEquipment = useGameStore((s) => s.upgradeEquipment);
+  const socketRune = useGameStore((s) => s.socketRune);
+  const buyItem = useGameStore((s) => s.buyItem);
+
+  const [tab, setTab] = useState<'upgrade' | 'runes'>('upgrade');
+  const [selectedWeaponId, setSelectedWeaponId] = useState<string | null>(null);
+
+  const previewUrl = useMemo(
+    () => renderCharacterPreviewDataUrl(appearance, 'down', 0, 5),
+    [appearance],
+  );
+
+  if (activeModal !== 'forge') return null;
+
+  const shardCount = countItem('mat_runeshard');
+  const upgradables = inventory.filter((inst) => {
+    const def = ITEM_BY_ID[inst.itemId];
+    return def && (def.slot === 'weapon' || def.slot === 'armor');
+  });
+  const weapons = inventory.filter((inst) => ITEM_BY_ID[inst.itemId]?.slot === 'weapon');
+  const activeWeaponId = selectedWeaponId ?? equipped.weapon ?? weapons[0]?.instanceId ?? null;
+  const activeWeapon = weapons.find((w) => w.instanceId === activeWeaponId);
+  const activeWeaponDef = activeWeapon ? ITEM_BY_ID[activeWeapon.itemId] : undefined;
+
+  return (
+    <div className="modal-backdrop" onClick={() => openModal(null)}>
+      <div className="rpg-sheet-modal" onClick={(e) => e.stopPropagation()}>
+        <header className="sheet-header">
+          <div>
+            <h2 className="title-serif">Bram’s Hearth &amp; Anvil</h2>
+            <span className="sheet-sub">
+              Purse: {gold}g • Raw Runeshards: {shardCount}
+            </span>
+          </div>
+          <button type="button" className="btn-tiny" onClick={() => openModal(null)}>
+            ✕
+          </button>
+        </header>
+
+        <nav className="sheet-tabs">
+          <button
+            type="button"
+            className={`sheet-tab ${tab === 'upgrade' ? 'active' : ''}`}
+            onClick={() => setTab('upgrade')}
+          >
+            Reforge Gear (+1 to +5)
+          </button>
+          <button
+            type="button"
+            className={`sheet-tab ${tab === 'runes' ? 'active' : ''}`}
+            onClick={() => setTab('runes')}
+          >
+            Elemental Runes
+          </button>
+        </nav>
+
+        <div className="gear-layout">
+          <aside className="gear-doll-col">
+            <div className="doll-frame">
+              <img src={previewUrl} alt="Forged Gear Preview" className="doll-sprite" />
+            </div>
+            <p className="merchant-quote">
+              “Each reforging tempers a higher steel grade right onto your blade—and a bound rune
+              wakes fire, frost, or shadow on every strike.”
+            </p>
+          </aside>
+
+          <section className="satchel-col">
+            {tab === 'upgrade' ? (
+              <div className="satchel-list">
+                {upgradables.map((inst) => {
+                  const def = ITEM_BY_ID[inst.itemId]!;
+                  const isMax = inst.upgradeLevel >= 5;
+                  const nextLevel = inst.upgradeLevel + 1;
+                  const goldCost = 20 + nextLevel * 15;
+                  const shardCost = nextLevel <= 2 ? 1 : 2;
+                  const canAfford = !isMax && gold >= goldCost && shardCount >= shardCost;
+                  const nextTierName = STEEL_RAMPS[nextLevel]?.name ?? 'Mythic';
+
+                  return (
+                    <article key={inst.instanceId} className="item-row">
+                      <div className="item-main">
+                        <div className="item-title-line">
+                          <span className={`rarity-dot rarity-${def.rarity}`} />
+                          <strong>
+                            {def.name}
+                            {inst.upgradeLevel > 0 ? ` +${inst.upgradeLevel}` : ''}
+                          </strong>
+                          <span className="slot-tag">
+                            {STEEL_RAMPS[inst.upgradeLevel]?.name ?? 'Iron'}
+                          </span>
+                        </div>
+                        <p className="item-desc">
+                          {isMax
+                            ? 'Masterwork tier reached — cannot be tempered further.'
+                            : `Next tier: ${nextTierName} (+${nextLevel}) • ${
+                                def.slot === 'weapon' ? '+3 ATK' : '+2 DEF'
+                              }`}
+                        </p>
+                        {!isMax && (
+                          <div className="item-stats">
+                            <span>Cost: {goldCost}g</span>
+                            <span>
+                              Runeshards: {shardCount}/{shardCost}
+                            </span>
+                          </div>
+                        )}
+                      </div>
+                      <button
+                        type="button"
+                        className="btn-secondary"
+                        disabled={!canAfford}
+                        onClick={() => upgradeEquipment(inst.instanceId)}
+                      >
+                        {isMax ? 'Maxed' : `Forge +${nextLevel}`}
+                      </button>
+                    </article>
+                  );
+                })}
+              </div>
+            ) : (
+              <div className="dye-panel">
+                <div className="control-group">
+                  <div className="field-label">Select Weapon to Inscribe</div>
+                  <div className="pill-grid">
+                    {weapons.map((w) => {
+                      const def = ITEM_BY_ID[w.itemId]!;
+                      return (
+                        <button
+                          key={w.instanceId}
+                          type="button"
+                          className={`pill-btn ${activeWeaponId === w.instanceId ? 'active' : ''}`}
+                          onClick={() => setSelectedWeaponId(w.instanceId)}
+                        >
+                          {def.name}
+                          {w.upgradeLevel > 0 ? ` +${w.upgradeLevel}` : ''}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                {activeWeapon && activeWeaponDef && (
+                  <div className="satchel-list">
+                    {RUNE_ITEMS.map((runeId) => {
+                      const rDef = ITEM_BY_ID[runeId]!;
+                      const owned = countItem(runeId);
+                      const isSocketed = activeWeapon.rune === rDef.runeElement;
+                      return (
+                        <article key={runeId} className="item-row">
+                          <div className="item-main">
+                            <div className="item-title-line">
+                              <span className={`rune-chip rune-${rDef.runeElement}`}>
+                                {rDef.name}
+                              </span>
+                              {owned > 0 && <span className="qty-pill">Owned ×{owned}</span>}
+                              {isSocketed && <span className="equipped-badge">Active</span>}
+                            </div>
+                            <p className="item-desc">{rDef.description}</p>
+                          </div>
+
+                          <div className="item-actions">
+                            {owned > 0 ? (
+                              <button
+                                type="button"
+                                className="btn-secondary"
+                                disabled={isSocketed || gold < 15}
+                                onClick={() => socketRune(activeWeapon.instanceId, runeId)}
+                              >
+                                {isSocketed ? 'Bound' : 'Bind 15g'}
+                              </button>
+                            ) : (
+                              <button
+                                type="button"
+                                className="btn-secondary"
+                                disabled={gold < rDef.value}
+                                onClick={() => buyItem(runeId)}
+                              >
+                                Buy {rDef.value}g
+                              </button>
+                            )}
+                          </div>
+                        </article>
+                      );
+                    })}
+                  </div>
+                )}
+              </div>
+            )}
+          </section>
+        </div>
+      </div>
+    </div>
+  );
+}

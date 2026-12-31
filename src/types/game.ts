@@ -260,6 +260,7 @@ export interface PropDef {
   examineTitle?: string;
   examineText?: string;
   dialogueId?: string;
+  openModal?: ActiveModal;
   onExamineFlag?: string;
   clueOnExamine?: { id: string; title: string; text: string };
 }

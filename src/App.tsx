@@ -2,6 +2,7 @@ import { PhaserGame } from '@/game/PhaserGame';
 import { useGameStore } from '@/store/gameStore';
 import { CharacterCreator } from '@/ui/CharacterCreator';
 import { DialogueOverlay } from '@/ui/DialogueOverlay';
+import { ForgeModal } from '@/ui/ForgeModal';
 import { HudOverlay } from '@/ui/HudOverlay';
 import { InventoryModal } from '@/ui/InventoryModal';
 import { JournalModal } from '@/ui/JournalModal';
@@ -22,6 +23,7 @@ export function App() {
           <JournalModal />
           <InventoryModal />
           <TailorModal />
+          <ForgeModal />
         </>
       )}
     </div>

@@ -161,9 +161,8 @@ export const ALDERBROOK_MAP: MapDefinition = {
       tileY: 17,
       solid: true,
       lightRadius: 72,
-      examineTitle: 'Bram’s Coal Forge',
-      examineText:
-        'White-hot embers crackle merrily in the hearth. Once you recover Vault Runeshards, Bram can temper your weapons to +5 and bind Fire, Frost, or Shadow runes.',
+      examineTitle: 'Bram’s Forge & Rune Anvil',
+      openModal: 'forge',
     },
     // Modest Fable-style For Sale Sign outside Maple Lane Cottage
     {
