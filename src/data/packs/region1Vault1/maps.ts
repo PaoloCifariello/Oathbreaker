@@ -283,6 +283,7 @@ export const VAULT1_CISTERN_MAP: MapDefinition = {
   lightingPreset: 'dusk',
   spawnPoints: {
     vault_entry: { tileX: 20, tileY: 32, facing: 'up' },
+    from_watchtower: { tileX: 25, tileY: 4, facing: 'left' },
   },
   ground: buildVault1Ground(),
   buildings: [],
@@ -331,6 +332,17 @@ export const VAULT1_CISTERN_MAP: MapDefinition = {
         'Dark cistern water submerges the north bridge. The main bronze sluice wheel lies across the West Millrace.',
     },
 
+    // Visual Signposting: Barred viewport showing glowing blue Frost Pedestal from Central Atrium!
+    {
+      id: 'v1_frost_viewport',
+      kind: 'barred_viewport',
+      tileX: 29,
+      tileY: 19,
+      solid: true,
+      examineTitle: 'Iron-Barred Alcove Grate',
+      examineText:
+        'A pale cyan Frost pedestal glows beyond the bars—reachable from the East Brazier Gallery.',
+    },
     // Room 3: East Gallery Lantern
     { id: 'v1_lantern_east', kind: 'lantern', tileX: 34, tileY: 30, solid: true, lightRadius: 64 },
 
@@ -351,7 +363,7 @@ export const VAULT1_CISTERN_MAP: MapDefinition = {
         'The iron portcullis only stays raised while weight holds down the violet rune plate. Cast Shadow Rune [Q] on the plate!',
     },
 
-    // Room 6: THE STARK VISUAL TWIST — Intimate Lived-In Chamber + Secret Tunnel to Haldor's Watchtower!
+    // Room 6: THE STARK VISUAL TWIST — Silent Lived-In Chamber + Real Two-Way Watchtower Trapdoor!
     {
       id: 'v1_sanctum_hearth',
       kind: 'hearth_fire',
@@ -361,7 +373,7 @@ export const VAULT1_CISTERN_MAP: MapDefinition = {
       lightRadius: 84,
       examineTitle: 'Warm Cedar Hearth',
       examineText:
-        'Still-glowing cedar logs crackle softly—the exact scent Rowan smelled inside Sir Haldor’s barred watchtower.',
+        'Still-glowing cedar logs crackle softly—the exact resinous ash from Sir Haldor’s barred watchtower.',
     },
     {
       id: 'v1_sanctum_chair',
@@ -371,17 +383,28 @@ export const VAULT1_CISTERN_MAP: MapDefinition = {
       solid: true,
       examineTitle: 'Worn Velvet Armchair',
       examineText:
-        'No monster cage, no hoard of gold—someone lived down here quietly for decades, reading beside this hearth.',
+        'No monster cage, no treasure hoard—someone lived quietly beside this hearth for decades.',
+    },
+    {
+      id: 'v1_sanctum_keepsakes',
+      kind: 'sanctum_keepsakes',
+      tileX: 21,
+      tileY: 4,
+      solid: true,
+      examineTitle: 'Warm Teacup & Snapped Key Clasp',
+      examineText:
+        'A steaming teacup sits beside a snapped bronze key clasp and a blank wax-stamped seal—the stolen Vault-Key is gone.',
+      onExamineFlag: 'inspected_sanctum_keepsakes',
     },
     {
       id: 'v1_sanctum_coins',
       kind: 'coin_stack',
-      tileX: 22,
+      tileX: 23,
       tileY: 4,
       solid: false,
       examineTitle: 'Freshly Chiselled Silver Coins',
       examineText:
-        'Dozens of silver coins with the royal crest scraped cleanly off—identical to the coin left on Sir Haldor’s tongue.',
+        'Dozens of silver coins with the royal crest scraped cleanly off—matching the coin left on Haldor’s tongue.',
       onExamineFlag: 'inspected_sanctum_coins',
     },
     {
@@ -390,21 +413,26 @@ export const VAULT1_CISTERN_MAP: MapDefinition = {
       tileX: 26,
       tileY: 3,
       solid: true,
-      examineTitle: 'Unbolted Stone Tunnel Grate',
+      examineTitle: 'Ajar Stone Tunnel Shaft',
       examineText:
-        'Swung ajar from the inside. Etched into the stone lintel: "ALDERBROOK WATCHTOWER — 40 YEARS". The killer walked straight up from here.',
+        'Decades of tally marks scratch the stone beside a worn Watchtower crest; cool night air drifts down from above.',
       onExamineFlag: 'vault1_twist_witnessed',
       onExamineEffects: [
         {
           type: 'addClue',
           clueId: 'clue_vault1_twist',
-          title: 'The Forty-Year Tunnel',
-          text: 'Vault I wasn’t a prison for a beast—someone lived here for 40 years with a private tunnel straight into Haldor’s Watchtower.',
+          title: 'The Watchtower Shaft',
+          text: 'Vault I’s warm sanctum connects via a hidden ladder shaft straight up into Sir Haldor’s Watchtower.',
         },
         { type: 'completeQuest', questId: 'mq_ironbound_silence' },
         { type: 'addGold', amount: 60 },
         { type: 'giveItem', itemId: 'mat_runeshard', qty: 1 },
       ],
+      portalOnInteract: {
+        targetMapId: 'alderbrook_tower_int',
+        targetSpawnId: 'from_vault_tunnel',
+        actionHint: 'Climb',
+      },
     },
     { id: 'v1_sanctum_shelf', kind: 'wall_shelf', tileX: 15, tileY: 2, solid: true },
   ],
@@ -423,7 +451,7 @@ export const VAULT1_CISTERN_MAP: MapDefinition = {
       enemyId: 'enemy_vault_sentinel',
       tileX: 7,
       tileY: 23,
-      patrolRadius: 18,
+      patrolRadius: 12,
     },
     {
       spawnId: 'vault1_boss_automaton',
@@ -497,6 +525,7 @@ export const VAULT1_CISTERN_MAP: MapDefinition = {
         packId: VAULT1_PACK_ID,
         label: 'Main Cistern Sluice Wheel',
         drainsTiles: buildAtriumDrainTiles(),
+        calmsFreezeGateIds: ['freeze_west_millrace'],
       },
     ],
     // Puzzle 3: Shadow Echo Pressure Plate opening Sanctum Portcullis (+ far-side permanent latch!)

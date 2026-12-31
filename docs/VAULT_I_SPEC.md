@@ -1,6 +1,6 @@
 # DLC Pack Spec: `pack-region1-vault1` — *Old Mill Woods* & *Vault I: The Sunken Cistern*
 
-> **Status:** Blueprint Spec (Awaiting Approval Before Implementation / Refinement Pass)  
+> **Status:** Approved Blueprint Spec (Implementing Refinements 1–6)  
 > **Guardrails:** `AGENTS.md`, `docs/ADDING_CONTENT.md` (DLC Pack Spec Template), `docs/SPRITE_SYSTEM.md` (strict pixel grid, stepped light halos, zero mixels), `en` + `it` `registerLocaleSlice`, zero edits to unrelated packs or Parked Future DLCs.
 
 ---
@@ -14,7 +14,7 @@
 ---
 
 ## 1. Optional Combat Tweaks From Playtest
-- *(Placeholder for your playtest feel notes before we code — delete if none, or drop 1–2 quick notes here such as `"roll distance +15%"`, `"shielded telegraph +120ms"`, or `"greatsword windup slightly snappier"`.)*
+- None requested — current real-time combat cadence (`F` multi-phase swings, `Space` Perfect Dodge Riposte, `Q` Rune synergies) locked cleanly for Vault I.
 
 ---
 
@@ -59,11 +59,11 @@ Six interconnected chambers wrap around a **Central Flooded Atrium** that physic
 | Room | What the Player Sees | Tactile Action / Solution | Physical World Change |
 | :--- | :--- | :--- | :--- |
 | **1. South Entry Vestibule** | Limestone **Bas-Relief** depicting 5 carved Oathkeepers + a violently chiselled-out 6th figure. Open archway north to Atrium; side passage east. | Inspect relief (1-line visual clue); head east. | Records `clue_erased_sixth`, advances Chapter 1 objective. |
-| **2. Central Flooded Atrium** | Deep dark cistern water submerging the central stone bridge between South and North rims; iron shortcut gate locked on east wall. | Return after East & West rooms to cross the drained causeway. | Drains visibly (`waterLevel: "high" -> "low"`), removing water overlays & colliders to reveal the dry central stone causeway. |
+| **2. Central Flooded Atrium** | Deep cistern water submerging the central causeway while the **south rim stays dry and walkable across `West ↔ South Vestibule ↔ East`**; glowing blue **Frost Pedestal** glints visibly through iron bars on the east wall. | Return after East & West rooms to cross the drained causeway. | Drains visibly (`waterLevel: "high" -> "low"`), removing water overlays & colliders to reveal the dry central stone causeway. |
 | **3. East Brazier Gallery** *(Puzzle 1 — Fire)* | Two cold resin-filled oil braziers flanking a locked northern iron portcullis (with glowing blue **Frost Pedestal** visible behind bars) and a locked west shortcut gate. | Cast **Fire Rune (`Q`)** to ignite both braziers. | Braziers flare with stepped warm pixel halos; **Shortcut Gate #1** grinds open into the Atrium AND the Frost Alcove opens (attune **Frost `Q`**). |
-| **4. West Millrace** *(Puzzle 2 — Frost + Sluice)* | Rushing icy spillway splitting the room in half; a gleaming bronze **Main Sluice Wheel** sits on the far north bank beside a side chest. | Cycle to **Frost (`R`)**, cast **Frost Rune (`Q`)** at the rushing waterfall to freeze the spillway solid (~8.5s with flash thaw warning), sprint across, and turn the **Main Sluice Wheel (`E`)**. | Waterfall locks into crisp pixel ice bridge; turning the wheel rumbles the Vault and **permanently drains the Central Flooded Atrium**. |
-| **5. Lower Sunken Crypt** *(Puzzle 3 — Shadow)* | Across the drained causeway: a **Shadow Pedestal** (west), a violet stone floor **Pressure Plate** (east), and the heavy **Sanctum Portcullis** (north) that rises only while weighted. | Attune **Shadow (`Q`)**, stand on the violet plate, cast **Shadow Rune (`Q`)** to leave a weighted **Shadow Echo** holding the plate down, and walk through the open portcullis. | Portcullis stays raised while Echo stands on plate; pulling the far-side **Portcullis Latch (`E`)** permanently opens **Shortcut #2**. |
-| **6. Sanctum of the First Oath** *(Boss + Visual Twist)* | Towering brass guardian blocking an unexpectedly warm, velvet-rugged hearth room—NOT a monster prison. | Defeat **The Ironbound Automaton**, then inspect the warm cedar hearth, velvet chair, unmarked silver coin stack, and ajar stone tunnel grate. | Drops `Vault I Key-Fragment` + `Cistern Warden’s Coat`; examining the tunnel grate triggers the Chapter 1 twist & completes `mq_ironbound_silence`. |
+| **4. West Millrace** *(Puzzle 2 — Frost + Sluice)* | Rushing icy spillway marked with a **glowing blue Frost glyph** on its stone lip; **`Cistern Shade-Warden`** patrols only the **south/near bank** (never chasing across ice); bronze **Main Sluice Wheel** sits on the north bank beside a side chest. | Cycle to **Frost (`R`)**, cast **Frost Rune (`Q`)** at the spillway to freeze it solid (~8.5s with thaw flash), sprint across, and turn the **Main Sluice Wheel (`E`)**. | Turning the wheel permanently drains/calms **both** the Central Flooded Atrium **and** the West Millrace spillway (making exit & side chest effortless). |
+| **5. Lower Sunken Crypt** *(Puzzle 3 — Shadow)* | Across the drained causeway: a **Shadow Pedestal** (west), a violet stone floor **Pressure Plate** (east), and the heavy **Sanctum Portcullis** (north) that rises only while weighted. | Attune **Shadow (`Q`)**, stand on the violet plate, cast **Shadow Rune (`Q`)** to leave a weighted **Shadow Echo** (~14.5s duration with gentle end fade) holding the plate down, and cross cleanly. | Portcullis stays raised while Echo stands on plate; pulling the far-side **Portcullis Latch (`E`)** permanently opens **Shortcut #2**. |
+| **6. Sanctum of the First Oath** *(Boss + Visual Twist)* | Towering brass guardian (in Haldor’s Watchtower slate/crimson colors) blocking a lived-in velvet hearth room with warm teacup, snapped key clasp, blank wax seal, unmarked coins, and an ajar iron grate beside scratched wall tallies & a worn Watchtower crest. | Defeat **The Ironbound Automaton**, inspect the keepsakes & ajar tunnel grate, then **climb straight up** through the hidden floor trapdoor into **Sir Haldor’s Watchtower**. | Drops **`Ironbound Brass Core`** + **`Cistern Warden’s Coat`**; opens a **persistent two-way trapdoor shortcut** between Vault I’s Sanctum and Sir Haldor’s Watchtower in Alderbrook. |
 
 ### Scarce, Non-Respawning Combat Encounters (4 Total Across Pack — 3 Inside Vault)
 1. **Old Mill Woods (Exterior Forecourt):** 1 camp pair (`Cutthroat Relic-Looter` [Shielded] + `Briar Goblin Scout` [Flanker]) guarding the cracked Vault steps.
@@ -73,8 +73,8 @@ Six interconnected chambers wrap around a **Central Flooded Atrium** that physic
 
 ### Environmental Storytelling & The Stark Visual Twist (No Exposition Dump)
 - **Room 1 Relief (1 line):** *"Five knights stand carved in limestone. Beside them, a sixth figure has been violently chiselled out."*
-- **Sanctum Visual Twist:** Beyond the guardian lies **no monster cage and no ancient treasure hoard**—only a lived-in velvet armchair beside a **still-warm cedar hearth** (matching the cedar ash Rowan smelled in Haldor’s barred tower), stacks of **freshly chiselled unmarked silver coins**, and an **unbolted stone tunnel grate swung ajar from the inside**, etched: **`"ALDERBROOK WATCHTOWER — 40 YEARS"`**.
-- *What it tells the player silently:* Sir Haldor wasn’t guarding a beast—for forty years, he kept the erased Sixth Oathkeeper hidden down here, connected by a private tunnel directly into his own Watchtower floor. Whoever lived here finally walked upstairs.
+- **Sanctum Visual Twist:** Beyond the guardian lies **no monster cage and no treasure hoard**—only a worn velvet armchair beside a **still-warm cedar hearth**, a **warm teacup with a snapped key clasp & blank wax-stamped seal** beside freshly chiselled unmarked silver coins, and an **ajar stone tunnel grate** framed by **scratched wall tally marks and a worn Watchtower crest** (zero exposition plaque!).
+- **Real Two-Way Escape Shortcut:** Climbing the ajar grate transitions directly up through a hidden stone trapdoor inside **Sir Haldor’s Watchtower** in Alderbrook, staying open both ways in save state—letting the architecture itself deliver the reveal.
 
 ---
 
@@ -107,11 +107,12 @@ Flows directly from Watchtower physical clues → Hills → Old Mill Woods → V
 - **Save-State Slice & Default Migration (`packs['pack-region1-vault1']`):**
   ```ts
   defaultSaveState: () => ({
-    waterLevel: 'high',       // 'high' | 'low' (persists drained Central Atrium)
-    braziersLit: [],          // string[] (persists Fire Rune braziers)
-    shortcutGatesOpen: [],    // string[] (persists Shortcut #1 & Sanctum Latch #2)
-    bossDefeated: false,      // boolean (persists Ironbound Automaton defeat alongside defeatedSpawns)
-    twistWitnessed: false,    // boolean (persists Watchtower tunnel discovery)
+    waterLevel: 'high',           // 'high' | 'low' (persists drained Atrium + calmed West Millrace)
+    braziersLit: [],              // string[] (persists Fire Rune braziers)
+    shortcutGatesOpen: [],        // string[] (persists Shortcut #1 & Sanctum Latch #2)
+    bossDefeated: false,          // boolean (persists Ironbound Automaton defeat)
+    twistWitnessed: false,        // boolean (persists Watchtower tunnel discovery)
+    watchtowerShortcutOpen: false // boolean (persists two-way Watchtower <-> Sanctum trapdoor)
   })
   ```
 - **Isolation Guarantee:** Zero edits to unrelated packs or any Parked Future DLC (`dlc-living-world-basics`, `dlc-hearts-and-flings`, `feature-levelup-abilities`). Existing saves hydrate missing keys safely with zero loss of character, gold, gear, runes, or quests.

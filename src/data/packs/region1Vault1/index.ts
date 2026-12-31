@@ -1,7 +1,11 @@
 import type { PackDefinition } from '@/types/game';
 import { VAULT1_ENEMIES } from './enemies';
 import { VAULT1_ITEMS } from './items';
+import { registerVault1Locales } from './locales';
 import { OLD_MILL_WOODS_MAP, VAULT1_CISTERN_MAP, VAULT1_PACK_ID } from './maps';
+
+// Register pack-scoped EN + IT translations cleanly via the modular i18n hook
+registerVault1Locales();
 
 /**
  * Self-contained Expansion Pack: Region I — Old Mill Woods & Vault I: The Sunken Cistern.
@@ -16,6 +20,7 @@ export const REGION1_VAULT1_PACK: PackDefinition = {
     shortcutGatesOpen: [],
     bossDefeated: false,
     twistWitnessed: false,
+    watchtowerShortcutOpen: false,
   }),
   maps: [OLD_MILL_WOODS_MAP, VAULT1_CISTERN_MAP],
   enemies: VAULT1_ENEMIES,

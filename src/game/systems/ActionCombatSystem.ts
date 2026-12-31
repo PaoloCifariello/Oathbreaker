@@ -885,7 +885,7 @@ export class ActionCombatSystem {
       .setAlpha(0.88)
       .setDepth(y);
 
-    const durationMs = 9500;
+    const durationMs = 14500;
     this.shadowEcho = {
       sprite,
       halo,
@@ -1141,6 +1141,9 @@ export class ActionCombatSystem {
     if (enemy.def.isBoss) {
       st.setBossHud(null);
       st.setFlag(`defeated_${enemy.def.id}`, true);
+      if (enemy.def.id === 'enemy_ironbound_automaton') {
+        st.patchPackState('pack-region1-vault1', { bossDefeated: true });
+      }
       this.scene.cameras.main.shake(180, 0.008);
     }
 
@@ -1281,8 +1284,8 @@ export class ActionCombatSystem {
       this.shadowEcho.remainingMs -= delta;
       this.shadowEcho.pulseTimer -= delta;
       const pulseAlpha =
-        this.shadowEcho.remainingMs < 1500
-          ? Math.floor(this.shadowEcho.remainingMs / 120) % 2 === 0
+        this.shadowEcho.remainingMs < 2200
+          ? Math.floor(this.shadowEcho.remainingMs / 150) % 2 === 0
             ? 0.35
             : 0.85
           : 0.85;

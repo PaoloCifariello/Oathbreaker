@@ -31,6 +31,7 @@ interface FreezeGateRuntime {
   bridgeCovers: Phaser.GameObjects.Rectangle[];
   colliders: Phaser.Physics.Arcade.Body[];
   frozenRemainingMs: number;
+  permanentlyCalmed: boolean;
   durationMs: number;
 }
 
@@ -199,12 +200,21 @@ export class PuzzleSystem {
       });
     }
 
-    // 3. Frost Rune Freeze-Gates (rushing waterfalls that freeze into icy crossings!)
+    // 3. Frost Rune Freeze-Gates (rushing waterfalls with glowing Frost glyph; permanently calm when sluice drains!)
+    const drainedInitially = packState.waterLevel === 'low';
+    const calmedGateIds = new Set<string>();
+    if (drainedInitially) {
+      for (const v of config.valves ?? []) {
+        for (const id of v.calmsFreezeGateIds ?? []) calmedGateIds.add(id);
+      }
+    }
+
     for (const fg of config.freezeGates ?? []) {
       const wx = fg.waterfallTileX * TILE_SIZE + 8;
       const wy = fg.waterfallTileY * TILE_SIZE + 8;
+      const isCalmed = calmedGateIds.has(fg.id);
       const waterfall = this.scene.add
-        .image(wx, wy, 'prop_waterfall_0')
+        .image(wx, wy, isCalmed ? 'prop_waterfall_calm' : 'prop_waterfall_0')
         .setOrigin(0.5, 0.5)
         .setDepth(wy + 6);
 
@@ -214,16 +224,18 @@ export class PuzzleSystem {
       for (const bt of fg.bridgeTiles) {
         const bx = bt.tileX * TILE_SIZE + 8;
         const by = bt.tileY * TILE_SIZE + 8;
-        // Rushing water cover (shifts to icy blue bridge when frozen!)
         const cover = this.scene.add
-          .rectangle(bx, by, TILE_SIZE, TILE_SIZE, 0x2c6882, 0.92)
-          .setDepth(4);
+          .rectangle(bx, by, TILE_SIZE, TILE_SIZE, 0x2c6882, isCalmed ? 0 : 0.92)
+          .setDepth(4)
+          .setVisible(!isCalmed);
         bridgeCovers.push(cover);
 
         const col = this.scene.add.rectangle(bx, by, TILE_SIZE, TILE_SIZE);
         this.scene.physics.add.existing(col, true);
         staticColliders.add(col);
-        colliders.push(col.body as Phaser.Physics.Arcade.Body);
+        const body = col.body as Phaser.Physics.Arcade.Body;
+        body.enable = !isCalmed;
+        colliders.push(body);
       }
 
       this.freezeGates.push({
@@ -234,7 +246,8 @@ export class PuzzleSystem {
         bridgeCovers,
         colliders,
         frozenRemainingMs: 0,
-        durationMs: fg.durationMs ?? 7500,
+        permanentlyCalmed: isCalmed,
+        durationMs: fg.durationMs ?? 8500,
       });
 
       interactables.push({
@@ -245,9 +258,12 @@ export class PuzzleSystem {
         label: 'Millrace Spillway',
         actionHint: 'Inspect',
         onInteract: () => {
+          const cur = this.freezeGates.find((g) => g.id === fg.id);
           useGameStore.getState().showExamine(
-            'Rushing Millrace',
-            'Icy water torrents across the broken stone span. A Frost Rune [Q] could freeze it solid.',
+            'Millrace Spillway',
+            cur?.permanentlyCalmed
+              ? 'With the main sluice turned, the spillway sits quiet and dry.'
+              : 'A glowing blue Frost glyph marks the rushing stone lip—cast Frost Rune [Q] to freeze it solid.',
           );
         },
       });
@@ -322,7 +338,26 @@ export class PuzzleSystem {
               onComplete: () => img.setVisible(false),
             });
           }
-          st.pushToast('Sluice opened — the flooded atrium drains!', 'clue');
+          // Permanently calm/drain linked West Millrace spillways so return & chest are effortless!
+          for (const fgId of valve.calmsFreezeGateIds ?? []) {
+            const fg = this.freezeGates.find((g) => g.id === fgId);
+            if (!fg) continue;
+            fg.permanentlyCalmed = true;
+            fg.frozenRemainingMs = 0;
+            fg.waterfall.setTexture('prop_waterfall_calm');
+            for (const body of fg.colliders) {
+              body.enable = false;
+            }
+            for (const cover of fg.bridgeCovers) {
+              this.scene.tweens.add({
+                targets: cover,
+                alpha: 0,
+                duration: 420,
+                onComplete: () => cover.setVisible(false),
+              });
+            }
+          }
+          st.pushToast('Sluice opened — the atrium and millrace drain!', 'clue');
         },
       });
     }
@@ -458,6 +493,7 @@ export class PuzzleSystem {
       }
     } else if (element === 'frost') {
       for (const fg of this.freezeGates) {
+        if (fg.permanentlyCalmed) continue;
         if (Phaser.Math.Distance.Between(x, y, fg.wx, fg.wy) <= 28) {
           this.freezeWaterfall(fg);
           return true;
@@ -564,7 +600,7 @@ export class PuzzleSystem {
         if (b.lit) b.sprite.setTexture(`prop_brazier_on_${f2}`);
       }
       for (const fg of this.freezeGates) {
-        if (fg.frozenRemainingMs <= 0) {
+        if (!fg.permanentlyCalmed && fg.frozenRemainingMs <= 0) {
           fg.waterfall.setTexture(`prop_waterfall_${f2}`);
         }
       }

@@ -338,6 +338,9 @@ export type PropKind =
   | 'sanctum_chair'
   | 'coin_stack'
   | 'tunnel_grille'
+  | 'sanctum_keepsakes'
+  | 'watchtower_trapdoor'
+  | 'barred_viewport'
   | 'mill_wheel';
 
 export interface PropDef {
@@ -354,6 +357,14 @@ export interface PropDef {
   onExamineFlag?: string;
   onExamineEffects?: DialogueEffect[];
   clueOnExamine?: { id: string; title: string; text: string };
+  portalOnInteract?: {
+    targetMapId: string;
+    targetSpawnId: string;
+    actionHint?: string;
+    requiredFlag?: string;
+    lockedText?: string;
+    revealWhenFlag?: string;
+  };
 }
 
 export interface MapNpcSpawn {
@@ -454,6 +465,7 @@ export interface PuzzleValveDef {
   tileY: number;
   packId: string;
   drainsTiles: Array<{ tileX: number; tileY: number; drainedTile: GroundTileType }>;
+  calmsFreezeGateIds?: string[];
   label: string;
 }
 

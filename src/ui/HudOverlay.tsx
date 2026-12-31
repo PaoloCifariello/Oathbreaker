@@ -43,7 +43,7 @@ export function HudOverlay() {
   const [settingsOpen, setSettingsOpen] = useState(false);
 
   const mapDef = MAP_REGISTRY[currentMapId];
-  const mapName = mapDef?.name ?? 'Alderbrook';
+  const mapName = t(`map.${currentMapId}.name`, undefined, mapDef?.name ?? 'Alderbrook');
   const isSafeZone = Boolean(mapDef?.isSafeZone);
   const ambientLabel = mapDef?.isInterior
     ? t('time.interior')
@@ -101,7 +101,13 @@ export function HudOverlay() {
                 onClick={() => toggleModal('journal')}
               >
                 <span className="obj-diamond">◆</span>
-                <span className="obj-line">{activeStage.text}</span>
+                <span className="obj-line">
+                  {t(
+                    `quest.${trackedDef?.id}.stage.${activeStage.id}`,
+                    undefined,
+                    activeStage.text,
+                  )}
+                </span>
               </button>
             )}
           </div>
@@ -287,7 +293,17 @@ export function HudOverlay() {
               <span>
                 {RUNE_GLYPHS[activeRune]} {t(`hud.rune.${activeRune}`)}
               </span>
-              {unlockedRunes.length > 1 && <span className="rune-cycle-hint">[R]</span>}
+              {unlockedRunes.length > 1 && (
+                <span className="rune-cycle-pips">
+                  {unlockedRunes.map((el) => (
+                    <span
+                      key={el}
+                      className={`hud-rune-pip hud-rune-pip-${el} ${activeRune === el ? 'active' : ''}`}
+                    />
+                  ))}
+                  <span className="rune-cycle-hint">[R]</span>
+                </span>
+              )}
             </button>
           )}
           {!isSafeZone && healCount > 0 && (

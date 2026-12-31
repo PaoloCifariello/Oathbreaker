@@ -14,7 +14,8 @@ This document tracks the core build milestones and the **Parked Future DLC Backl
 | **Milestone 1** | Core engine scaffold, agent docs, classless Character Creator, Alderbrook village slice & Chapter 1 opening hook | Complete |
 | **Milestone 2** | `32×40` high-detail chibi art, seamless on-map timed-hit combat, Alderbrook Hills, Inventory/Visible Gear, Corin’s Outfitter & Dye Vat, Bram’s `+1..+5` Forge & Elemental Runes | Complete |
 | **Milestone 2.5** | Alderbrook Visual & HUD Craft Overhaul, unified modal suite, enterable interiors, stateful dialogues & Alderbrook Hills trailhead storytelling | Complete |
-| **Milestone 3** | Real-time *Minish Cap*-style action combat & direct Rune casting (`ActionCombatSystem`), reusable `PuzzleSystem`, self-contained `pack-region1-vault1` (`Old Mill Woods` + `Vault I: The Sunken Cistern` + Chapter 1 Watchtower tunnel twist) & procedural Web Audio SFX (`AudioSystem`) | Complete |
+| **Milestone 3** | Real-time *Minish Cap*-style action combat, decoupled weapon animations & tactical duels, reusable `PuzzleSystem`, self-contained `pack-region1-vault1` (`Old Mill Woods` + `Vault I: The Sunken Cistern` + two-way Watchtower shortcut twist) | Complete |
+| **Milestone 3.5** | **`pack-audio-sfx`** refinement pass (surface footsteps, per-`animStyle` swings, parry/shatter chimes, river/forge/cistern ambience) right after Vault I and before Region 2 | Planned |
 | **Milestone 4** | Sporadic recurring companions (`FollowerSystem`), Region I morally grey side quests & modest *Fable*-style Maple Lane Cottage purchase/furnishing | Planned |
 | **Milestone 5** | Region 2 expansion, minimap & polish | Planned |
 

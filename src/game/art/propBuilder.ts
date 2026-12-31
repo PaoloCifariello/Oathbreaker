@@ -919,25 +919,45 @@ export function buildPropTextures(scene: Phaser.Scene): void {
     });
   }
 
-  // Rushing & Frozen Millrace Waterfall / Turbine (32x24)
+  // Rushing & Frozen Millrace Waterfall / Turbine (32x24) with subtle glowing blue Frost glyph on stone lip!
   for (let f = 0; f < 2; f++) {
     register(`prop_waterfall_${f}`, 32, 24, (p) => {
-      p.rect(2, 2, 28, 20, W.waterDeep);
-      p.rect(4, 2, 24, 19, W.waterMid);
+      // Stone spillway lip at top with carved glowing blue Frost rune glyph!
+      p.rect(1, 0, 30, 5, W.stoneWallMid);
+      p.hline(1, 0, 30, W.stoneWallLight);
+      // Glowing cyan Frost snowflake glyph centered on lip
+      p.px(16, 1, '#ffffff');
+      p.hline(14, 2, 5, '#7ae2ff');
+      p.vline(16, 1, 3, '#9eeeff');
+      p.px(15, 1, '#7ae2ff');
+      p.px(17, 3, '#7ae2ff');
+      // Rushing spillway torrent below lip
+      p.rect(2, 5, 28, 17, W.waterDeep);
+      p.rect(4, 5, 24, 16, W.waterMid);
       for (let x = 5; x < 27; x += 4) {
         const yOff = (x + f * 3) % 5;
-        p.vline(x, 2 + yOff, 14, W.waterLight);
-        p.vline(x + 1, 4 + yOff, 8, '#c7edf5');
+        p.vline(x, 5 + yOff, 11, W.waterLight);
+        p.vline(x + 1, 7 + yOff, 7, '#c7edf5');
       }
       p.hline(3, 19 + f, 26, '#dff5fa');
     });
   }
   register('prop_waterfall_frozen', 32, 24, (p) => {
-    p.rect(2, 2, 28, 20, '#59a6c4');
-    p.rect(4, 3, 24, 18, '#8ed9f0');
-    p.rect(6, 5, 20, 14, '#c7f4ff');
-    p.hline(6, 7, 8, '#ffffff');
-    p.hline(16, 13, 8, '#ffffff');
+    p.rect(1, 0, 30, 5, W.stoneWallLight);
+    p.hline(14, 2, 5, '#dff7ff');
+    p.vline(16, 1, 3, '#ffffff');
+    p.rect(2, 5, 28, 17, '#59a6c4');
+    p.rect(4, 6, 24, 15, '#8ed9f0');
+    p.rect(6, 8, 20, 11, '#c7f4ff');
+    p.hline(6, 10, 8, '#ffffff');
+    p.hline(16, 15, 8, '#ffffff');
+  });
+  register('prop_waterfall_calm', 32, 24, (p) => {
+    p.rect(1, 0, 30, 5, W.stoneWallMid);
+    p.hline(1, 0, 30, W.stoneWallLight);
+    p.rect(3, 5, 26, 16, W.stoneWallShadow);
+    p.rect(5, 7, 22, 12, W.stoneWallDark);
+    p.hline(6, 18, 20, W.waterDeep);
   });
 
   // Sluice Valve Wheel (22x22)
@@ -1064,18 +1084,83 @@ export function buildPropTextures(scene: Phaser.Scene): void {
     p.px(8, 10, '#ffffff');
   });
 
-  // 4. Unbolted Stone Tunnel Grille leading back to Alderbrook Watchtower (30x22)
-  register('prop_tunnel_grille', 30, 22, (p) => {
-    p.rect(2, 2, 26, 18, W.stoneWallMid);
-    p.hline(2, 2, 26, W.stoneWallLight);
-    p.rect(6, 5, 18, 15, '#171112');
-    // Unbolted iron grate swung ajar to the left!
-    p.rect(6, 6, 7, 13, '#464e61');
-    p.vline(8, 6, 13, '#8d9cb5');
-    p.vline(11, 6, 13, '#8d9cb5');
-    // Faint warm golden torch glint deep in the tunnel
-    p.px(19, 12, '#f2ca5c');
-    p.px(20, 11, '#fff3b8');
+  // 4. Unbolted Stone Tunnel Grate with Scratched Wall Tally Marks & Worn Watchtower Crest (34x24 — zero text plaque!)
+  register('prop_tunnel_grille', 34, 24, (p) => {
+    p.rect(1, 2, 32, 20, W.stoneWallMid);
+    p.hline(1, 2, 32, W.stoneWallLight);
+    // Scratched vertical tally marks gouged on left stone frame
+    for (let tx = 3; tx <= 7; tx += 2) {
+      p.vline(tx, 6, 4, '#261a1e');
+      p.vline(tx, 12, 4, '#261a1e');
+    }
+    p.hline(3, 8, 5, '#473a3c');
+    p.hline(3, 14, 5, '#473a3c');
+    // Open dark tunnel shaft + swung-ajar iron grate
+    p.rect(9, 5, 16, 16, '#171112');
+    p.rect(9, 6, 6, 14, '#464e61');
+    p.vline(11, 6, 14, '#8d9cb5');
+    p.vline(13, 6, 14, '#8d9cb5');
+    // Iron ladder rungs rising upward inside the shaft!
+    p.hline(18, 8, 5, '#7a879e');
+    p.hline(18, 12, 5, '#68748a');
+    p.hline(18, 16, 5, '#596378');
+    // Worn slate-blue & crimson Watchtower crest carved on right stone frame
+    p.rect(26, 7, 5, 6, '#394561');
+    p.rect(27, 8, 3, 4, '#993b50');
+    p.px(28, 9, '#f2ca5c');
+  });
+
+  // 4b. Warm Teacup, Snapped Key Clasp & Blank Wax-Stamped Seal on Low Side Table (24x20)
+  register('prop_sanctum_keepsakes', 24, 20, (p, sh) => {
+    sh?.ellipse(12, 16, 9, 3, W.shadowCast);
+    p.rect(3, 7, 18, 8, W.woodMid);
+    p.hline(3, 7, 18, W.woodTrim);
+    p.rect(4, 14, 2, 4, W.woodDark);
+    p.rect(18, 14, 2, 4, W.woodDark);
+    // Warm ceramic teacup with tiny steam wisps
+    p.rect(6, 5, 4, 4, '#efe4cc');
+    p.px(10, 6, '#d9cbb2');
+    p.px(7, 3, 'rgba(255, 248, 232, 0.7)');
+    p.px(8, 2, 'rgba(255, 248, 232, 0.5)');
+    // Snapped bronze key clasp + blank crimson wax seal
+    p.rect(12, 8, 3, 2, '#d9a441');
+    p.px(15, 9, '#a67526');
+    p.rect(16, 7, 4, 4, '#b8323e');
+    p.rect(17, 8, 2, 2, '#e35d6c');
+  });
+
+  // 4c. Hidden Watchtower Stone Floor Trapdoor with Iron Ladder Rungs (22x20)
+  register(
+    'prop_watchtower_trapdoor',
+    22,
+    20,
+    (p) => {
+      p.rect(2, 2, 18, 16, W.stoneWallShadow);
+      p.rect(3, 3, 16, 14, '#171112');
+      // Folded-back timber/iron trapdoor lid on top edge
+      p.rect(2, 0, 18, 4, W.woodMid);
+      p.hline(2, 0, 18, W.woodTrim);
+      // Iron ladder rungs descending cleanly down into Vault I
+      p.vline(6, 5, 11, '#5b6475');
+      p.vline(15, 5, 11, '#5b6475');
+      p.hline(6, 7, 10, '#8d9cb5');
+      p.hline(6, 11, 10, '#78849c');
+      p.hline(6, 14, 10, '#5b6475');
+    },
+    false,
+  );
+
+  // 4d. Iron-Barred Dungeon Viewport (lets Frost Pedestal glint visibly from Central Atrium!)
+  register('prop_barred_viewport', 16, 16, (p) => {
+    p.rect(1, 2, 14, 12, '#1a2433');
+    // Subtle cyan glint visible through the bars
+    p.rect(5, 5, 6, 6, 'rgba(111, 214, 255, 0.36)');
+    p.rect(7, 7, 2, 2, '#c7f5ff');
+    p.hline(1, 2, 14, '#6e7a94');
+    p.hline(1, 13, 14, '#464e61');
+    for (let x = 2; x <= 12; x += 3) {
+      p.vline(x, 2, 12, '#8d9cb5');
+    }
   });
 
   // 5. Mossy Ruined Watermill Wheel (34x32 — Old Mill Woods landmark!)

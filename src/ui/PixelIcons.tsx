@@ -395,7 +395,36 @@ export function RuneSocketPip({ rune }: { rune: RuneElement }) {
   );
 }
 
-export function CluePixelIcon({ size = 18 }: IconProps) {
+export function CluePixelIcon({ size = 18, clueId }: IconProps & { clueId?: string }) {
+  if (clueId === 'clue_erased_sixth') {
+    // Chiselled limestone Oath Relief icon (5 pale figures + 1 gouged dark notch)
+    return (
+      <svg width={size} height={size} viewBox="0 0 16 16" shapeRendering="crispEdges" className="pixel-icon" aria-hidden="true">
+        <rect x="2" y="4" width="12" height="8" fill="#8c8075" />
+        <rect x="2" y="4" width="12" height="1" fill="#c7b8a6" />
+        <rect x="3" y="6" width="1" height="4" fill="#f5ead4" />
+        <rect x="5" y="6" width="1" height="4" fill="#f5ead4" />
+        <rect x="7" y="6" width="1" height="4" fill="#f5ead4" />
+        <rect x="9" y="6" width="1" height="4" fill="#f5ead4" />
+        <rect x="11" y="5" width="2" height="6" fill="#261a1e" />
+      </svg>
+    );
+  }
+  if (clueId === 'clue_vault1_twist') {
+    // Watchtower hidden ladder-shaft icon (dark stone shaft + iron rungs + Watchtower crest pixel)
+    return (
+      <svg width={size} height={size} viewBox="0 0 16 16" shapeRendering="crispEdges" className="pixel-icon" aria-hidden="true">
+        <rect x="2" y="2" width="12" height="12" fill="#5b6475" />
+        <rect x="4" y="3" width="8" height="10" fill="#171112" />
+        <rect x="5" y="4" width="1" height="8" fill="#8d9cb5" />
+        <rect x="10" y="4" width="1" height="8" fill="#8d9cb5" />
+        <rect x="6" y="5" width="4" height="1" fill="#c9d4e6" />
+        <rect x="6" y="8" width="4" height="1" fill="#c9d4e6" />
+        <rect x="6" y="11" width="4" height="1" fill="#c9d4e6" />
+        <rect x="12" y="3" width="2" height="3" fill="#b8323e" />
+      </svg>
+    );
+  }
   return (
     <svg width={size} height={size} viewBox="0 0 16 16" shapeRendering="crispEdges" className="pixel-icon" aria-hidden="true">
       <rect x="4" y="3" width="8" height="10" fill="#e6d5b5" />

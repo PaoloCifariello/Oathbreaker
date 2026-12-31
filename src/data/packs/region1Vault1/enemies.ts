@@ -44,16 +44,18 @@ export const VAULT1_ENEMIES: EnemyDefinition[] = [
     isBoss: true,
     weakElement: 'frost',
     rewardGold: 110,
-    dropItems: ['relic_vault1_key_fragment', 'arm_cistern_signet_coat', 'mat_runeshard'],
+    dropItems: ['mat_ironbound_brass_core', 'arm_cistern_signet_coat', 'mat_runeshard'],
     appearance: {
       ancestry: 'orc',
       skinIndex: 2,
       hairStyle: 'bald',
       hairColorIndex: 5,
       eyeColorIndex: 1,
-      outfitColorIndex: 1,
-      cloakColorIndex: 0,
-      accessory: 'circlet',
+      outfitColorIndex: 1, // Haldor's Watchtower slate-steel colors
+      outfitStyle: 'brigandine',
+      cloakColorIndex: 0, // Watchtower crimson crest mantle
+      cloakStyle: 'fur_mantle',
+      accessory: 'half_helm',
       weapon: 'hammer',
       hasPauldrons: true,
       weaponTier: 4,

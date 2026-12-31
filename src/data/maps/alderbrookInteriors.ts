@@ -45,6 +45,7 @@ export const HALDOR_TOWER_INTERIOR: MapDefinition = {
   lightingPreset: 'interior_warm',
   spawnPoints: {
     entry: { tileX: 6, tileY: 9, facing: 'up' },
+    from_vault_tunnel: { tileX: 10, tileY: 6, facing: 'down' },
   },
   ground: buildRoomGrid(14, 11, 'stone_floor', 6, { x: 5, y: 5, w: 4, h: 3 }),
   buildings: [],
@@ -111,6 +112,20 @@ export const HALDOR_TOWER_INTERIOR: MapDefinition = {
         { type: 'advanceQuest', questId: 'mq_ironbound_silence', stageId: 'follow_north_trail' },
       ],
     },
+    {
+      id: 'tower_vault_trapdoor',
+      kind: 'watchtower_trapdoor',
+      tileX: 10,
+      tileY: 5,
+      solid: false,
+      examineTitle: 'Hidden Cistern Trapdoor',
+      portalOnInteract: {
+        targetMapId: 'vault1_cistern',
+        targetSpawnId: 'from_watchtower',
+        actionHint: 'Descend',
+        revealWhenFlag: 'vault1_twist_witnessed',
+      },
+    },
     { id: 'tower_shelf', kind: 'wall_shelf', tileX: 10, tileY: 2, solid: true },
     { id: 'tower_barrel', kind: 'barrel', tileX: 2, tileY: 8, solid: true },
     { id: 'tower_mat', kind: 'door_mat', tileX: 6, tileY: 10, solid: false },
@@ -146,6 +161,7 @@ export const SMITHY_INTERIOR: MapDefinition = {
   lightingPreset: 'interior_warm',
   spawnPoints: {
     entry: { tileX: 6, tileY: 9, facing: 'up' },
+    from_vault_tunnel: { tileX: 10, tileY: 6, facing: 'down' },
   },
   ground: buildRoomGrid(14, 11, 'stone_floor', 6),
   buildings: [],

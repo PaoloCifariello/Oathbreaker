@@ -509,7 +509,11 @@ export class WorldScene extends Phaser.Scene {
   }
 
   private renderProps(map: MapDefinition, staticColliders: Phaser.Physics.Arcade.StaticGroup): void {
+    const initialFlags = useGameStore.getState().flags;
     for (const pr of map.props) {
+      if (pr.portalOnInteract?.revealWhenFlag && !initialFlags[pr.portalOnInteract.revealWhenFlag]) {
+        continue;
+      }
       const px = pr.tileX * TILE_SIZE + 8;
       const py = pr.tileY * TILE_SIZE + 12;
 
@@ -522,6 +526,7 @@ export class WorldScene extends Phaser.Scene {
         pr.kind === 'river_rock' ||
         pr.kind === 'muddy_prints' ||
         pr.kind === 'door_mat' ||
+        pr.kind === 'watchtower_trapdoor' ||
         pr.kind === 'tremor_fissure';
       img.setDepth(isFlatFloorProp ? 2 : pr.kind === 'stone_arch' ? py + 12 : py);
 
@@ -586,6 +591,41 @@ export class WorldScene extends Phaser.Scene {
             useGameStore.getState().openModal(pr.openModal!);
           },
         });
+      } else if (pr.portalOnInteract) {
+        const poi = pr.portalOnInteract;
+        const alreadyDiscovered = !pr.onExamineFlag || Boolean(initialFlags[pr.onExamineFlag]);
+        const targetEntry: InteractableTarget = {
+          id: pr.id,
+          x: px,
+          y: py,
+          radius: pr.kind === 'tunnel_grille' ? 36 : 28,
+          label: pr.examineTitle ?? 'Passage',
+          actionHint: alreadyDiscovered ? (poi.actionHint ?? 'Enter') : 'Examine',
+          onInteract: () => {
+            const st = useGameStore.getState();
+            if (pr.examineText && pr.onExamineFlag && !st.flags[pr.onExamineFlag]) {
+              if (pr.onExamineEffects) {
+                st.applyEffects(pr.onExamineEffects);
+              }
+              if (pr.onExamineFlag === 'vault1_twist_witnessed') {
+                st.patchPackState('pack-region1-vault1', {
+                  twistWitnessed: true,
+                  watchtowerShortcutOpen: true,
+                });
+              }
+              st.showExamine(pr.examineTitle ?? 'Passage', pr.examineText, pr.onExamineFlag);
+              targetEntry.actionHint = poi.actionHint ?? 'Climb';
+              st.setNearbyPrompt({ label: targetEntry.label, actionHint: targetEntry.actionHint });
+              return;
+            }
+            if (poi.requiredFlag && !st.flags[poi.requiredFlag]) {
+              st.showExamine(pr.examineTitle ?? 'Passage', poi.lockedText ?? 'The way is sealed.');
+              return;
+            }
+            this.transitionToMap(poi.targetMapId, poi.targetSpawnId);
+          },
+        };
+        this.interactables.push(targetEntry);
       } else if (pr.examineText) {
         this.interactables.push({
           id: pr.id,

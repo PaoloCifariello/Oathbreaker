@@ -252,7 +252,7 @@ export function JournalModal() {
                         return (
                           <li key={st.id} className={`stage-item ${isDone ? 'done' : 'current'}`}>
                             <span>{isDone ? '✓' : '◆'}</span>
-                            <span>{st.text}</span>
+                            <span>{t(`quest.${def.id}.stage.${st.id}`, undefined, st.text)}</span>
                           </li>
                         );
                       })}
@@ -268,17 +268,21 @@ export function JournalModal() {
               {clues.length === 0 ? (
                 <p className="empty-note">{t('journal.noClues')}</p>
               ) : (
-                clues.map((c) => (
-                  <article key={c.id} className="compact-clue-card">
-                    <div className="item-icon-badge">
-                      <CluePixelIcon size={18} />
-                    </div>
-                    <div className="compact-card-text">
-                      <div className="compact-card-title">{c.title}</div>
-                      <div className="compact-card-line">{shortOneLine(c.text, c.discoveredAt)}</div>
-                    </div>
-                  </article>
-                ))
+                clues.map((c) => {
+                  const title = t(`clue.${c.id}.title`, undefined, c.title);
+                  const line = shortOneLine(t(`clue.${c.id}.text`, undefined, c.text), c.discoveredAt);
+                  return (
+                    <article key={c.id} className="compact-clue-card">
+                      <div className="item-icon-badge">
+                        <CluePixelIcon size={18} clueId={c.id} />
+                      </div>
+                      <div className="compact-card-text">
+                        <div className="compact-card-title">{title}</div>
+                        <div className="compact-card-line">{line}</div>
+                      </div>
+                    </article>
+                  );
+                })
               )}
             </div>
           )}
