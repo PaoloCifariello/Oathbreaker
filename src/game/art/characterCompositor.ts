@@ -35,12 +35,17 @@ export function getAppearanceKey(
   return [
     'char32',
     appearance.ancestry,
+    appearance.bodyFrame ?? 'male',
     appearance.skinIndex,
     appearance.hairStyle,
     appearance.hairColorIndex,
     appearance.eyeColorIndex,
+    appearance.eyeStyle ?? 'calm',
+    appearance.faceScar ? 'sc1' : 'sc0',
     appearance.outfitColorIndex,
+    appearance.outfitStyle ?? 'tunic',
     appearance.cloakColorIndex,
+    appearance.cloakStyle ?? 'cape',
     appearance.accessory,
     appearance.weapon,
     appearance.hasPauldrons ? 'p1' : 'p0',
@@ -95,6 +100,11 @@ function drawCharacterFrame(
   const isWalkB = frameIdx === 3;
   const isWalking = isWalkA || isWalkB;
 
+  const isFemale = appearance.bodyFrame === 'female';
+  const outfitStyle = appearance.outfitStyle ?? 'tunic';
+  const cloakStyle = appearance.cloakStyle ?? 'cape';
+  const eyeStyle = appearance.eyeStyle ?? 'calm';
+
   const bobY = isWalking ? -1 : 0;
   const headBreathY = isIdleBreath ? 1 : 0;
   const swayX = isWalkA ? -1 : isWalkB ? 1 : 0;
@@ -102,6 +112,28 @@ function drawCharacterFrame(
 
   const hy = 9 + bobY + headBreathY; // Head top Y (head spans hy..hy+12 -> 13px tall!)
   const ty = 22 + bobY; // Torso top Y (torso spans ty..ty+9 -> 10px tall!)
+
+  // 0. Back-slung sword pommel peeking above shoulder when sheathed (Monster-Hunter / Greatsword iconic silhouette!)
+  if (
+    opts.sheathed &&
+    (appearance.weapon === 'silver_sword' || appearance.weapon === 'greatsword') &&
+    dir !== 'up'
+  ) {
+    const pommelColor = appearance.weapon === 'silver_sword' ? '#eef5ff' : '#e3ad42';
+    const guardColor = appearance.weapon === 'silver_sword' ? '#b3c4de' : '#d9a441';
+    if (dir === 'down') {
+      // Diagonal pommel & angled crossguard peeking over right shoulder
+      p.rect(22, hy + 7, 2, 2, pommelColor);
+      p.rect(21, hy + 9, 2, 2, LEATHER_RAMP.base);
+      p.hline(19, hy + 11, 5, guardColor);
+      if (runeGlow) p.px(21, hy + 11, runeGlow.core);
+    } else {
+      const bx = dir === 'left' ? 19 : 11;
+      p.rect(bx, hy + 8, 2, 2, pommelColor);
+      p.rect(bx, hy + 10, 2, 2, LEATHER_RAMP.base);
+      p.hline(bx - 1, hy + 12, 4, guardColor);
+    }
+  }
 
   // 1. Tail (dragonkin / tiefling) behind body
   if (ancestry.hasTail) {
@@ -120,18 +152,47 @@ function drawCharacterFrame(
     }
   }
 
-  // 2. Back Cloak (when facing down / side)
+  // 2. Back Cloak (when facing down / side — supports Cape, Fluttering Scarf, Fur Mantle & Asymmetric Shoulder Cape!)
   if (cloak && dir !== 'up') {
-    if (dir === 'down') {
-      p.rect(9, ty + 1, 14, 10, cloak.shadow);
-      p.rect(10, ty + 1, 12, 9, cloak.base);
-      p.vline(10, ty + 2, 8, cloak.highlight);
-      p.hline(9 + (swayX < 0 ? 0 : 1), ty + 11, 13, cloak.shadow);
+    if (cloakStyle === 'long_scarf') {
+      // Fluttering asymmetrical shinobi scarf trailing dramatically off one side!
+      const flutter = isWalkA ? 2 : isWalkB ? -1 : isIdleBreath ? 1 : 0;
+      if (dir === 'down') {
+        p.rect(21, ty + 2, 4, 4, cloak.base);
+        p.rect(23 + (flutter > 0 ? 1 : 0), ty + 5, 4, 4, cloak.shadow);
+        p.vline(22, ty + 2, 4, cloak.highlight);
+        p.px(26, ty + 8 + (flutter > 0 ? -1 : 0), cloak.highlight);
+      } else {
+        const bx = dir === 'left' ? 19 : 6;
+        const step = dir === 'left' ? 1 : -1;
+        p.rect(bx, ty + 1, 5, 3, cloak.base);
+        p.rect(bx + step * 3, ty + 3 + (flutter > 0 ? -1 : 0), 5, 3, cloak.shadow);
+        p.hline(bx + step * 2, ty + 2, 4, cloak.highlight);
+      }
+    } else if (cloakStyle === 'shoulder_cape') {
+      // Asymmetric Monster-Hunter shoulder half-cape (drapes off left side, leaving right clear for sword!)
+      if (dir === 'down') {
+        p.rect(7, ty + 1, 7, 10, cloak.shadow);
+        p.rect(8, ty + 1, 5, 9, cloak.base);
+        p.vline(8, ty + 2, 8, cloak.highlight);
+      } else {
+        const bx = dir === 'left' ? 17 : 8;
+        p.rect(bx, ty + 1, 6, 10, cloak.shadow);
+        p.rect(bx + 1, ty + 1, 4, 9, cloak.base);
+      }
     } else {
-      const bx = dir === 'left' ? 17 : 8;
-      p.rect(bx, ty + 1, 7, 10, cloak.shadow);
-      p.rect(bx + (dir === 'left' ? 0 : 1), ty + 1, 5, 9, cloak.base);
-      p.vline(bx + (dir === 'left' ? 1 : 5), ty + 2, 8, cloak.highlight);
+      // Full Cape or Heavy Fur-Lined Mantle
+      if (dir === 'down') {
+        p.rect(9, ty + 1, 14, 10, cloak.shadow);
+        p.rect(10, ty + 1, 12, 9, cloak.base);
+        p.vline(10, ty + 2, 8, cloak.highlight);
+        p.hline(9 + (swayX < 0 ? 0 : 1), ty + 11, 13, cloak.shadow);
+      } else {
+        const bx = dir === 'left' ? 17 : 8;
+        p.rect(bx, ty + 1, 7, 10, cloak.shadow);
+        p.rect(bx + (dir === 'left' ? 0 : 1), ty + 1, 5, 9, cloak.base);
+        p.vline(bx + (dir === 'left' ? 1 : 5), ty + 2, 8, cloak.highlight);
+      }
     }
   }
 
@@ -163,90 +224,182 @@ function drawCharacterFrame(
     p.hline(15 + stride, 34, 4, LEATHER_RAMP.outline);
   }
 
-  // 4. Layered Tunic / Armor Torso with Collar, Folds, Belt & Pouch
+  // 4. Layered Tunic / Bold Silhouette Torso (Tunic, Shinobi Wrap, Heavy Brigandine, Monster-Hunter Longcoat!)
   if (dir === 'down' || dir === 'up') {
-    p.rect(10, ty, 12, 9, outfit.base);
-    p.vline(10, ty + 1, 8, outfit.highlight);
-    p.vline(11, ty + 1, 7, outfit.highlight);
-    p.vline(21, ty + 1, 8, outfit.shadow);
-    p.vline(20, ty + 2, 7, outfit.shadow);
-    p.hline(10, ty + 8, 12, outfit.shadow);
+    const torsoW = isFemale ? 10 : 12;
+    const torsoX = isFemale ? 11 : 10;
+    const coatExtraH = outfitStyle === 'hunter_coat' ? 2 : 0;
 
-    // Subtle fabric fold lines
-    p.vline(14, ty + 2, 4, outfit.shadow);
-    p.vline(18, ty + 2, 4, outfit.shadow);
+    p.rect(torsoX, ty, torsoW, 9 + coatExtraH, outfit.base);
+    p.vline(torsoX, ty + 1, 8 + coatExtraH, outfit.highlight);
+    p.vline(torsoX + 1, ty + 1, 7 + coatExtraH, outfit.highlight);
+    p.vline(torsoX + torsoW - 1, ty + 1, 8 + coatExtraH, outfit.shadow);
+    p.vline(torsoX + torsoW - 2, ty + 2, 7 + coatExtraH, outfit.shadow);
+    p.hline(torsoX, ty + 8 + coatExtraH, torsoW, outfit.shadow);
 
-    if (dir === 'down') {
-      // Tailored crisp linen collar & V-neck trim (clean, never touching chin!)
-      p.hline(12, ty, 8, '#ebe0cc');
-      p.hline(13, ty + 1, 6, '#cfc0a7');
-      p.rect(15, ty + 1, 2, 2, outfit.highlight);
-    }
-
-    // Leather belt + gilded buckle + side pouch
-    p.hline(10, ty + 5, 12, LEATHER_RAMP.base);
-    p.hline(10, ty + 6, 12, LEATHER_RAMP.shadow);
-    if (dir === 'down') {
-      p.rect(15, ty + 5, 2, 2, '#e8be5a');
-      p.px(15, ty + 5, '#fff4b8');
-      // Tiny leather belt pouch on hip
-      p.rect(19, ty + 6, 2, 2, LEATHER_RAMP.highlight);
+    if (outfitStyle === 'shinobi_wrap') {
+      // Cross-strapped shinobi chest wrap + bold waist sash!
+      if (dir === 'down') {
+        p.px(12, ty + 1, '#261e26');
+        p.px(13, ty + 2, '#261e26');
+        p.px(14, ty + 3, '#261e26');
+        p.px(19, ty + 1, '#261e26');
+        p.px(18, ty + 2, '#261e26');
+        p.px(17, ty + 3, '#261e26');
+        p.rect(15, ty + 2, 2, 2, '#4e556e');
+      }
+      // Vivid tied waist sash
+      p.hline(torsoX, ty + 5, torsoW, '#a33240');
+      p.hline(torsoX, ty + 6, torsoW, '#6e1e2b');
+      if (dir === 'down') {
+        p.rect(14, ty + 5, 3, 2, '#d95763');
+        p.vline(14, ty + 7, 3, '#a33240');
+      }
+    } else if (outfitStyle === 'brigandine') {
+      // Heavy riveted sellsword brigandine plates + studded chest & iron buckle
+      p.vline(13, ty + 1, 4, outfit.shadow);
+      p.vline(18, ty + 1, 4, outfit.shadow);
+      if (dir === 'down') {
+        p.px(12, ty + 2, '#d9e3f0');
+        p.px(15, ty + 2, '#d9e3f0');
+        p.px(19, ty + 2, '#d9e3f0');
+        p.px(12, ty + 4, '#d9e3f0');
+        p.px(19, ty + 4, '#d9e3f0');
+      }
+      p.hline(torsoX, ty + 5, torsoW, LEATHER_RAMP.shadow);
+      p.hline(torsoX, ty + 6, torsoW, LEATHER_RAMP.base);
+      if (dir === 'down') {
+        p.rect(14, ty + 5, 4, 2, steel.highlight);
+        p.rect(15, ty + 5, 2, 2, '#e8be5a');
+      }
+    } else if (outfitStyle === 'hunter_coat') {
+      // High-collar Witcher-style studded longcoat + diagonal leather harness + gleaming silver medallion!
+      p.hline(torsoX, ty, torsoW, '#252633');
+      p.hline(torsoX + 1, ty, torsoW - 2, '#474b61');
+      if (dir === 'down') {
+        // Diagonal chest harness strap
+        p.px(11, ty + 1, LEATHER_RAMP.base);
+        p.px(12, ty + 2, LEATHER_RAMP.base);
+        p.px(13, ty + 3, LEATHER_RAMP.base);
+        p.px(14, ty + 4, LEATHER_RAMP.base);
+        // Subtle gleaming silver hunter medallion at sternum!
+        p.rect(15, ty + 2, 2, 2, '#d9e8ff');
+        p.px(15, ty + 2, '#ffffff');
+        // Split coat tails at bottom
+        p.vline(15, ty + 7, 4, INK_DARK);
+        p.px(12, ty + 8, '#b8c4d9'); // coat studs
+        p.px(19, ty + 8, '#b8c4d9');
+      }
+      p.hline(torsoX, ty + 5, torsoW, LEATHER_RAMP.shadow);
+      p.hline(torsoX, ty + 6, torsoW, LEATHER_RAMP.base);
+      if (dir === 'down') p.rect(15, ty + 5, 2, 2, '#d9e3f0');
+    } else {
+      // Classic Traveler Tunic
+      p.vline(14, ty + 2, 4, outfit.shadow);
+      p.vline(18, ty + 2, 4, outfit.shadow);
+      if (dir === 'down') {
+        p.hline(12, ty, 8, '#ebe0cc');
+        p.hline(13, ty + 1, 6, '#cfc0a7');
+        p.rect(15, ty + 1, 2, 2, outfit.highlight);
+      }
+      p.hline(torsoX, ty + 5, torsoW, LEATHER_RAMP.base);
+      p.hline(torsoX, ty + 6, torsoW, LEATHER_RAMP.shadow);
+      if (dir === 'down') {
+        p.rect(15, ty + 5, 2, 2, '#e8be5a');
+        p.px(15, ty + 5, '#fff4b8');
+        p.rect(19, ty + 6, 2, 2, LEATHER_RAMP.highlight);
+      }
     }
   } else {
-    p.rect(12, ty, 8, 9, outfit.base);
+    const coatExtraH = outfitStyle === 'hunter_coat' ? 2 : 0;
+    p.rect(12, ty, 8, 9 + coatExtraH, outfit.base);
     const frontX = dir === 'left' ? 12 : 19;
     const backX = dir === 'left' ? 19 : 12;
-    p.vline(frontX, ty, 9, outfit.highlight);
-    p.vline(backX, ty, 9, outfit.shadow);
-    p.hline(12, ty, 8, '#ebe0cc');
-    p.hline(12, ty + 5, 8, LEATHER_RAMP.base);
-    p.hline(12, ty + 6, 8, LEATHER_RAMP.shadow);
+    p.vline(frontX, ty, 9 + coatExtraH, outfit.highlight);
+    p.vline(backX, ty, 9 + coatExtraH, outfit.shadow);
+    p.hline(12, ty, 8, outfitStyle === 'hunter_coat' ? '#474b61' : '#ebe0cc');
+    p.hline(12, ty + 5, 8, outfitStyle === 'shinobi_wrap' ? '#a33240' : LEATHER_RAMP.base);
+    p.hline(12, ty + 6, 8, outfitStyle === 'shinobi_wrap' ? '#6e1e2b' : LEATHER_RAMP.shadow);
     p.px(frontX + (dir === 'left' ? 1 : -1), ty + 5, '#f2ca5c');
   }
 
   // Front Cloak drape when facing UP
   if (cloak && dir === 'up') {
-    p.rect(9, ty + 1, 14, 11, cloak.base);
-    p.vline(9, ty + 1, 11, cloak.highlight);
-    p.vline(10, ty + 2, 10, cloak.highlight);
-    p.vline(22, ty + 1, 11, cloak.shadow);
-    p.vline(21, ty + 2, 10, cloak.shadow);
-    p.vline(15, ty + 3, 8, cloak.shadow); // cloak vertical fold
-    p.hline(10, ty + 10, 12, cloak.shadow);
-    p.rect(10, ty + 1, 12, 2, cloak.highlight);
+    if (cloakStyle === 'long_scarf') {
+      p.rect(10, ty, 12, 3, cloak.highlight);
+      p.rect(17 + swayX, ty + 3, 5, 9, cloak.base);
+      p.vline(18 + swayX, ty + 3, 8, cloak.highlight);
+      p.vline(21 + swayX, ty + 4, 8, cloak.shadow);
+    } else if (cloakStyle === 'shoulder_cape') {
+      p.rect(8, ty + 1, 9, 11, cloak.base);
+      p.vline(8, ty + 1, 11, cloak.highlight);
+      p.vline(16, ty + 2, 10, cloak.shadow);
+    } else {
+      p.rect(9, ty + 1, 14, 11, cloak.base);
+      p.vline(9, ty + 1, 11, cloak.highlight);
+      p.vline(10, ty + 2, 10, cloak.highlight);
+      p.vline(22, ty + 1, 11, cloak.shadow);
+      p.vline(21, ty + 2, 10, cloak.shadow);
+      p.vline(15, ty + 3, 8, cloak.shadow);
+      p.hline(10, ty + 10, 12, cloak.shadow);
+      p.rect(10, ty + 1, 12, 2, cloakStyle === 'fur_mantle' ? '#e8dfd1' : cloak.highlight);
+    }
   }
 
-  // 5. Sleeved Arms & Hands
+  // 5. Sleeved Arms, Gauntlets/Arm-Wraps & Hands
+  const cuffColor =
+    outfitStyle === 'brigandine'
+      ? steel.base
+      : outfitStyle === 'shinobi_wrap'
+        ? '#262938'
+        : LEATHER_RAMP.base;
   if (dir === 'down' || dir === 'up') {
     const lArmY = ty + 1 + (isWalkB ? -1 : 0);
     const rArmY = ty + 1 + (isWalkA ? -1 : 0);
-    // Left arm + cuff + hand
-    p.rect(7, lArmY, 3, 5, outfit.base);
-    p.vline(7, lArmY, 4, outfit.highlight);
-    p.hline(7, lArmY + 4, 3, LEATHER_RAMP.base); // cuff
-    p.rect(7, lArmY + 5, 3, 2, skin.base);
-    p.px(7, lArmY + 5, skin.highlight);
-    // Right arm + cuff + hand
-    p.rect(22, rArmY, 3, 5, outfit.shadow);
-    p.vline(22, rArmY, 4, outfit.base);
-    p.hline(22, rArmY + 4, 3, LEATHER_RAMP.shadow);
-    p.rect(22, rArmY + 5, 3, 2, skin.shadow);
-    p.px(23, rArmY + 5, skin.base);
+    const lArmX = isFemale ? 8 : 7;
+    const rArmX = isFemale ? 21 : 22;
+    p.rect(lArmX, lArmY, 3, 5, outfit.base);
+    p.vline(lArmX, lArmY, 4, outfit.highlight);
+    p.rect(lArmX, lArmY + 3, 3, 2, cuffColor);
+    p.rect(lArmX, lArmY + 5, 3, 2, skin.base);
+    p.px(lArmX, lArmY + 5, skin.highlight);
+
+    p.rect(rArmX, rArmY, 3, 5, outfit.shadow);
+    p.vline(rArmX, rArmY, 4, outfit.base);
+    p.rect(rArmX, rArmY + 3, 3, 2, cuffColor);
+    p.rect(rArmX, rArmY + 5, 3, 2, skin.shadow);
+    p.px(rArmX + 1, rArmY + 5, skin.base);
   } else {
     const swing = isWalkA ? -1 : isWalkB ? 1 : 0;
     const ax = 14 + swing;
     p.rect(ax, ty + 1, 4, 5, outfit.base);
     p.vline(ax, ty + 1, 4, outfit.highlight);
-    p.hline(ax, ty + 5, 4, LEATHER_RAMP.base);
+    p.rect(ax, ty + 4, 4, 2, cuffColor);
     p.rect(ax, ty + 6, 3, 2, skin.base);
   }
 
-  // 6. Cloak Shoulder Clasps & Optional Steel Pauldrons
+  // 6. Cloak Shoulder Clasps, Fur Mantle Collar, Scarf Neck-Wrap & Steel Pauldrons
   if (cloak && dir === 'down') {
-    p.rect(9, ty, 3, 2, cloak.highlight);
-    p.rect(20, ty, 3, 2, cloak.base);
-    p.px(12, ty + 1, '#f2ca5c');
-    p.px(19, ty + 1, '#f2ca5c');
+    if (cloakStyle === 'long_scarf') {
+      p.rect(9, ty - 1, 14, 3, cloak.base);
+      p.hline(10, ty - 1, 12, cloak.highlight);
+    } else if (cloakStyle === 'fur_mantle') {
+      // Plush textured fur-lined shoulder mantle!
+      p.rect(7, ty - 1, 18, 3, '#d9cfc1');
+      p.hline(8, ty - 1, 16, '#f5efe2');
+      p.px(10, ty + 1, '#9c8e80');
+      p.px(15, ty + 1, '#9c8e80');
+      p.px(21, ty + 1, '#9c8e80');
+    } else if (cloakStyle === 'shoulder_cape') {
+      p.rect(7, ty, 5, 3, cloak.base);
+      p.hline(8, ty, 4, cloak.highlight);
+      p.px(12, ty + 1, '#d9e3f0');
+    } else {
+      p.rect(9, ty, 3, 2, cloak.highlight);
+      p.rect(20, ty, 3, 2, cloak.base);
+      p.px(12, ty + 1, '#f2ca5c');
+      p.px(19, ty + 1, '#f2ca5c');
+    }
   }
   if (appearance.hasPauldrons) {
     if (dir === 'down' || dir === 'up') {
@@ -335,36 +488,57 @@ function drawCharacterFrame(
     p.px(25, hy - 4, '#2b1920');
   }
 
-  // 9. Expressive High-Detail Face (Brows, 3x3 Eyes with Sclera + Iris + Glint, Warm Blush, Clean Expression!)
+  // 9. Expressive High-Detail Face (Brows, Eye Styles, Female Lash Accent, Optional Face Scar!)
+  const resolvedEye =
+    eyeStyle === 'hunter'
+      ? { color: '#d98a16', iris: '#ffe46b' }
+      : eye;
+
   if (dir === 'down') {
     // Warm rosy cheek pixels
     p.rect(9, hy + 9, 2, 1, skin.shadow);
     p.rect(21, hy + 9, 2, 1, skin.shadow);
 
-    // Expressive eyebrows
-    p.hline(10, hy + 5, 3, hair.shadow);
-    p.hline(19, hy + 5, 3, hair.shadow);
+    // Expressive eyebrows (sharper inward slant for 'sharp' / 'hunter', softer for female 'calm')
+    if (eyeStyle === 'sharp' || eyeStyle === 'hunter') {
+      p.hline(10, hy + 5, 2, hair.shadow);
+      p.px(12, hy + 6, hair.shadow);
+      p.hline(20, hy + 5, 2, hair.shadow);
+      p.px(19, hy + 6, hair.shadow);
+    } else {
+      p.hline(10, hy + 5, 3, hair.shadow);
+      p.hline(19, hy + 5, 3, hair.shadow);
+    }
 
     if (blink) {
       p.hline(10, hy + 8, 3, INK_DARK);
       p.hline(19, hy + 8, 3, INK_DARK);
     } else {
       // Left 3x3 detailed eye
-      p.rect(10, hy + 6, 3, 3, '#fff9f2'); // crisp sclera
-      p.rect(11, hy + 6, 2, 3, INK_DARK); // pupil + lash
-      p.px(11, hy + 8, eye.color);
-      p.px(12, hy + 8, eye.iris);
-      p.px(11, hy + 6, '#ffffff'); // bright catchlight
+      p.rect(10, hy + 6, 3, 3, '#fff9f2');
+      p.rect(11, hy + 6, 2, 3, INK_DARK);
+      p.px(11, hy + 8, resolvedEye.color);
+      p.px(12, hy + 8, resolvedEye.iris);
+      p.px(11, hy + 6, eyeStyle === 'hunter' ? '#fff4a6' : '#ffffff');
+      if (isFemale) p.px(9, hy + 6, INK_DARK); // subtle feminine outer lash flick
 
       // Right 3x3 detailed eye
       p.rect(19, hy + 6, 3, 3, '#fff9f2');
       p.rect(19, hy + 6, 2, 3, INK_DARK);
-      p.px(19, hy + 8, eye.iris);
-      p.px(20, hy + 8, eye.color);
-      p.px(19, hy + 6, '#ffffff');
+      p.px(19, hy + 8, resolvedEye.iris);
+      p.px(20, hy + 8, resolvedEye.color);
+      p.px(19, hy + 6, eyeStyle === 'hunter' ? '#fff4a6' : '#ffffff');
+      if (isFemale) p.px(22, hy + 6, INK_DARK);
     }
 
-    // Subtle tiny nose highlight + gentle warm 2px smile (never a harsh black blotch!)
+    // Optional Witcher/Veteran Face Scar across left brow & cheek
+    if (appearance.faceScar) {
+      p.px(11, hy + 4, '#b56161');
+      p.px(10, hy + 9, '#b56161');
+      p.px(11, hy + 10, '#8c4246');
+    }
+
+    // Subtle tiny nose highlight + gentle warm 2px smile
     p.px(15, hy + 8, skin.highlight);
     p.hline(15, hy + 10, 2, skin.shadow);
 
@@ -381,10 +555,14 @@ function drawCharacterFrame(
       p.rect(ex, hy + 6, 3, 3, '#fff9f2');
       const px = dir === 'left' ? ex : ex + 1;
       p.rect(px, hy + 6, 2, 3, INK_DARK);
-      p.px(px, hy + 8, eye.iris);
-      p.px(px, hy + 6, '#ffffff');
+      p.px(px, hy + 8, resolvedEye.iris);
+      p.px(px, hy + 6, eyeStyle === 'hunter' ? '#fff4a6' : '#ffffff');
+      if (isFemale) p.px(dir === 'left' ? ex + 3 : ex - 1, hy + 6, INK_DARK);
     }
-    // Clean side cheek blush & tiny warm mouth corner
+    if (appearance.faceScar && dir === 'left') {
+      p.px(11, hy + 9, '#b56161');
+      p.px(12, hy + 10, '#8c4246');
+    }
     const cheekX = dir === 'left' ? ex + 2 : ex - 1;
     p.px(cheekX, hy + 9, skin.shadow);
     p.px(dir === 'left' ? 10 : 21, hy + 10, skin.shadow);
@@ -472,6 +650,15 @@ function drawHair(
       p.rect(10, hy - 4, 3, 3, hair.highlight);
       p.rect(15, hy - 5, 3, 4, hair.highlight);
       p.rect(20, hy - 4, 2, 3, hair.base);
+    } else if (style === 'topknot') {
+      p.rect(13, hy - 5, 6, 4, hair.base);
+      p.hline(14, hy - 5, 4, hair.highlight);
+      p.hline(13, hy - 2, 6, '#c93842');
+    } else if (style === 'wild') {
+      p.rect(7, hy + 9, 18, 8, hair.base);
+      p.rect(9, hy + 14, 14, 4, hair.shadow);
+      p.vline(10, hy + 10, 6, hair.highlight);
+      p.vline(21, hy + 10, 6, hair.shadow);
     }
     return;
   }
@@ -537,6 +724,29 @@ function drawHair(
       p.rect(23, hy + 4, 3, 8, hair.shadow);
       p.vline(24, hy + 5, 6, hair.base);
     }
+  } else if (style === 'topknot') {
+    // High tied shinobi/samurai topknot + sharp side bangs
+    p.rect(13, hy - 6, 6, 4, hair.base);
+    p.hline(14, hy - 6, 4, hair.highlight);
+    p.hline(13, hy - 3, 6, '#c93842'); // crimson tie
+    p.rect(7, hy + 1, 2, 7, hair.base);
+    p.rect(23, hy + 1, 2, 7, hair.shadow);
+    p.rect(10, hy + 2, 3, 2, hair.highlight);
+    p.rect(19, hy + 2, 3, 2, hair.base);
+  } else if (style === 'wild') {
+    // Swept Witcher-style layered mane framing both shoulders!
+    p.rect(6, hy - 1, 3, 14, hair.base);
+    p.vline(6, hy + 1, 12, hair.highlight);
+    p.rect(23, hy - 1, 3, 14, hair.shadow);
+    p.rect(10, hy - 4, 4, 2, hair.highlight);
+    p.rect(17, hy - 4, 5, 2, hair.base);
+    p.rect(9, hy + 2, 4, 3, hair.highlight);
+    p.rect(19, hy + 2, 4, 3, hair.base);
+  } else if (style === 'buzzed') {
+    // Cropped scarred-veteran cut
+    p.rect(8, hy - 1, 16, 4, hair.shadow);
+    p.hline(10, hy - 2, 12, hair.base);
+    p.hline(11, hy - 1, 10, hair.highlight);
   }
 }
 
@@ -607,6 +817,42 @@ function drawAccessory(
     p.hline(10, hy + 2, 12, '#e8be5a');
     p.rect(15, hy + 1, 2, 2, '#59e3d8');
     p.px(15, hy + 1, '#ffffff');
+  } else if (acc === 'half_helm') {
+    // Beveled gleaming steel open-face warrior half-helm with nose-guard & cheek-plates
+    p.rect(7, hy - 3, 18, 6, '#6e7c94');
+    p.hline(9, hy - 4, 14, '#c9d4e6');
+    p.hline(8, hy - 2, 16, '#9eb1cc');
+    p.hline(7, hy + 2, 18, '#3f495c');
+    p.rect(7, hy + 3, 2, 6, '#5b6475');
+    p.rect(23, hy + 3, 2, 6, '#3f495c');
+    if (dir === 'down') {
+      p.rect(15, hy + 2, 2, 4, '#9eb1cc'); // subtle nasal guard
+    } else if (dir === 'up') {
+      p.rect(7, hy - 2, 18, 10, '#5b6475');
+      p.hline(9, hy - 2, 14, '#9eb1cc');
+    }
+  } else if (acc === 'headband') {
+    // Sellsword crimson brow-band with hammered iron plate & trailing side knot
+    p.rect(7, hy + 1, 18, 3, '#a33240');
+    p.hline(8, hy + 1, 16, '#d95763');
+    if (dir === 'down') {
+      p.rect(13, hy + 1, 6, 3, '#9eb1cc');
+      p.hline(14, hy + 1, 4, '#dce8f7');
+    } else if (dir === 'up') {
+      p.rect(17, hy + 3, 3, 6, '#a33240');
+      p.vline(18, hy + 4, 4, '#d95763');
+    }
+  } else if (acc === 'hunter_cowl') {
+    // Deep weathered dark travel cowl framing hunter eyes
+    p.rect(7, hy - 3, 18, 5, '#2b2d3b');
+    p.hline(9, hy - 3, 14, '#4b5066');
+    p.rect(6, hy + 1, 3, 11, '#1d1f29');
+    p.rect(23, hy + 1, 3, 11, '#1d1f29');
+    if (dir === 'up') {
+      p.rect(7, hy - 2, 18, 14, '#2b2d3b');
+      p.rect(10, hy, 12, 9, '#3e4257');
+      p.hline(8, hy + 11, 16, '#1d1f29');
+    }
   } else if (acc === 'eyepatch' && dir === 'down') {
     p.hline(9, hy + 5, 14, '#2e2226');
     p.rect(19, hy + 6, 3, 3, '#2e2226');
@@ -625,14 +871,32 @@ function drawSheathedWeapon(
   dir: Direction,
   ty: number,
 ): void {
-  if (weapon === 'sword' || weapon === 'dagger') {
+  if (weapon === 'silver_sword' || weapon === 'greatsword') {
+    if (dir === 'up') {
+      // Iconic full diagonal back-slung scabbard & silver/brass hilt!
+      const hilt = weapon === 'silver_sword' ? '#eef5ff' : '#e3ad42';
+      p.rect(21, ty - 4, 2, 2, hilt);
+      p.rect(19, ty - 2, 2, 2, LEATHER_RAMP.base);
+      p.hline(17, ty, 5, weapon === 'silver_sword' ? '#b3c4de' : '#d9a441');
+      p.rect(16, ty + 2, 2, 2, '#3a343b');
+      p.rect(14, ty + 4, 2, 2, '#2d282e');
+      p.rect(12, ty + 6, 2, 2, '#2d282e');
+      p.rect(10, ty + 8, 2, 2, '#4a434d');
+      if (runeGlow) p.px(15, ty + 3, runeGlow.core);
+    }
+    return;
+  }
+  if (weapon === 'sword' || weapon === 'dagger' || weapon === 'dual_daggers') {
     if (dir === 'down') {
-      // Small tucked leather scabbard & brass pommel resting quietly at left hip
+      // Tucked leather scabbard at left hip (plus twin right hip hilt for dual daggers!)
       p.rect(9, ty + 5, 2, 4, LEATHER_RAMP.shadow);
       p.px(8, ty + 4, '#e3ad42');
+      if (weapon === 'dual_daggers') {
+        p.rect(21, ty + 5, 2, 4, LEATHER_RAMP.shadow);
+        p.px(22, ty + 4, '#e3ad42');
+      }
       if (runeGlow) p.px(9, ty + 5, runeGlow.core);
     } else if (dir === 'up') {
-      // Diagonal scabbard slung across back
       p.rect(10, ty + 2, 2, 2, '#e3ad42');
       p.rect(12, ty + 4, 2, 2, LEATHER_RAMP.base);
       p.rect(14, ty + 6, 2, 2, LEATHER_RAMP.shadow);
@@ -644,7 +908,6 @@ function drawSheathedWeapon(
     }
   } else if (weapon === 'staff' || weapon === 'bow') {
     if (dir === 'up') {
-      // Slung peacefully across back
       p.vline(19, ty - 2, 11, '#754b32');
       if (weapon === 'staff') {
         p.rect(18, ty - 4, 3, 2, runeGlow ? runeGlow.glow : '#48b8d6');
@@ -695,6 +958,48 @@ function drawWeapon(
       p.px(wx + 1, wy - 6, runeGlow.core);
       p.px(wx + 1, wy - 4, runeGlow.glow);
       p.px(wx + 1, wy - 2, runeGlow.core);
+    }
+  } else if (weapon === 'greatsword') {
+    // Broad heavy sellsword greatsword with wide crossguard & fuller
+    p.rect(wx - 1, wy - 12, 4, 14, steel.base);
+    p.vline(wx - 1, wy - 12, 13, steel.highlight);
+    p.vline(wx + 2, wy - 11, 12, steel.shadow);
+    p.rect(wx, wy - 14, 2, 2, steel.highlight);
+    p.hline(wx - 3, wy + 2, 8, '#e3ad42');
+    p.rect(wx, wy + 3, 2, 4, LEATHER_RAMP.base);
+    p.rect(wx, wy + 7, 2, 2, '#e3ad42');
+    if (runeGlow) {
+      p.rect(wx, wy - 8, 2, 2, runeGlow.core);
+      p.rect(wx, wy - 4, 2, 2, runeGlow.glow);
+    }
+  } else if (weapon === 'silver_sword') {
+    // Gleaming Witcher silvered longsword with bright silver fuller & V-crossguard
+    p.rect(wx, wy - 11, 3, 13, '#c9d9ed');
+    p.vline(wx, wy - 11, 12, '#ffffff');
+    p.vline(wx + 2, wy - 10, 11, '#8598b3');
+    p.px(wx + 1, wy - 12, '#ffffff');
+    p.hline(wx - 2, wy + 2, 7, '#a8b8cf');
+    p.px(wx - 2, wy + 1, '#eef5ff');
+    p.px(wx + 4, wy + 1, '#eef5ff');
+    p.rect(wx + 1, wy + 3, 1, 3, '#3b3036');
+    p.px(wx + 1, wy + 6, '#eef5ff');
+    if (runeGlow) {
+      p.px(wx + 1, wy - 7, runeGlow.core);
+      p.px(wx + 1, wy - 5, runeGlow.glow);
+      p.px(wx + 1, wy - 3, runeGlow.core);
+    }
+  } else if (weapon === 'dual_daggers') {
+    // Paired curved shinobi tanto held in both hands!
+    const drawTanto = (tx: number, tyOff: number) => {
+      p.rect(tx, tyOff - 5, 2, 7, steel.base);
+      p.vline(tx, tyOff - 6, 7, steel.highlight);
+      p.hline(tx - 1, tyOff + 2, 4, '#c93842');
+      p.px(tx, tyOff + 3, '#262129');
+      if (runeGlow) p.px(tx, tyOff - 3, runeGlow.core);
+    };
+    drawTanto(wx, wy);
+    if (dir === 'down' || dir === 'up') {
+      drawTanto(5, ty + 3 - swing);
     }
   } else if (weapon === 'dagger') {
     p.rect(wx, wy - 4, 2, 6, steel.base);
@@ -803,9 +1108,10 @@ export function renderCharacterPreviewDataUrl(
   dir: Direction = 'down',
   frameIdx = 0,
   scale = 4,
+  opts: SheetOptions = {},
 ): string {
   const frame = new PixelCanvas(CHAR_FRAME_W, CHAR_FRAME_H);
-  drawCharacterFrame(frame, 0, 0, appearance, dir, frameIdx);
+  drawCharacterFrame(frame, 0, 0, appearance, dir, frameIdx, opts);
 
   const out = document.createElement('canvas');
   out.width = CHAR_FRAME_W * scale;

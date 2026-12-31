@@ -1631,6 +1631,48 @@ body,
 }
 
 /* ---------------- Real-Time Action Strip & Boss HUD ---------------- */
+.creator-shell-overhaul {
+  max-width: 820px;
+}
+
+.creator-grid-overhaul {
+  grid-template-columns: 248px 1fr;
+}
+
+.creator-top-row {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 12px;
+  align-items: end;
+}
+
+.creator-name-col {
+  min-width: 0;
+}
+
+.pill-grid-2 {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+}
+
+.pill-grid-4 {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 6px;
+}
+
+.stance-toggle-row {
+  display: flex;
+  gap: 6px;
+  margin-top: 8px;
+}
+
+.pill-xs {
+  padding: 4px 10px;
+  font-size: 0.78rem;
+}
+
 .hud-mute-btn {
   padding: 5px 8px;
 }
