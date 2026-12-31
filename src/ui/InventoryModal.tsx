@@ -227,10 +227,12 @@ export function InventoryModal() {
                         {totalAtk > 0 && <span className="meta-stat">ATK +{totalAtk}</span>}
                         {totalDef > 0 && <span className="meta-stat">DEF +{totalDef}</span>}
                         {def.healAmount && (
-                          <span className="meta-stat">Heals {def.healAmount} HP</span>
+                          <span className="meta-stat">
+                            {t('gear.heals', { amount: def.healAmount })}
+                          </span>
                         )}
                         {def.skillName && (
-                          <span className="meta-skill">Skill: {def.skillName}</span>
+                          <span className="meta-skill">{t('gear.skill', { name: def.skillName })}</span>
                         )}
                         {deltas && (
                           <span className="compare-deltas">
@@ -245,7 +247,7 @@ export function InventoryModal() {
                               </span>
                             )}
                             {deltas.atkDelta === 0 && deltas.defDelta === 0 && (
-                              <span className="delta-even">Same stats</span>
+                              <span className="delta-even">{t('gear.sameStats')}</span>
                             )}
                           </span>
                         )}

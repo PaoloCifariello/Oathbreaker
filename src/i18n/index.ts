@@ -14,6 +14,28 @@ const slices: Record<string, LocaleSlice> = {
   },
 };
 
+const warnedMissingKeys = new Set<string>();
+
+function isDevRuntime(): boolean {
+  try {
+    return Boolean((import.meta as unknown as { env?: { DEV?: boolean } }).env?.DEV);
+  } catch {
+    return false;
+  }
+}
+
+function warnMissingKey(key: string, locale: LocaleCode, fellBackToEn: boolean): void {
+  if (!isDevRuntime()) return;
+  const tag = `${locale}:${key}`;
+  if (warnedMissingKeys.has(tag)) return;
+  warnedMissingKeys.add(tag);
+  if (fellBackToEn) {
+    console.warn(`[i18n] Missing "${locale}" translation for key "${key}" — falling back to EN.`);
+  } else {
+    console.warn(`[i18n] Missing translation key "${key}" in both "${locale}" and "en".`);
+  }
+}
+
 /**
  * Registry hook for pluggable DLC packs to register their own EN/IT (or future language)
  * string slices without touching core locale files.
@@ -33,18 +55,45 @@ export function persistLocale(locale: LocaleCode): void {
   window.localStorage.setItem(LOCALE_STORAGE_KEY, locale);
 }
 
-function lookupEntry(key: string, locale: LocaleCode): LocalizedEntry | undefined {
+/**
+ * Strict lookup for a specific locale without EN fallback (used by build-time validator).
+ */
+export function hasTranslationKey(key: string, locale: LocaleCode): boolean {
+  for (const slice of Object.values(slices)) {
+    const dict = slice[locale];
+    if (dict && key in dict) return true;
+  }
+  return false;
+}
+
+/**
+ * Returns every registered key across all slices for a given locale (used by validator).
+ */
+export function getAllLocaleKeys(locale: LocaleCode): Set<string> {
+  const keys = new Set<string>();
+  for (const slice of Object.values(slices)) {
+    const dict = slice[locale];
+    if (!dict) continue;
+    for (const k of Object.keys(dict)) keys.add(k);
+  }
+  return keys;
+}
+
+function lookupEntry(
+  key: string,
+  locale: LocaleCode,
+): { entry: LocalizedEntry; fellBackToEn: boolean } | undefined {
   for (const slice of Object.values(slices)) {
     const dict = slice[locale];
     if (dict && key in dict) {
-      return dict[key];
+      return { entry: dict[key]!, fellBackToEn: false };
     }
   }
   if (locale !== 'en') {
     for (const slice of Object.values(slices)) {
       const enDict = slice.en;
       if (enDict && key in enDict) {
-        return enDict[key];
+        return { entry: enDict[key]!, fellBackToEn: true };
       }
     }
   }
@@ -77,7 +126,8 @@ export function formatLocalizedString(
 }
 
 /**
- * Core translation lookup with safe EN fallback + gender agreement + variable interpolation.
+ * Core translation lookup with safe EN fallback, dev warning on misses,
+ * gender agreement, and variable interpolation.
  */
 export function translate(
   key: string,
@@ -86,11 +136,15 @@ export function translate(
   params?: TranslateParams,
   fallback?: string,
 ): string {
-  const entry = lookupEntry(key, locale);
-  if (entry === undefined) {
+  const found = lookupEntry(key, locale);
+  if (!found) {
+    warnMissingKey(key, locale, false);
     return fallback ? formatLocalizedString(fallback, bodyFrame, params) : key;
   }
-  return formatLocalizedString(entry, bodyFrame, params);
+  if (found.fellBackToEn) {
+    warnMissingKey(key, locale, true);
+  }
+  return formatLocalizedString(found.entry, bodyFrame, params);
 }
 
 /**
@@ -105,24 +159,4 @@ export function translatePlural(
 ): string {
   const key = count === 1 ? `${baseKey}.one` : `${baseKey}.other`;
   return translate(key, locale, bodyFrame, { ...params, count });
-}
-
-/**
- * Resolves dialogue node text via optional i18n key (`dlg.<npc>.<node>`) with safe fallback to raw script text.
- */
-export function resolveDialogueText(
-  scriptId: string,
-  nodeId: string,
-  fallbackText: string,
-  locale: LocaleCode,
-  bodyFrame: BodyFrame,
-  params?: TranslateParams,
-): string {
-  const shortScript = scriptId.replace(/^dlg_/, '');
-  const key = `dlg.${shortScript}.${nodeId}`;
-  const entry = lookupEntry(key, locale);
-  if (entry !== undefined) {
-    return formatLocalizedString(entry, bodyFrame, params);
-  }
-  return formatLocalizedString(fallbackText, bodyFrame, params);
 }

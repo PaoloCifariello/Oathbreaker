@@ -1,12 +1,6 @@
 import { useCallback } from 'react';
 import { useGameStore } from '@/store/gameStore';
-import {
-  resolveDialogueText,
-  translate,
-  translatePlural,
-  type LocaleCode,
-  type TranslateParams,
-} from './index';
+import { translate, translatePlural, type LocaleCode, type TranslateParams } from './index';
 
 export function useI18n() {
   const locale = useGameStore((s) => s.locale);
@@ -25,18 +19,11 @@ export function useI18n() {
     [locale, bodyFrame],
   );
 
-  const tDialogue = useCallback(
-    (scriptId: string, nodeId: string, fallbackText: string, params?: TranslateParams) =>
-      resolveDialogueText(scriptId, nodeId, fallbackText, locale, bodyFrame, params),
-    [locale, bodyFrame],
-  );
-
   return {
     locale,
     bodyFrame,
     setLocale: setLocale as (loc: LocaleCode) => void,
     t,
     tp,
-    tDialogue,
   };
 }

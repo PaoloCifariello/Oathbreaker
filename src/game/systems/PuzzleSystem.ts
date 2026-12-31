@@ -1,6 +1,7 @@
 import Phaser from 'phaser';
 import { TILE_SIZE } from '@/game/art/tilesetBuilder';
 import type { LightingSystem } from '@/game/systems/LightingSystem';
+import { translate } from '@/i18n';
 import { useGameStore } from '@/store/gameStore';
 import type { MapPuzzleConfig, RuneElement } from '@/types/game';
 
@@ -98,6 +99,11 @@ export class PuzzleSystem {
     this.audio = audio;
   }
 
+  private tr(key: string, fallback?: string): string {
+    const st = useGameStore.getState();
+    return translate(key, st.locale, st.bodyFrame, { playerName: st.playerName }, fallback);
+  }
+
   build(
     config: MapPuzzleConfig | undefined,
     staticColliders: Phaser.Physics.Arcade.StaticGroup,
@@ -186,16 +192,16 @@ export class PuzzleSystem {
         x: px,
         y: py,
         radius: 26,
-        label: 'Oil Brazier',
+        label: 'puzzle.brazier.label',
         actionHint: 'Inspect',
         onInteract: () => {
           const cur = this.braziers.find((b) => b.id === br.id);
-          useGameStore.getState().showExamine(
-            'Ancient Oil Brazier',
-            cur?.lit
-              ? 'Warm amber flames roar steadily inside the iron trough.'
-              : 'Dry resin fills the iron bowl. A Fire Rune [Q] would ignite it.',
-          );
+          useGameStore
+            .getState()
+            .showExamine(
+              this.tr('puzzle.brazier.title'),
+              cur?.lit ? this.tr('puzzle.brazier.lit') : this.tr('puzzle.brazier.unlit'),
+            );
         },
       });
     }
@@ -255,16 +261,18 @@ export class PuzzleSystem {
         x: wx,
         y: wy + 14,
         radius: 30,
-        label: 'Millrace Spillway',
+        label: 'puzzle.spillway.label',
         actionHint: 'Inspect',
         onInteract: () => {
           const cur = this.freezeGates.find((g) => g.id === fg.id);
-          useGameStore.getState().showExamine(
-            'Millrace Spillway',
-            cur?.permanentlyCalmed
-              ? 'With the main sluice turned, the spillway sits quiet and dry.'
-              : 'A glowing blue Frost glyph marks the rushing stone lip—cast Frost Rune [Q] to freeze it solid.',
-          );
+          useGameStore
+            .getState()
+            .showExamine(
+              this.tr('puzzle.spillway.label'),
+              cur?.permanentlyCalmed
+                ? this.tr('puzzle.spillway.calmed')
+                : this.tr('puzzle.spillway.rushing'),
+            );
         },
       });
     }
@@ -311,16 +319,17 @@ export class PuzzleSystem {
         x: vx,
         y: vy,
         radius: 28,
-        label: valve.label,
+        label: `valve.${valve.id}.label`,
         actionHint: drained ? 'Inspect' : 'Turn Valve',
         onInteract: () => {
           const st = useGameStore.getState();
+          const vLabel = this.tr(`valve.${valve.id}.label`, valve.label);
           const curState = st.getPackState<DefaultPuzzlePackState>(
             valve.packId,
             DEFAULT_PUZZLE_STATE,
           );
           if (curState.waterLevel === 'low') {
-            st.showExamine(valve.label, 'The bronze sluice wheel is locked open. The atrium below is drained.');
+            st.showExamine(vLabel, this.tr('puzzle.valve.drainedText'));
             return;
           }
           st.patchPackState(valve.packId, { waterLevel: 'low' });
@@ -357,7 +366,7 @@ export class PuzzleSystem {
               });
             }
           }
-          st.pushToast('Sluice opened — the atrium and millrace drain!', 'clue');
+          st.pushToast(this.tr('puzzle.valve.drainToast'), 'clue');
         },
       });
     }
@@ -418,11 +427,13 @@ export class PuzzleSystem {
           x: lx,
           y: ly,
           radius: 26,
-          label: 'Portcullis Latch',
+          label: 'puzzle.latch.label',
           actionHint: latched ? 'Inspect' : 'Latch Open',
           onInteract: () => {
             if (runtime.latched) {
-              useGameStore.getState().showExamine('Portcullis Latch', 'The iron gate is latched permanently open.');
+              useGameStore
+                .getState()
+                .showExamine(this.tr('puzzle.latch.label'), this.tr('puzzle.latch.openText'));
               return;
             }
             runtime.latched = true;
@@ -433,7 +444,7 @@ export class PuzzleSystem {
             const nextGates = Array.from(new Set([...cur.shortcutGatesOpen, pg.id]));
             st.patchPackState(config.packId, { shortcutGatesOpen: nextGates });
             this.audio.onPuzzleClick?.();
-            st.pushToast('Shortcut gate latched open!', 'clue');
+            st.pushToast(this.tr('puzzle.latch.toast'), 'clue');
           },
         });
       }
@@ -465,13 +476,16 @@ export class PuzzleSystem {
         x: px,
         y: py,
         radius: 28,
-        label: ped.title,
+        label: `pedestal.${ped.id}.title`,
         actionHint: 'Attune',
         onInteract: () => {
           const st = useGameStore.getState();
           st.unlockRune(ped.element);
           this.audio.onRuneAttune?.();
-          st.showExamine(ped.title, ped.examineText);
+          st.showExamine(
+            this.tr(`pedestal.${ped.id}.title`, ped.title),
+            this.tr(`pedestal.${ped.id}.text`, ped.examineText),
+          );
         },
       });
     }
@@ -528,10 +542,10 @@ export class PuzzleSystem {
       if (openedAny) {
         this.scene.cameras.main.shake(180, 0.005);
         this.audio.onWaterDrain?.();
-        st.pushToast('Both braziers lit — iron gate grinds open!', 'clue');
+        st.pushToast(this.tr('puzzle.brazier.toastGate'), 'clue');
       }
     } else {
-      st.pushToast('Brazier ignited!', 'gold');
+      st.pushToast(this.tr('puzzle.brazier.toastOne'), 'gold');
     }
   }
 
@@ -565,7 +579,7 @@ export class PuzzleSystem {
     }
     this.audio.onPuzzleClick?.();
     if (!wasFrozen) {
-      useGameStore.getState().pushToast('Spillway frozen solid — cross quickly!', 'clue');
+      useGameStore.getState().pushToast(this.tr('puzzle.spillway.frozenToast'), 'clue');
     }
   }
 

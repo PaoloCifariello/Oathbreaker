@@ -2,6 +2,8 @@ import Phaser from 'phaser';
 import { NPC_REGISTRY } from '@/data/registries';
 import { ensureCharacterSheet } from '@/game/art/characterCompositor';
 import { TILE_SIZE } from '@/game/art/tilesetBuilder';
+import { translate } from '@/i18n';
+import { useGameStore } from '@/store/gameStore';
 import type { Direction, MapNpcSpawn, NpcDefinition } from '@/types/game';
 import type { AmbianceSystem } from './AmbianceSystem';
 
@@ -152,9 +154,17 @@ export class NpcSystem {
         npc.chatterTimer -= delta;
         if (npc.chatterTimer <= 0 && !npc.bubble) {
           npc.chatterTimer = 10000 + Math.random() * 7000;
-          const line =
-            npc.def.ambientLines[Math.floor(Math.random() * npc.def.ambientLines.length)]!;
-          this.showAmbientBubble(npc, line);
+          const idx = Math.floor(Math.random() * npc.def.ambientLines.length);
+          const fallbackLine = npc.def.ambientLines[idx]!;
+          const st = useGameStore.getState();
+          const localizedLine = translate(
+            `npc.${npc.def.id}.bark.${idx}`,
+            st.locale,
+            st.bodyFrame,
+            { playerName: st.playerName },
+            fallbackLine,
+          );
+          this.showAmbientBubble(npc, localizedLine);
         }
       }
     }

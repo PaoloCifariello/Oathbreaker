@@ -46,6 +46,69 @@ export const CORE_IT: LocaleDictionary = {
   'hud.prompt.Turn Valve': 'Gira Valvola',
   'hud.prompt.Latch Open': 'Blocca Aperta',
 
+  // World Notices, Chests, Cat & Toasts
+  'notice.arrival.title': 'Arrivo ad Alderbrook',
+  'notice.arrival.text':
+    'Una scossa ha incrinato il Vault I, cacciatori di reliquie affollano Alderbrook—e all’alba Sir Haldor è stato trovato morto dietro la porta sbarrata della sua torre.',
+  'cat.cinder.title': 'Cenere, il Gatto della Locanda',
+  'cat.cinder.0':
+    'Cenere fa fusa rauche e strofina la fronte rossa contro le tue nocche.',
+  'cat.cinder.1':
+    'Cenere si rotola sul fianco nel sole caldo, agitando pigramente la coda.',
+  'cat.cinder.2':
+    'Cenere ti approva del tutto. Persino Mirella sorride compiaciuta dalla soglia.',
+  'chest.label': 'Forziere Cerchiato',
+  'chest.empty': 'Vuoto—hai già preso il suo contenuto.',
+  'chest.foundTitle': 'Tesoro Trovato!',
+  'chest.defaultLoot': 'Forzi il forziere cerchiato di ferro e ne raccogli il bottino.',
+  'door.lockedDefault': 'La porta è sbarrata.',
+  'passage.lockedDefault': 'Il passaggio è sigillato.',
+  'toast.saved': 'Progressi Salvati',
+  'toast.newQuest': 'Nuova Missione: {title}',
+  'toast.questUpdated': 'Missione Aggiornata: {title}',
+  'toast.questCompleted': 'Missione Completata: {title}',
+  'toast.bondUp': 'Legame rafforzato ♥',
+  'toast.bondDown': 'Fiducia incrinata',
+  'toast.goldGain': '+{amount} Oro',
+  'toast.goldLoss': '-{amount} Oro',
+  'toast.itemReceived': 'Ottenuto: {name}',
+  'toast.looted': 'Raccolto: {name}',
+  'toast.clueRecorded': 'Indizio Annotato: {title}',
+  'toast.runeAttuned': 'Sintonizzata Runa ({rune}) — premi [Q] per lanciarla!',
+  'toast.vfxTier': 'VFX Abilità Livello {tier}',
+  'toast.fullHealth': 'Salute già al massimo',
+  'toast.healed': 'Recuperati +{amount} HP',
+  'toast.noCider': 'Nessun sidro o pane nella bisaccia',
+  'toast.innCider': 'Ristorato dal sidro speziato (+15 HP)',
+  'toast.notEnoughGold': 'Oro insufficiente',
+  'toast.purchased': 'Acquistato: {name}',
+  'toast.equipCloakFirst': 'Indossa prima un mantello per tingerlo',
+  'toast.notEnoughGoldDye': 'Oro insufficiente per la tinta',
+  'toast.dyedTunic': 'Tunica tinta di fresco!',
+  'toast.dyedCloak': 'Mantello tinto di fresco!',
+  'toast.needForgeMats': 'Servono più Oro o Schegge di Runa',
+  'toast.reforged': 'Riforgiato {name} +{level}!',
+  'toast.needRuneGold': 'Servono 15g per saldare la runa',
+  'toast.boundRune': 'Saldata {name} nell’acciaio!',
+
+  // Puzzle Generic Strings
+  'puzzle.brazier.label': 'Braciere d’Olio',
+  'puzzle.brazier.title': 'Antico Braciere d’Olio',
+  'puzzle.brazier.lit': 'Fiamme d’ambra ardono regolari nella conca di ferro.',
+  'puzzle.brazier.unlit': 'Resina secca riempie la conca. Una Runa di Fuoco [Q] l’accenderebbe.',
+  'puzzle.brazier.toastOne': 'Braciere acceso!',
+  'puzzle.brazier.toastGate': 'Entrambi i bracieri accesi — il cancello di ferro si solleva!',
+  'puzzle.spillway.label': 'Sfioratore del Mulino',
+  'puzzle.spillway.calmed': 'Con la chiusa principale aperta, lo sfioratore è asciutto e quieto.',
+  'puzzle.spillway.rushing':
+    'Un glifo azzurro di Gelo brilla sul bordo—lancia Runa di Gelo [Q] per congelare la cascata.',
+  'puzzle.spillway.frozenToast': 'Sfioratore congelato — attraversa in fretta!',
+  'puzzle.valve.drainedText': 'La ruota di bronzo è bloccata aperta. L’atrio sottostante è drenato.',
+  'puzzle.valve.drainToast': 'Chiusa aperta — l’atrio e lo sfioratore si svuotano!',
+  'puzzle.latch.label': 'Chiavistello della Saracinesca',
+  'puzzle.latch.openText': 'La saracinesca di ferro è bloccata aperta in modo permanente.',
+  'puzzle.latch.toast': 'Scorciatoia bloccata aperta!',
+
   // Character Creator
   'creator.eyebrow': 'Aurelia • Quarant’anni dopo i Cinque Giuramenti',
   'creator.title': 'Oath & Vault',
@@ -76,7 +139,7 @@ export const CORE_IT: LocaleDictionary = {
     'Nessuna classe bloccata: personalizza il tuo aspetto qui e conquista maschere, armature, mantelli e armi in tutta Aurelia.',
   'creator.embark': 'Entra ad Alderbrook →',
 
-  // Color Swatch Tooltips (IT — single-row curated palettes)
+  // Color Swatch Tooltips
   'color.skin.0': 'Avorio Caldo',
   'color.skin.1': 'Miele Dorato',
   'color.skin.2': 'Bronzo Olivastro',
@@ -112,6 +175,30 @@ export const CORE_IT: LocaleDictionary = {
   'gear.remove': 'Togli',
   'gear.use': 'Usa',
   'gear.emptyTab': 'Nulla in questa tasca.',
+  'gear.heals': 'Cura {amount} HP',
+  'gear.skill': 'Tecnica: {name}',
+  'gear.sameStats': 'Stesse stat',
+
+  // Forge Modal
+  'forge.title': 'Fucina e Incudine di Bram',
+  'forge.shards': 'Schegge di Runa: {count}',
+  'forge.discount': 'Sconto -20% di Bram Attivo',
+  'forge.tab.upgrade': 'Riforgia (+1 a +5)',
+  'forge.tab.runes': 'Rune Elementali',
+  'forge.quote':
+    '“Ogni riforgia tempra acciaio più fine sulla lama—e una runa saldata risveglia fuoco, gelo o ombra a ogni colpo.”',
+  'forge.maxedDesc': 'Grado capolavoro raggiunto — impossibile temprare oltre.',
+  'forge.nextTier': 'Prossimo grado: {tier} (+{level}) • {bonus}',
+  'forge.cost': 'Costo: {gold}g',
+  'forge.shardReq': 'Schegge: {have}/{need}',
+  'forge.maxed': 'Massimo',
+  'forge.btnForge': 'Forgia +{level}',
+  'forge.selectWeapon': 'Scegli l’Arma da Incidere',
+  'forge.owned': 'Possedute ×{count}',
+  'forge.active': 'Attiva',
+  'forge.bound': 'Saldata',
+  'forge.bindCost': 'Salda 15g',
+  'forge.buyCost': 'Compra {cost}g',
 
   // Journal & Leads + Scalable People Directory
   'journal.title': 'Diario e Indizi',
@@ -128,6 +215,10 @@ export const CORE_IT: LocaleDictionary = {
   'journal.tracking': '◆ Segui · Rimuovi',
   'journal.track': '◇ Segui',
   'journal.noClues': 'Nessun indizio ancora. Esamina Alderbrook o parla con gli abitanti.',
+  'quest.cat.main': 'Principale',
+  'quest.cat.side': 'Secondaria',
+  'quest.cat.companion': 'Compagno',
+  'quest.cat.contract': 'Contratto',
   'people.filter.all': 'Tutti',
   'people.filter.companions': 'Compagni',
   'people.filter.locals': 'Locali',
@@ -137,15 +228,60 @@ export const CORE_IT: LocaleDictionary = {
   'people.lastSeen': 'Ultima posizione',
   'people.pin': 'Fissa in alto',
   'people.unpin': 'Rimuovi spilla',
-  'people.status.met': { m: 'Incontrato', f: 'Incontrato' },
+  'people.status.met': 'Incontrato',
   'people.status.unmet': 'Non incontrato',
   'people.status.companion': 'Compagno',
   'people.status.vendor': 'Mercante',
+  'people.status.innkeeper': 'Ostessa',
   'people.status.romance': 'Legame Aperto',
   'people.status.vaultLead': 'Pista Vault',
   'people.bondSlot.unbonded': 'Conoscente',
   'people.bondSlot.warm': 'Buoni Rapporti',
   'people.bondSlot.close': 'Alleato Fidato',
+
+  // Quests (Region 1 Core)
+  'quest.mq_ironbound_silence.title': 'Il Silenzio Ferreo',
+  'quest.mq_ironbound_silence.summary':
+    'Sir Haldor—uno dei Cinque Giurati—è stato trovato morto dietro la porta sbarrata della sua torre, con la Chiave del Vault rubata e una moneta senza stemma sulla lingua.',
+  'quest.sq_maple_cottage.title': 'Un Tetto in Via degli Aceri',
+  'quest.sq_maple_cottage.summary':
+    'Un modesto cottage di pietra e legno oltre il ruscello orientale è vuoto. Chiedi a Mirella dell’atto di proprietà.',
+  'quest.sq_maple_cottage.stage.check_deed': 'Chiedi a Mirella del cottage in Via degli Aceri',
+  'quest.sq_maple_cottage.stage.earn_standing': 'Risparmia oro e fama per il Cottage di Via degli Aceri',
+  'quest.sq_whispering_rune.title': 'Il Testimone Sotto la Pietra',
+  'quest.sq_whispering_rune.summary':
+    'La runomante Maren Kael sospetta che la chiave di volta dell’Arco Nord vibri di risonanza dei Vault.',
+  'quest.sq_whispering_rune.stage.inspect_arch_rune': 'Tocca la chiave di volta dell’Arco Nord',
+  'quest.sq_whispering_rune.stage.share_findings': 'Torna da Maren lungo il ruscello',
+
+  // Core Clues
+  'clue.clue_haldor_visitor.title': 'Assassino Invitato',
+  'clue.clue_haldor_visitor.text':
+    'Rowan ha sentito Haldor parlare col suo assassino dietro la porta sbarrata; aleggiava cenere di cedro.',
+  'clue.clue_sera_coin.title': 'Moneta Raschiata di Sera',
+  'clue.clue_sera_coin.text':
+    'Sera Vance porta una moneta d’argento raschiata di 40 anni fa, identica al segno di Haldor.',
+  'clue.clue_haldor_coin.title': 'Moneta sulla Lingua',
+  'clue.clue_haldor_coin.text':
+    'La Chiave del Vault di Haldor è stata rubata; sulla lingua gli hanno lasciato una moneta senza stemma.',
+  'clue.clue_vault_beacon.title': 'Le Pietre Cantanti',
+  'clue.clue_vault_beacon.text':
+    'La chiave di volta del Vault I pulsa come un faro che richiama gli altri quattro Vault.',
+  'clue.clue_sixth_verse.title': 'La Sesta Strofa',
+  'clue.clue_sixth_verse.text':
+    'La vecchia ballata suggerisce che dai Vault tornarono in sei, non in cinque, quarant’anni fa.',
+  'clue.clue_tower_wax.title': 'Sigillo della Moneta Raschiata',
+  'clue.clue_tower_wax.text':
+    'La cera sul tavolo di Haldor porta l’impronta di una moneta d’argento scalpellata di quarant’anni fa.',
+  'clue.clue_tower_mud.title': 'Impronte d’Argilla',
+  'clue.clue_tower_mud.text':
+    'Impronte umide d’argilla di fiume dentro la torre chiusa di Haldor puntano verso i Colli di Alderbrook.',
+  'clue.clue_inn_ledger.title': 'Partenza Prima dell’Alba',
+  'clue.clue_inn_ledger.text':
+    'Il registro di Mirella annota un ospite incappucciato sparito prima dell’alba verso il crinale dei cedri.',
+  'clue.clue_hills_fissure.title': 'Crepa dal Sottosuolo',
+  'clue.clue_hills_fissure.text':
+    'La Pietra del Giuramento sui colli si è spaccata dal basso—la scossa è esplosa direttamente dal Vault I.',
 
   // Visual Shop Modal (Corin's Outfitter & Dye Vat)
   'shop.corin.title': 'Sartoria e Tinture di Corin',
@@ -173,15 +309,19 @@ export const CORE_IT: LocaleDictionary = {
   'shop.applyDye': 'Applica Tinta ({cost}g)',
   'shop.currentColor': 'Attuale',
 
-  // Dialogue tags
-  'dlg.tag.quest': 'Pista',
+  // Semantic Dialogue Choice Tags
+  'dlg.tag.shop': 'Negozio',
+  'dlg.tag.forge': 'Forgia',
+  'dlg.tag.lead': 'Pista',
   'dlg.tag.insight': 'Intuito',
   'dlg.tag.flirt': 'Fascino ♥',
+  'dlg.tag.leave': 'Esci',
+  'dlg.tag.action': 'Azione',
   'dlg.tag.blunt': 'Diretto',
   'dlg.tag.oath': 'Storia',
   'dlg.tag.origin': 'Stile',
 
-  // Short Combat Callouts & VFX Tier Preview (IT)
+  // Short Combat Callouts & VFX Tier Preview
   'combat.perfect': 'PERFETTO!',
   'combat.break': 'ROTTURA!',
   'combat.shatter': 'FRANTUMATO!',
@@ -189,40 +329,4 @@ export const CORE_IT: LocaleDictionary = {
   'combat.guard': 'PARATA',
   'combat.riposte': 'CONTRATTACCO!',
   'combat.vfxTier': 'VFX Abilità',
-
-  // Alderbrook Gender- & Look-Reactive Dialogue Lines (IT — true grammatical agreement!)
-  'dlg.rowan.intro': {
-    m: '"Fermo, signore—la torre è sigillata. Ho vegliato Sir Haldor sei anni e stanotte nessuno ha salito le scale."',
-    f: '"Ferma, signora—la torre è sigillata. Ho vegliato Sir Haldor sei anni e stanotte nessuno ha salito le scale."',
-  },
-  'dlg.rowan.intro_shinobi': {
-    m: '"Calma con quel volto coperto, {playerName}—siamo tesi dopo la morte di Haldor. Nessuno è passato di qui."',
-    f: '"Calma con quel volto coperto, {playerName}—siamo tesi dopo la morte di Haldor. Nessuno è passato di qui."',
-  },
-  'dlg.rowan.intro_spellsword': {
-    m: '"Lama d’argento e imbrago da cacciatore—bene. Sir Haldor è morto dietro questa porta sbarrata, senza intrusi."',
-    f: '"Lama d’argento e imbrago da cacciatrice—bene. Sir Haldor è morto dietro questa porta sbarrata, senza intrusi."',
-  },
-  'dlg.mirella.intro': {
-    m: '"Benvenuto al Paiolo di Rame, {playerName}. Lo stufato è caldo dentro e le voci sono gratis se chiedi bene."',
-    f: '"Benvenuta al Paiolo di Rame, {playerName}. Lo stufato è caldo dentro e le voci sono gratis se chiedi bene."',
-  },
-  'dlg.bram.intro': {
-    m: '"Buone spalle per il ferro, ragazzo! Portami Schegge dai colli: riforgio fino a +5 e saldo rune elementali."',
-    f: '"Occhio fermo per il ferro, ragazza! Portami Schegge dai colli: riforgio fino a +5 e saldo rune elementali."',
-  },
-  'dlg.corin.intro': {
-    m: '"Cerchi un cappuccio shinobi, un mantello o una tinta nuova? Benvenuto—prova tutto allo specchio!"',
-    f: '"Cerchi un cappuccio shinobi, un mantello o una tinta nuova? Benvenuta—prova tutto allo specchio!"',
-  },
-  'dlg.corin.intro_shinobi':
-    '"Oh, mascherato e agile! Avanti—ho sciarpe svolazzanti, tuniche d’ombra e tinte scure per quel profilo."',
-  'dlg.corin.intro_spellsword': {
-    m: '"Che bel cappotto da cacciatore di mostri! Vuoi provare un mantello da spalla scuro allo specchio?"',
-    f: '"Che bel cappotto da cacciatrice di mostri! Vuoi provare un mantello da spalla scuro allo specchio?"',
-  },
-  'dlg.sera.first_meet': {
-    m: 'Fa roteare una moneta d’argento. "Stivali nuovi, occhio sveglio—non sei un semplice turista ad Alderbrook, {playerName}."',
-    f: 'Fa roteare una moneta d’argento. "Stivali nuovi, occhio sveglio—non sei una semplice turista ad Alderbrook, {playerName}."',
-  },
 };

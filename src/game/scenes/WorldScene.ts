@@ -9,6 +9,7 @@ import { audioSystem } from '@/game/systems/AudioSystem';
 import { LightingSystem } from '@/game/systems/LightingSystem';
 import { NpcSystem } from '@/game/systems/NpcSystem';
 import { PuzzleSystem } from '@/game/systems/PuzzleSystem';
+import { translate } from '@/i18n';
 import { useGameStore } from '@/store/gameStore';
 import type { Direction, GroundTileType, MapDefinition } from '@/types/game';
 
@@ -162,7 +163,7 @@ export class WorldScene extends Phaser.Scene {
         label: npc.def.name,
         actionHint: 'Speak',
         onInteract: () => {
-          useGameStore.getState().openDialogue(npc.def.defaultDialogueId);
+          useGameStore.getState().openDialogue(npc.def.id);
         },
       });
     }
@@ -353,6 +354,11 @@ export class WorldScene extends Phaser.Scene {
     return Math.max(2, Math.ceil(Math.max(minZoomX, minZoomY)));
   }
 
+  private tr(key: string, fallback?: string): string {
+    const st = useGameStore.getState();
+    return translate(key, st.locale, st.bodyFrame, { playerName: st.playerName }, fallback);
+  }
+
   private renderChests(
     map: MapDefinition,
     staticColliders: Phaser.Physics.Arcade.StaticGroup,
@@ -380,26 +386,26 @@ export class WorldScene extends Phaser.Scene {
         x: px,
         y: py,
         radius: 26,
-        label: 'Ironbound Chest',
+        label: this.tr('chest.label', 'Ironbound Chest'),
         actionHint: opened ? 'Inspect' : 'Open',
         onInteract: () => {
           const st = useGameStore.getState();
           if (st.flags[flagKey]) {
-            st.showExamine('Ironbound Chest', 'Empty—you’ve already claimed its contents.');
+            st.showExamine(this.tr('chest.label'), this.tr('chest.empty'));
             return;
           }
           st.setFlag(flagKey, true);
           sprite.setTexture('prop_chest_open');
           audioSystem.playChest();
-          if (ch.gold) st.applyEffects([{ type: 'addGold', amount: ch.gold }]);
+          if (ch.gold) st.applyEffects([{ type: 'adjustGold', delta: ch.gold }]);
           if (ch.items) {
             for (const it of ch.items) {
               st.addItem(it.itemId, it.qty ?? 1);
             }
           }
           st.showExamine(
-            'Treasure Found!',
-            ch.examineText ?? 'You pry open the ironbound chest and stow its loot.',
+            this.tr('chest.foundTitle'),
+            this.tr(`chest.${ch.id}.text`, ch.examineText ?? this.tr('chest.defaultLoot')),
           );
         },
       });
@@ -481,12 +487,16 @@ export class WorldScene extends Phaser.Scene {
           x: px + w / 2,
           y: py + h + 2,
           radius: 26,
-          label: b.name,
+          label: `bldg.${b.id}.name`,
           actionHint: 'Enter',
           onInteract: () => {
             const st = useGameStore.getState();
+            const bName = this.tr(`bldg.${b.id}.name`, b.name);
             if (dp.requiredFlag && !st.flags[dp.requiredFlag]) {
-              st.showExamine(b.name, dp.lockedText ?? 'The door is barred.');
+              st.showExamine(
+                bName,
+                this.tr(`bldg.${b.id}.locked`, dp.lockedText ?? this.tr('door.lockedDefault')),
+              );
               return;
             }
             this.transitionToMap(dp.targetMapId, dp.targetSpawnId);
@@ -498,10 +508,13 @@ export class WorldScene extends Phaser.Scene {
           x: px + w / 2,
           y: py + h + 2,
           radius: 26,
-          label: b.name,
+          label: `bldg.${b.id}.name`,
           actionHint: 'Inspect',
           onInteract: () => {
-            useGameStore.getState().showExamine(b.name, b.doorExamineText!);
+            const bName = this.tr(`bldg.${b.id}.name`, b.name);
+            useGameStore
+              .getState()
+              .showExamine(bName, this.tr(`bldg.${b.id}.examine`, b.doorExamineText!));
           },
         });
       }
@@ -585,7 +598,7 @@ export class WorldScene extends Phaser.Scene {
           x: px,
           y: py,
           radius: 30,
-          label: pr.examineTitle ?? 'Use',
+          label: `prop.${pr.id}.title`,
           actionHint: 'Open',
           onInteract: () => {
             useGameStore.getState().openModal(pr.openModal!);
@@ -599,10 +612,11 @@ export class WorldScene extends Phaser.Scene {
           x: px,
           y: py,
           radius: pr.kind === 'tunnel_grille' ? 36 : 28,
-          label: pr.examineTitle ?? 'Passage',
+          label: `prop.${pr.id}.title`,
           actionHint: alreadyDiscovered ? (poi.actionHint ?? 'Enter') : 'Examine',
           onInteract: () => {
             const st = useGameStore.getState();
+            const pTitle = this.tr(`prop.${pr.id}.title`, pr.examineTitle ?? 'Passage');
             if (pr.examineText && pr.onExamineFlag && !st.flags[pr.onExamineFlag]) {
               if (pr.onExamineEffects) {
                 st.applyEffects(pr.onExamineEffects);
@@ -613,13 +627,17 @@ export class WorldScene extends Phaser.Scene {
                   watchtowerShortcutOpen: true,
                 });
               }
-              st.showExamine(pr.examineTitle ?? 'Passage', pr.examineText, pr.onExamineFlag);
+              st.showExamine(
+                pTitle,
+                this.tr(`prop.${pr.id}.text`, pr.examineText),
+                pr.onExamineFlag,
+              );
               targetEntry.actionHint = poi.actionHint ?? 'Climb';
-              st.setNearbyPrompt({ label: targetEntry.label, actionHint: targetEntry.actionHint });
+              st.setNearbyPrompt({ label: pTitle, actionHint: targetEntry.actionHint });
               return;
             }
             if (poi.requiredFlag && !st.flags[poi.requiredFlag]) {
-              st.showExamine(pr.examineTitle ?? 'Passage', poi.lockedText ?? 'The way is sealed.');
+              st.showExamine(pTitle, poi.lockedText ?? this.tr('passage.lockedDefault'));
               return;
             }
             this.transitionToMap(poi.targetMapId, poi.targetSpawnId);
@@ -640,18 +658,22 @@ export class WorldScene extends Phaser.Scene {
             pr.kind === 'tunnel_grille'
               ? 36
               : 26,
-          label: pr.examineTitle ?? 'Inspect',
+          label: `prop.${pr.id}.title`,
           actionHint: 'Examine',
           onInteract: () => {
             const st = useGameStore.getState();
             if (pr.id === 'inn_cask' && !st.flags['sipped_inn_cider']) {
               st.healPlayer(15);
-              st.pushToast('Warmed by spiced cider (+15 HP)', 'affinity');
+              st.pushToast(this.tr('toast.innCider'), 'affinity');
             }
             if (pr.onExamineEffects && (!pr.onExamineFlag || !st.flags[pr.onExamineFlag])) {
               st.applyEffects(pr.onExamineEffects);
             }
-            st.showExamine(pr.examineTitle ?? 'Notice', pr.examineText!, pr.onExamineFlag);
+            st.showExamine(
+              this.tr(`prop.${pr.id}.title`, pr.examineTitle ?? 'Notice'),
+              this.tr(`prop.${pr.id}.text`, pr.examineText!),
+              pr.onExamineFlag,
+            );
           },
         });
       }
@@ -851,7 +873,15 @@ export class WorldScene extends Phaser.Scene {
     if (closest?.id !== this.currentTarget?.id) {
       this.currentTarget = closest;
       store.setNearbyPrompt(
-        closest ? { label: closest.label, actionHint: closest.actionHint } : null,
+        closest
+          ? {
+              label:
+                closest.label.includes('.') && !closest.label.includes(' ')
+                  ? this.tr(closest.label, closest.label)
+                  : closest.label,
+              actionHint: closest.actionHint,
+            }
+          : null,
       );
     }
 

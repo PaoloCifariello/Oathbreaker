@@ -300,7 +300,11 @@ export function VisualShopModal({
                 <div className="inspector-head">
                   <strong className="inspector-name">{activeItem.name}</strong>
                   <div className="inspector-tags">
-                    <span className="slot-tag">{activeItem.slot}</span>
+                    <span className="slot-tag">
+                      {activeItem.slot === 'consumable'
+                        ? t('shop.cat.consumable')
+                        : t(`gear.slot.${activeItem.slot}`, undefined, activeItem.slot)}
+                    </span>
                     {(activeItem.slot === 'weapon' || activeItem.slot === 'armor') && (
                       <RuneSocketPip rune="none" />
                     )}

@@ -161,7 +161,7 @@ export function JournalModal() {
     tags.push(hasMetNpc(npc.id) ? t('people.status.met') : t('people.status.unmet'));
     if (npc.isCompanion) tags.push(t('people.status.companion'));
     else if (npc.role === 'merchant') tags.push(t('people.status.vendor'));
-    else if (npc.id === 'npc_mirella') tags.push(npc.title.split(' ')[0] ?? 'Innkeeper');
+    else if (npc.id === 'npc_mirella') tags.push(t('people.status.innkeeper'));
     if (
       (npc.id === 'npc_rowan' && flags['tower_unbarred']) ||
       (npc.id === 'npc_sera' && flags['sera_hill_tip']) ||
@@ -228,8 +228,10 @@ export function JournalModal() {
                 return (
                   <article key={def.id} className="journal-card">
                     <div className="journal-card-head">
-                      <span className={`quest-badge badge-${def.category}`}>{def.category}</span>
-                      <h3>{def.title}</h3>
+                      <span className={`quest-badge badge-${def.category}`}>
+                        {t(`quest.cat.${def.category}`, undefined, def.category)}
+                      </span>
+                      <h3>{t(`quest.${def.id}.title`, undefined, def.title)}</h3>
                       {qState.completed ? (
                         <span className="completed-pill">{t('journal.completed')}</span>
                       ) : (
@@ -242,7 +244,9 @@ export function JournalModal() {
                         </button>
                       )}
                     </div>
-                    <p className="journal-summary">{def.summary}</p>
+                    <p className="journal-summary">
+                      {t(`quest.${def.id}.summary`, undefined, def.summary)}
+                    </p>
                     <ul className="stage-list">
                       {def.stages.map((st) => {
                         const isDone =
@@ -438,12 +442,16 @@ export function JournalModal() {
 
                           <div className="detail-identity">
                             <h3>{npc.name}</h3>
-                            <div className="detail-role">{npc.title}</div>
+                            <div className="detail-role">
+                              {t(`npc.${npc.id}.title`, undefined, npc.title)}
+                            </div>
                           </div>
 
                           <div className="detail-location-row">
                             <span className="detail-loc-label">{t('people.lastSeen')}:</span>
-                            <span className="detail-loc-val">{location}</span>
+                            <span className="detail-loc-val">
+                              {t(`npc.${npc.id}.loc`, undefined, location)}
+                            </span>
                           </div>
 
                           {showBondRow && (
@@ -456,7 +464,9 @@ export function JournalModal() {
                             </div>
                           )}
 
-                          <p className="detail-bio">{shortBio(npc.bio, npc.title)}</p>
+                          <p className="detail-bio">
+                            {shortBio(t(`npc.${npc.id}.bio`, undefined, npc.bio), npc.title)}
+                          </p>
 
                           <div className="detail-tag-row">
                             {statusTags.map((tag) => (

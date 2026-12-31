@@ -1,12 +1,14 @@
 import { useMemo, useState } from 'react';
-import { ITEM_REGISTRY as ITEM_BY_ID } from '@/data/registries';
 import { STEEL_RAMPS } from '@/data/palettes';
+import { ITEM_REGISTRY as ITEM_BY_ID } from '@/data/registries';
 import { renderCharacterPreviewDataUrl } from '@/game/art/characterCompositor';
+import { useI18n } from '@/i18n/useI18n';
 import { useGameStore } from '@/store/gameStore';
 
 const RUNE_ITEMS = ['rune_fire', 'rune_frost', 'rune_shadow'] as const;
 
 export function ForgeModal() {
+  const { t } = useI18n();
   const activeModal = useGameStore((s) => s.activeModal);
   const openModal = useGameStore((s) => s.openModal);
   const gold = useGameStore((s) => s.gold);
@@ -44,15 +46,15 @@ export function ForgeModal() {
       <div className="rpg-sheet-modal" onClick={(e) => e.stopPropagation()}>
         <header className="sheet-header">
           <div>
-            <h2 className="title-serif">Bram’s Hearth &amp; Anvil</h2>
+            <h2 className="title-serif">{t('forge.title')}</h2>
             <div className="sheet-stat-strip">
               <span className="gold-inline">{gold}g</span>
               <span className="strip-dot">·</span>
-              <span>Raw Runeshards: {shardCount}</span>
+              <span>{t('forge.shards', { count: shardCount })}</span>
               {hasDiscount && (
                 <>
                   <span className="strip-dot">·</span>
-                  <span className="meta-stat">Bram’s -20% Discount Active</span>
+                  <span className="meta-stat">{t('forge.discount')}</span>
                 </>
               )}
             </div>
@@ -71,14 +73,14 @@ export function ForgeModal() {
             className={`sheet-tab ${tab === 'upgrade' ? 'active' : ''}`}
             onClick={() => setTab('upgrade')}
           >
-            Reforge Gear (+1 to +5)
+            {t('forge.tab.upgrade')}
           </button>
           <button
             type="button"
             className={`sheet-tab ${tab === 'runes' ? 'active' : ''}`}
             onClick={() => setTab('runes')}
           >
-            Elemental Runes
+            {t('forge.tab.runes')}
           </button>
         </nav>
 
@@ -87,10 +89,7 @@ export function ForgeModal() {
             <div className="doll-frame">
               <img src={previewUrl} alt="Forged Gear Preview" className="doll-sprite" />
             </div>
-            <p className="merchant-quote">
-              “Each reforging tempers a higher steel grade right onto your blade—and a bound rune
-              wakes fire, frost, or shadow on every strike.”
-            </p>
+            <p className="merchant-quote">{t('forge.quote')}</p>
           </aside>
 
           <section className="satchel-col">
@@ -121,16 +120,18 @@ export function ForgeModal() {
                         </div>
                         <p className="item-desc">
                           {isMax
-                            ? 'Masterwork tier reached — cannot be tempered further.'
-                            : `Next tier: ${nextTierName} (+${nextLevel}) • ${
-                                def.slot === 'weapon' ? '+3 ATK' : '+2 DEF'
-                              }`}
+                            ? t('forge.maxedDesc')
+                            : t('forge.nextTier', {
+                                tier: nextTierName,
+                                level: nextLevel,
+                                bonus: def.slot === 'weapon' ? '+3 ATK' : '+2 DEF',
+                              })}
                         </p>
                         {!isMax && (
                           <div className="item-stats">
-                            <span>Cost: {goldCost}g</span>
+                            <span>{t('forge.cost', { gold: goldCost })}</span>
                             <span>
-                              Runeshards: {shardCount}/{shardCost}
+                              {t('forge.shardReq', { have: shardCount, need: shardCost })}
                             </span>
                           </div>
                         )}
@@ -141,7 +142,7 @@ export function ForgeModal() {
                         disabled={!canAfford}
                         onClick={() => upgradeEquipment(inst.instanceId)}
                       >
-                        {isMax ? 'Maxed' : `Forge +${nextLevel}`}
+                        {isMax ? t('forge.maxed') : t('forge.btnForge', { level: nextLevel })}
                       </button>
                     </article>
                   );
@@ -150,7 +151,7 @@ export function ForgeModal() {
             ) : (
               <div className="dye-panel">
                 <div className="control-group">
-                  <div className="field-label">Select Weapon to Inscribe</div>
+                  <div className="field-label">{t('forge.selectWeapon')}</div>
                   <div className="pill-grid">
                     {weapons.map((w) => {
                       const def = ITEM_BY_ID[w.itemId]!;
@@ -182,8 +183,10 @@ export function ForgeModal() {
                               <span className={`rune-chip rune-${rDef.runeElement}`}>
                                 {rDef.name}
                               </span>
-                              {owned > 0 && <span className="qty-pill">Owned ×{owned}</span>}
-                              {isSocketed && <span className="equipped-badge">Active</span>}
+                              {owned > 0 && (
+                                <span className="qty-pill">{t('forge.owned', { count: owned })}</span>
+                              )}
+                              {isSocketed && <span className="equipped-badge">{t('forge.active')}</span>}
                             </div>
                             <p className="item-desc">{rDef.description}</p>
                           </div>
@@ -196,7 +199,7 @@ export function ForgeModal() {
                                 disabled={isSocketed || gold < 15}
                                 onClick={() => socketRune(activeWeapon.instanceId, runeId)}
                               >
-                                {isSocketed ? 'Bound' : 'Bind 15g'}
+                                {isSocketed ? t('forge.bound') : t('forge.bindCost')}
                               </button>
                             ) : (
                               <button
@@ -205,7 +208,7 @@ export function ForgeModal() {
                                 disabled={gold < rDef.value}
                                 onClick={() => buyItem(runeId)}
                               >
-                                Buy {rDef.value}g
+                                {t('forge.buyCost', { cost: rDef.value })}
                               </button>
                             )}
                           </div>

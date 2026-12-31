@@ -46,6 +46,69 @@ export const CORE_EN: LocaleDictionary = {
   'hud.prompt.Turn Valve': 'Turn Valve',
   'hud.prompt.Latch Open': 'Latch Open',
 
+  // World Notices, Chests, Cat & Toasts
+  'notice.arrival.title': 'Arrival at Alderbrook',
+  'notice.arrival.text':
+    'A tremor cracked the Vault, relic-hunters flooded Alderbrook—and at dawn, Sir Haldor was found dead behind his barred tower door.',
+  'cat.cinder.title': 'Cinder the Inn Cat',
+  'cat.cinder.0':
+    'Cinder lets out a gravelly purr and bumps his ginger forehead against your knuckles.',
+  'cat.cinder.1':
+    'Cinder rolls half onto his side in the warm sunlight, tail flicking lazily.',
+  'cat.cinder.2':
+    'Cinder approves of you completely. Even Mirella smirks from the doorway.',
+  'chest.label': 'Ironbound Chest',
+  'chest.empty': 'Empty—you’ve already claimed its contents.',
+  'chest.foundTitle': 'Treasure Found!',
+  'chest.defaultLoot': 'You pry open the ironbound chest and stow its loot.',
+  'door.lockedDefault': 'The door is barred.',
+  'passage.lockedDefault': 'The way is sealed.',
+  'toast.saved': 'Progress Saved',
+  'toast.newQuest': 'New Quest: {title}',
+  'toast.questUpdated': 'Quest Updated: {title}',
+  'toast.questCompleted': 'Quest Completed: {title}',
+  'toast.bondUp': 'Bond deepened ♥',
+  'toast.bondDown': 'Trust strained',
+  'toast.goldGain': '+{amount} Gold',
+  'toast.goldLoss': '-{amount} Gold',
+  'toast.itemReceived': 'Received {name}',
+  'toast.looted': 'Looted {name}',
+  'toast.clueRecorded': 'Clue Recorded: {title}',
+  'toast.runeAttuned': 'Attuned {rune} — press [Q] to cast!',
+  'toast.vfxTier': 'Ability VFX Tier {tier}',
+  'toast.fullHealth': 'Already at full health',
+  'toast.healed': 'Restored +{amount} HP',
+  'toast.noCider': 'No cider or bread in satchel',
+  'toast.innCider': 'Warmed by spiced cider (+15 HP)',
+  'toast.notEnoughGold': 'Not enough gold',
+  'toast.purchased': 'Purchased {name}',
+  'toast.equipCloakFirst': 'Equip a cloak first to dye it',
+  'toast.notEnoughGoldDye': 'Not enough gold for dye',
+  'toast.dyedTunic': 'Tunic freshly dyed!',
+  'toast.dyedCloak': 'Cloak freshly dyed!',
+  'toast.needForgeMats': 'Need more Gold or Raw Runeshards',
+  'toast.reforged': 'Reforged {name} +{level}!',
+  'toast.needRuneGold': 'Need 15g for rune binding',
+  'toast.boundRune': 'Bound {name} into steel!',
+
+  // Puzzle Generic Strings
+  'puzzle.brazier.label': 'Oil Brazier',
+  'puzzle.brazier.title': 'Ancient Oil Brazier',
+  'puzzle.brazier.lit': 'Warm amber flames roar steadily inside the iron trough.',
+  'puzzle.brazier.unlit': 'Dry resin fills the iron bowl. A Fire Rune [Q] would ignite it.',
+  'puzzle.brazier.toastOne': 'Brazier ignited!',
+  'puzzle.brazier.toastGate': 'Both braziers lit — iron gate grinds open!',
+  'puzzle.spillway.label': 'Millrace Spillway',
+  'puzzle.spillway.calmed': 'With the main sluice turned, the spillway sits quiet and dry.',
+  'puzzle.spillway.rushing':
+    'A glowing blue Frost glyph marks the rushing stone lip—cast Frost Rune [Q] to freeze it solid.',
+  'puzzle.spillway.frozenToast': 'Spillway frozen solid — cross quickly!',
+  'puzzle.valve.drainedText': 'The bronze sluice wheel is locked open. The atrium below is drained.',
+  'puzzle.valve.drainToast': 'Sluice opened — the atrium and millrace drain!',
+  'puzzle.latch.label': 'Portcullis Latch',
+  'puzzle.latch.openText': 'The iron gate is latched permanently open.',
+  'puzzle.latch.toast': 'Shortcut gate latched open!',
+
   // Character Creator
   'creator.eyebrow': 'Aurelia • Forty Years After the Five Oaths',
   'creator.title': 'Oath & Vault',
@@ -76,7 +139,7 @@ export const CORE_EN: LocaleDictionary = {
     'Strictly classless—customize your look here, and earn masks, armor, cloaks, and weapons across Aurelia.',
   'creator.embark': 'Enter Alderbrook →',
 
-  // Color Swatch Tooltips (EN — single-row curated palettes)
+  // Color Swatch Tooltips
   'color.skin.0': 'Warm Ivory',
   'color.skin.1': 'Sunlit Honey',
   'color.skin.2': 'Olive Bronze',
@@ -112,6 +175,30 @@ export const CORE_EN: LocaleDictionary = {
   'gear.remove': 'Remove',
   'gear.use': 'Use',
   'gear.emptyTab': 'Nothing in this pouch yet.',
+  'gear.heals': 'Heals {amount} HP',
+  'gear.skill': 'Skill: {name}',
+  'gear.sameStats': 'Same stats',
+
+  // Forge Modal
+  'forge.title': 'Bram’s Hearth & Anvil',
+  'forge.shards': 'Raw Runeshards: {count}',
+  'forge.discount': 'Bram’s -20% Discount Active',
+  'forge.tab.upgrade': 'Reforge Gear (+1 to +5)',
+  'forge.tab.runes': 'Elemental Runes',
+  'forge.quote':
+    '“Each reforging tempers a higher steel grade right onto your blade—and a bound rune wakes fire, frost, or shadow on every strike.”',
+  'forge.maxedDesc': 'Masterwork tier reached — cannot be tempered further.',
+  'forge.nextTier': 'Next tier: {tier} (+{level}) • {bonus}',
+  'forge.cost': 'Cost: {gold}g',
+  'forge.shardReq': 'Runeshards: {have}/{need}',
+  'forge.maxed': 'Maxed',
+  'forge.btnForge': 'Forge +{level}',
+  'forge.selectWeapon': 'Select Weapon to Inscribe',
+  'forge.owned': 'Owned ×{count}',
+  'forge.active': 'Active',
+  'forge.bound': 'Bound',
+  'forge.bindCost': 'Bind 15g',
+  'forge.buyCost': 'Buy {cost}g',
 
   // Journal & Leads + Scalable People Directory
   'journal.title': 'Journal & Leads',
@@ -128,6 +215,10 @@ export const CORE_EN: LocaleDictionary = {
   'journal.tracking': '◆ Tracking · Unpin',
   'journal.track': '◇ Track',
   'journal.noClues': 'No clues recorded yet. Inspect Alderbrook’s landmarks or speak with locals.',
+  'quest.cat.main': 'Main',
+  'quest.cat.side': 'Side',
+  'quest.cat.companion': 'Companion',
+  'quest.cat.contract': 'Contract',
   'people.filter.all': 'All',
   'people.filter.companions': 'Companions',
   'people.filter.locals': 'Locals',
@@ -141,11 +232,56 @@ export const CORE_EN: LocaleDictionary = {
   'people.status.unmet': 'Unmet',
   'people.status.companion': 'Companion',
   'people.status.vendor': 'Vendor',
+  'people.status.innkeeper': 'Innkeeper',
   'people.status.romance': 'Bond Open',
   'people.status.vaultLead': 'Vault Lead',
   'people.bondSlot.unbonded': 'Acquaintance',
   'people.bondSlot.warm': 'Warm Terms',
   'people.bondSlot.close': 'Trusted Ally',
+
+  // Quests (Region 1 Core)
+  'quest.mq_ironbound_silence.title': 'The Ironbound Silence',
+  'quest.mq_ironbound_silence.summary':
+    'Sir Haldor—one of the Five Oathkeepers—was found dead behind his barred tower door, his Vault-Key stolen and an unmarked silver coin on his tongue.',
+  'quest.sq_maple_cottage.title': 'A Roof on Maple Lane',
+  'quest.sq_maple_cottage.summary':
+    'A modest stone-and-timber cottage across the eastern brook stands empty. Ask Mirella about the deed.',
+  'quest.sq_maple_cottage.stage.check_deed': 'Ask Mirella about the Maple Lane cottage',
+  'quest.sq_maple_cottage.stage.earn_standing': 'Save gold & standing for Maple Lane Cottage',
+  'quest.sq_whispering_rune.title': 'The Witness Beneath the Stone',
+  'quest.sq_whispering_rune.summary':
+    'Runesmith Maren Kael suspects the mossy Northern Arch keystone is humming with Vault resonance.',
+  'quest.sq_whispering_rune.stage.inspect_arch_rune': 'Touch the Northern Arch keystone',
+  'quest.sq_whispering_rune.stage.share_findings': 'Report back to Maren by the brook',
+
+  // Core Clues
+  'clue.clue_haldor_visitor.title': 'Invited Killer',
+  'clue.clue_haldor_visitor.text':
+    'Rowan heard Haldor speak to his killer behind the barred door; cedar ash lingered.',
+  'clue.clue_sera_coin.title': 'Sera’s Unmarked Coin',
+  'clue.clue_sera_coin.text':
+    'Sera Vance carries a 40-year-old unmarked silver coin matching Haldor’s death mark.',
+  'clue.clue_haldor_coin.title': 'Coin on Haldor’s Tongue',
+  'clue.clue_haldor_coin.text':
+    'Haldor’s Vault-Key was stolen; an unmarked silver coin was left on his tongue.',
+  'clue.clue_vault_beacon.title': 'The Singing Stones',
+  'clue.clue_vault_beacon.text':
+    'Vault I’s keystone is pulsing like a waking beacon calling the other four Vaults.',
+  'clue.clue_sixth_verse.title': 'The Sixth Verse',
+  'clue.clue_sixth_verse.text':
+    'Old ballad hints six—not five—returned from the Vaults forty years ago.',
+  'clue.clue_tower_wax.title': 'Unmarked Coin Seal',
+  'clue.clue_tower_wax.text':
+    'Wax on Haldor’s desk holds the imprint of a chiselled-off forty-year-old silver coin.',
+  'clue.clue_tower_mud.title': 'Cistern-Clay Footprints',
+  'clue.clue_tower_mud.text':
+    'Wet river-clay footprints inside Haldor’s locked tower point north toward Alderbrook Hills.',
+  'clue.clue_inn_ledger.title': 'The Dawn Checkout',
+  'clue.clue_inn_ledger.text':
+    'Mirella’s ledger logs a cloaked guest asking about the cedar ridge who vanished before dawn.',
+  'clue.clue_hills_fissure.title': 'Outward Tremor Crack',
+  'clue.clue_hills_fissure.text':
+    'The hillside Oath Stone cracked from below—the tremor erupted directly from Vault I.',
 
   // Visual Shop Modal (Corin's Outfitter & Dye Vat)
   'shop.corin.title': 'Corin’s Outfitter & Dye Vat',
@@ -173,15 +309,19 @@ export const CORE_EN: LocaleDictionary = {
   'shop.applyDye': 'Apply Dye ({cost}g)',
   'shop.currentColor': 'Current',
 
-  // Dialogue tags
-  'dlg.tag.quest': 'Lead',
+  // Semantic Dialogue Choice Tags
+  'dlg.tag.shop': 'Shop',
+  'dlg.tag.forge': 'Forge',
+  'dlg.tag.lead': 'Lead',
   'dlg.tag.insight': 'Insight',
   'dlg.tag.flirt': 'Charm ♥',
+  'dlg.tag.leave': 'Leave',
+  'dlg.tag.action': 'Action',
   'dlg.tag.blunt': 'Blunt',
   'dlg.tag.oath': 'Lore',
   'dlg.tag.origin': 'Style',
 
-  // Short Combat Callouts & VFX Tier Preview (EN)
+  // Short Combat Callouts & VFX Tier Preview
   'combat.perfect': 'PERFECT!',
   'combat.break': 'BREAK!',
   'combat.shatter': 'SHATTER!',
@@ -189,32 +329,4 @@ export const CORE_EN: LocaleDictionary = {
   'combat.guard': 'GUARD',
   'combat.riposte': 'RIPOSTE!',
   'combat.vfxTier': 'Ability VFX',
-
-  // Alderbrook Gender- & Look-Reactive Dialogue Lines (EN)
-  'dlg.rowan.intro': {
-    m: '"Halt, sir—the tower’s sealed by Watch wax. Six years I guarded Sir Haldor, and last night no one passed these stairs."',
-    f: '"Halt, lady—the tower’s sealed by Watch wax. Six years I guarded Sir Haldor, and last night no one passed these stairs."',
-  },
-  'dlg.rowan.intro_shinobi':
-    '"Easy with that face-wrap, {playerName}—folk are jumpy since Haldor died behind a barred door. No one passed these stairs."',
-  'dlg.rowan.intro_spellsword':
-    '"Silvered steel and a hunter’s harness—good. Sir Haldor died behind this barred door, and no one passed these stairs."',
-  'dlg.mirella.intro': {
-    m: '"Welcome in, handsome—door to The Copper Kettle’s open. Stew’s hot inside, and rumors are free if you ask right."',
-    f: '"Welcome in, darling—door to The Copper Kettle’s open. Stew’s hot inside, and rumors are free if you ask right."',
-  },
-  'dlg.bram.intro': {
-    m: '"Good shoulders for ironwork, lad! Bring Runeshards from the hills—I’ll reforge steel up to +5 and bind elemental runes."',
-    f: '"Steady eyes for ironwork, lass! Bring Runeshards from the hills—I’ll reforge steel up to +5 and bind elemental runes."',
-  },
-  'dlg.corin.intro':
-    '"Need a shinobi cowl, fur mantle, silvered blade, or a fresh dye bath? Try anything on right here!"',
-  'dlg.corin.intro_shinobi':
-    '"Ooh, masked and light-footed! Step up—I’ve got fluttering scarves, shadow wraps, and midnight dyes to finish that silhouette."',
-  'dlg.corin.intro_spellsword':
-    '"Now that’s a proper monster-hunter’s coat! Care to test a dark shoulder cape or fresh dye on the mirror?"',
-  'dlg.sera.first_meet': {
-    m: 'She flips a tarnished silver coin. "New boots, sharp gaze—you’re not just passing through Alderbrook, {playerName}, are you, lad?"',
-    f: 'She flips a tarnished silver coin. "New boots, sharp gaze—you’re not just passing through Alderbrook, {playerName}, are you, girl?"',
-  },
 };
