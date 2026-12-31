@@ -1,13 +1,13 @@
 # Roadmap & DLC Backlog — *Oath & Vault*
 
-This document tracks the core build milestones and the **Parked Future DLC Backlog**.
+This document tracks active milestones, locked lightweight architecture decisions, and the **Parked Future DLC Backlog**.
 
 > [!IMPORTANT]
-> Items in the **Parked Future DLC Backlog** are documented for architectural planning only. **Never implement or pull parked DLC items into active tasks unless explicitly requested by the user.**
+> Every pack listed in **Section 3 (Parked Future DLC Backlog)** is **parked until explicitly promoted into an active milestone by the user**. Never implement or pull parked items into current tasks unless explicitly requested.
 
 ---
 
-## 1. Core Milestones
+## 1. Core Milestones (Sequenced to Expand Beyond Alderbrook First)
 
 | Milestone | Scope | Status |
 | :--- | :--- | :--- |
@@ -15,20 +15,118 @@ This document tracks the core build milestones and the **Parked Future DLC Backl
 | **Milestone 2** | `32×40` high-detail chibi art, seamless on-map timed-hit combat, Alderbrook Hills, Inventory/Visible Gear, Corin’s Outfitter & Dye Vat, Bram’s `+1..+5` Forge & Elemental Runes | Complete |
 | **Milestone 2.5** | Alderbrook Visual & HUD Craft Overhaul, unified modal suite, enterable interiors, stateful dialogues & Alderbrook Hills trailhead storytelling | Complete |
 | **Milestone 3** | Real-time *Minish Cap*-style action combat, decoupled weapon animations & tactical duels, reusable `PuzzleSystem`, self-contained `pack-region1-vault1` (`Old Mill Woods` + `Vault I: The Sunken Cistern` + two-way Watchtower shortcut twist) | Complete |
-| **Milestone 3.5** | **`pack-audio-sfx`** refinement pass (surface footsteps, per-`animStyle` swings, parry/shatter chimes, river/forge/cistern ambience) right after Vault I and before Region 2 | Complete |
-| **Milestone 4** | Sporadic recurring companions (`FollowerSystem`), Region I morally grey side quests & modest *Fable*-style Maple Lane Cottage purchase/furnishing | Planned |
-| **Milestone 5** | World Map signposts, Region 2 (`Saltwood Coast`) & discipline mentorship expansions (see Backlog below) | Planned |
+| **Milestone 3.5** | **`pack-audio-sfx`** refinement pass (surface footsteps, per-`animStyle` swings, parry/shatter chimes, river/forge/cistern ambience) | Complete |
+| **Milestone 4 (Next)** | **Escape Alderbrook:** Minimal `pack-world-map-signposts` -> `pack-region2-saltwood-coast` (Chapter 2 harbor + sea-cave *Vault II* + Arcane mentorship); optional early Region I prototype hunt from `pack-monster-contracts` | Queued (Promoted on Request) |
+| **Milestone 5** | **Harbor Underbelly & Living World (Independent Optional Packs):** `pack-shadow-cellar-shinobi` (under-dock district in Saltwood), `FollowerSystem` (sporadic recurring companions), Region I morally grey side quests, and **`pack-maple-cottage`** (modest *Fable*-style Maple Lane Cottage purchase/furnishing) | Parked |
+| **Milestone 6+** | **Highlands, Full Contracts & Lifestyle Expansions:** `pack-region3-amberpine-ridge` (Ranger mentorship), full `pack-monster-contracts`, `feature-levelup-abilities`, `dlc-living-world-basics`, `dlc-hearts-and-flings` | Parked |
 
 ---
 
-## 2. Parked Future DLC Backlog (Post-Core — Do Not Implement Until Requested)
+## 2. Locked Lightweight Technical Decisions
+
+- **`feature-levelup-abilities` Direction:** Commit to compact **active stance/technique unlocks** (*Ghost of Tsushima* / *Sekiro*-inspired — 3–4 tangible learnable moves per discipline track wired into `abilityVfxTier` `1 -> 3`, zero `+2%` spreadsheet filler) so every future mentor plugs into one uniform interface.
+- **Region 2+ Map Format:** Keep simple interiors, Vault puzzle rooms, and `Saltwood Coast` as compact pack-scoped TypeScript `MapDefinition` modules (reusing our autotiler, surface footsteps, and `PuzzleSystem`); evaluate an optional **Tiled `.tmj` JSON** importer only for large organic outdoor biomes (e.g., `Amberpine Ridge`+) if declarative TS grids start feeling cramped.
+- **`dlc-hearts-and-flings` Art Scope Guard:** Use **1 shared tousled/bedhead hair tweak rule + live palette swap** across the player and NPCs rather than hand-authoring separate custom sprite sheets per hairstyle × NPC combo.
+- **Anti-Bloat Shop vs. Earned Gear Split:** Regular village/harbor shops hold **at most 2–3 unique regional pieces** (plus dyes/consumables); remaining pack gear is earned via Vault chests, mini-boss drops, or mentor quests—never dumped onto one vendor screen.
+
+---
+
+## 3. Parked Future DLC Backlog (Parked Until Explicitly Promoted Into an Active Milestone)
 
 Every entry below is designed as a self-contained **Personal DLC Pack** under `src/data/packs/<packId>/` obeying the Save-Safe Expansion Contract in [docs/ARCHITECTURE.md](ARCHITECTURE.md), the **Gear Economy & Anti-Bloat Guardrails**, and the **DLC Pack Spec Template** in [docs/ADDING_CONTENT.md](ADDING_CONTENT.md).
 
 ---
 
-### 1. `dlc-living-world-basics` — Alderbrook Leisure & Camp (*RDR2*-Style Hangouts)
-- **STATUS: PLANNED / DO NOT BUILD YET**
+### 1. `pack-world-map-signposts` — World Map Fast-Travel & Road Encounters *(Next After M3.5)*
+- **STATUS: PLANNED / DO NOT BUILD YET** *(Parked until explicitly promoted)*
+- **Design Intent:** Seamless, uncluttered travel between discovered regions, towns, and Vaults using physical crossroads signposts and a crisp pixel-art World Map parchment overlay (zero map-icon spam).
+- **Planned Features:**
+  - Interactive crossroads signposts unlock regional fast-travel pins as you discover them (`Alderbrook`, `Vault I`, `Saltwood Coast`, `Amberpine Ridge`, etc.).
+  - 2–3 compact, optional roadside vignettes/encounters (wandering peddler, broken shrine, campfire rumor) that can be skipped cleanly when you just want to travel.
+- **Technical Contract:**
+  - Isolated save slice (`packs.pack_world_map_signposts`) tracking `discoveredNodes` and one-shot road encounters with safe default hydration.
+
+---
+
+### 2. `pack-region2-saltwood-coast` — Saltwood Coast, Sea-Cave Vault II & Arcane Mentorship
+- **STATUS: PLANNED / DO NOT BUILD YET** *(Parked until explicitly promoted)*
+- **Chapter 2 Story Thread:** Runesmith **Maren Kael**'s coastal scholar contacts trace the *snapped Vault-Key clasp* and the erased **Sixth Oathkeeper** trail from Alderbrook straight to Saltwood's tide-shifted sea cave (**Vault II**).
+- **Design Intent:** Second major biome—sun-bleached turquoise coastal cliffs, a lantern-lit fishing harbor (which also anchors the hidden entrance to `pack-shadow-cellar-shinobi`), tide-shifted sea-cave **Vault II**, and Arcane mentorship.
+- **Gear Pool & Anti-Bloat Split (4 items total — max 2 in harbor shop):**
+  - *Harbor Outfitter (2 pieces + dyes/consumables):* `Wide-Brimmed Witch Hat`, `Starlight Circlet`.
+  - *Earned via Arcane Mentor / Vault II Chest (2 pieces):* `Ashwood Focus Staff`, `Runesmith's Coat` (`availability: 'arcane_mentor' | 'region2'`).
+- **Discipline Link:** Unlocks the **Arcane / Runesmith** track of `feature-levelup-abilities` (3–4 tangible Rune/staff techniques).
+- **Technical Contract:**
+  - Self-contained pack under `src/data/packs/region2SaltwoodCoast/` with save-safe state slice, pack-scoped TS `MapDefinition` modules, and `en` + `it` `registerLocaleSlice`.
+
+---
+
+### 3. `pack-shadow-cellar-shinobi` — Saltwood Under-Dock Alleys, Shadow Cellar & Shinobi Mentorship
+- **STATUS: PLANNED / DO NOT BUILD YET** *(Parked until explicitly promoted)*
+- **Physical Home:** Anchored directly as a **hidden lantern-alley & under-dock district beneath Saltwood Coast's fishing harbor** (`region2SaltwoodCoast`), sharing harbor access via a discreet dockside grate/alley portal while staying its own self-contained pack slice.
+- **Design Intent:** Gritty lantern-lit back alleys and a hidden rogue cellar (*Tenchu 2* × *Metin 2* vibe) introducing lightweight tactile stealth without frustrating instant-fail missions.
+- **Planned Features:**
+  - Shadow-pocket stealth awareness (stepped pixel light-cone / shadow cover), crouched backstab crits, smoke bombs, and lockable alley grates.
+  - **Gear Pool & Anti-Bloat Split (6 items total — max 2 at cellar broker):**
+    - *Cellar Broker (2 pieces):* `Midnight Cape`, `Fluttering Shinobi Scarf`.
+    - *Earned via Shinobi Mentor Trials & Locked Cellar Stashes (4 pieces):* `Duskwood Dirk`, `Twin Night-Steel Tanto`, `Shadowblade Mask & Cowl`, `Shadow-Strap Shinobi Wrap` (`availability: 'shadow_mentor'`).
+  - **Discipline Link:** Unlocks the **Shadow / Shinobi** track of `feature-levelup-abilities` (3–4 tangible dual-dagger & stealth moves).
+- **Technical Contract:**
+  - Self-contained pack under `src/data/packs/shadowCellarShinobi/` hooking cleanly into Saltwood Harbor's under-dock portal with save-safe state slice and `en` + `it` `registerLocaleSlice`.
+
+---
+
+### 4. `pack-monster-contracts` — Regional Hunt Boards (*Witcher*-Style Contracts)
+- **STATUS: PLANNED / DO NOT BUILD YET** *(Parked until explicitly promoted)*
+- **First Prototype Recommendation:** Start with **1 bespoke contract posted on Alderbrook's notice board (Region 1)** so Warrior / Monster-Hunter gear (`Silvered Hunter's Blade`, `Oathguard Brigandine`) can be earned early rather than stranded behind an unbuilt region.
+- **Design Intent:** Reusable village notice-board hunts (**1–2 bespoke contracts per region**—never repetitive radiant fetch quests) rewarding preparation, Rune counters, and morally grey choices.
+- **Planned Features:**
+  - Crisp 5-step tactile loop: inspect 1 visual clue at the scene -> follow tracks -> prep the right Rune / forged gear -> duel a unique non-respawning mini-boss -> **slay or spare** resolution with short town reactivity.
+  - **Gear Pool & Anti-Bloat Split (6 items total — max 2 at regional quartermaster):**
+    - *Contract Quartermaster (2 pieces):* `Weathered Hunter's Cowl`, `Hunter's Shoulder Cape` (or `Iron-Clasp Headband`).
+    - *Earned via Contract Mini-Boss Drops & Hunt Bounties (4 pieces):* `Silvered Hunter's Blade`, `Wolf-Studded Longcoat`, `Sellsword's Greatsword`, `Oathguard Brigandine` (`availability: 'hunter_mentor' | 'warrior_mentor'`).
+  - **Discipline Link:** Unlocks the **Warrior & Monster-Hunter** track of `feature-levelup-abilities`.
+- **Technical Contract:**
+  - Self-contained pack under `src/data/packs/monsterContracts/` with save-safe contract status slice and `en` + `it` `registerLocaleSlice`.
+
+---
+
+### 5. `pack-region3-amberpine-ridge` — Amberpine Ridge Highlands & Ranger Mentorship
+- **STATUS: PLANNED / DO NOT BUILD YET** *(Parked until explicitly promoted)*
+- **Design Intent:** Third major biome—crisp autumn birch forests, wind-carved stone peaks, vertical overlooks, and frontier watch-cabins (candidate biome for evaluating an optional Tiled `.tmj` outdoor map importer).
+- **Planned Features:**
+  - Elevated ridge paths, rope bridges, scenic vista discoveries, and scarce deliberate highland encounters.
+  - **Ranger / Bow Mentorship:** Unlocks first access to `Yew Recurve Bow` (`availability: 'ranger_mentor'`, `regionTier: 3`, earned via Ranger trial rather than village shop dump) and links into the **Ranger / Bow** track of `feature-levelup-abilities` (3–4 tangible bow/charged-shot moves).
+- **Technical Contract:**
+  - Self-contained pack under `src/data/packs/region3AmberpineRidge/` with save-safe state slice and `en` + `it` `registerLocaleSlice`.
+
+---
+
+### 6. `pack-maple-cottage` — Maple Lane Cottage Purchase & Modest Furnishing (*Fable*-Style)
+- **STATUS: PLANNED / DO NOT BUILD YET** *(Parked until explicitly promoted)*
+- **Design Intent:** Turn the empty stone-and-timber cottage across Alderbrook's eastern brook into an opt-in, cozy, chore-free player home (completing `sq_maple_cottage` without forced upkeep taxes or daily meters).
+- **Planned Features:**
+  - Deed purchase via Mirella, enterable cottage interior with modest furniture/trophy slots (display Vault relics, weapon rack, warm hearth rest, stash chest), and optional companion move-in hook for `dlc-hearts-and-flings`.
+- **Technical Contract:**
+  - Self-contained pack under `src/data/packs/mapleCottage/` with isolated `packs.pack_maple_cottage` save slice and safe default hydration.
+
+---
+
+### 7. `feature-levelup-abilities` — Organic Ability & Discipline Tracks (Linked to Mentors)
+- **STATUS: PLANNED / DO NOT BUILD YET** *(Parked until explicitly promoted)*
+- **Locked Direction:** Compact **active stance / technique unlocks** (*Ghost of Tsushima* / *Sekiro*-inspired — **3–4 tangible moves/forms per track** wired into `abilityVfxTier` `1 -> 3`, **zero `+2% damage` spreadsheet filler**), strictly classless and freely swappable regardless of starter appearance.
+- **Linked Discipline Mentor Tracks:**
+  - **Arcane / Runesmith Track** *(via `pack-region2-saltwood-coast`)*: Expanded `Fire` / `Frost` / `Shadow` Rune forms + `Ashwood Focus Staff` mastery.
+  - **Shadow / Shinobi Track** *(via `pack-shadow-cellar-shinobi`)*: Crouched backstab crit, smoke-bomb disengage, shadow-step ambush + dual-dagger mastery.
+  - **Warrior & Monster-Hunter Track** *(via `pack-monster-contracts`)*: Guard-crushing heavy cleave, counter-parry riposte, silvered rune prep + greatsword/silver blade mastery.
+  - **Ranger / Bow Track** *(via `pack-region3-amberpine-ridge`)*: Charged piercing shot, volley fan, evasive step-shot + `Yew Recurve Bow` mastery.
+- **Technical Contract:**
+  - Isolated progression save slice with safe default hydration so existing saves transition smoothly without resetting gear, gold, or quests.
+
+---
+
+### 8. `dlc-living-world-basics` — Alderbrook Leisure & Camp (*RDR2*-Style Hangouts)
+- **STATUS: PLANNED / DO NOT BUILD YET** *(Parked until explicitly promoted)*
 - **Design Intent:** Optional, chore-free world activities that let the player slow down and inhabit Aurelia whenever they want—**no hunger/thirst punishments, no daily deadlines, and no map-icon spam.**
 - **Planned Features:**
   - **1-Button River Fishing Minigame:** Cast by Alderbrook’s brook or hillside stream with a crisp timing pull; 4 common regional fish + 1 rare **`"Old Whisker"`** trophy fish.
@@ -42,94 +140,22 @@ Every entry below is designed as a self-contained **Personal DLC Pack** under `s
 
 ---
 
-### 2. `dlc-hearts-and-flings` — Romance, Flirting & World Flings (*Witcher 3* × *Fable*)
-- **STATUS: PLANNED / DO NOT BUILD YET**
-- **Design Intent:** Steamy, romantic, playful PG-13 / soft-R adult romance supporting both lighthearted world flings and slow-burn companion arcs (culminating in optional move-in at Maple Lane Cottage)—tasteful and suggestive with **no explicit NSFW anatomy or graphic prose**.
+### 9. `dlc-hearts-and-flings` — Romance, Flirting & World Flings (*Witcher 3* × *Fable*)
+- **STATUS: PLANNED / DO NOT BUILD YET** *(Parked until explicitly promoted)*
+- **Design Intent:** Steamy, romantic, playful PG-13 / soft-R adult romance supporting both lighthearted world flings and slow-burn companion arcs (culminating in optional move-in at `pack-maple-cottage`)—tasteful and suggestive with **no explicit NSFW anatomy or graphic prose**.
 - **Reusable Cutscene Director — Multi-Beat `RomanticSceneSequence` (~8–15s, Skippable/Pause-Safe Anytime, Strict Stepped Pixel Lighting / Zero Mixels):**
   1. **Door & Approach:** Both characters enter the inn room or bedroom; door latches shut, curtains draw gently, with an optional hearth/wine toast beat for slow-burn arcs.
   2. **Disarm & Gear Props:** Player visibly sheds equipped cloak, hat/mask, weapon, and boots—rendering those **actual equipped item sprites/icons** draped across a chair and floor mat inside the room.
   3. **Embrace & Kiss (Dedicated `32×40` Frames):** Custom 2–3 frame close-contact lean/kiss animation with closed eyes, optional loosened/hair-down look, warm blush pixels, and a subtle stepped heart/spark cue.
   4. **Dimmed Curtain Silhouette Transition (Replaces Abrupt Solid Black):** Bedside candle steps down through quantized amber rings while a warm backlit **pixel-art silhouette panel** (`~128×72` / `160×90` virtual grid) plays briefly behind the inn screen/curtain—two intertwined shadows leaning together, gentle curtain sway, candle puffing out, and subtle time advance (`Dusk -> Dawn`).
-  5. **Morning-After Staging:** Both characters wake **tucked under a rumpled quilt together** (never standing stiffly at the doorway) with messy/bedhead hair variants, angled sunrise dust shafts, melted candle stub, wine glasses/gear resting on the chair, a playful or tender **`EN`/`IT` gender-reactive (`bodyFrame`)** morning-after quip, and a temporary **`Well Rested`** buff. Stepping out of bed cleanly re-equips the player's outfit.
+  5. **Morning-After Staging:** Both characters wake **tucked under a rumpled quilt together** (never standing stiffly at the doorway) using **1 shared tousled/bedhead hair tweak rule + live palette swap** (never separate hand-authored sheets per hairstyle × NPC combo), angled sunrise dust shafts, melted candle stub, wine glasses/gear resting on the chair, a playful or tender **`EN`/`IT` gender-reactive (`bodyFrame`)** morning-after quip, and a temporary **`Well Rested`** buff. Stepping out of bed cleanly re-equips the player's outfit.
 - **Mood Profiles, Settings & Audio Hooks:**
   - **`mood: "playful_fling" | "slowburn_romance"`:** Flings play brisk and cheeky (kicked-off boots, snappy pacing); slow-burn arcs add the hearth toast beat, gentler pacing, and closer morning-after framing.
   - **Preference Toggle:** `sceneStyle: "cinematic" | "quick_fade"` in UI preferences so players can toggle between the full pixel vignette and a brisk shortcut anytime.
   - **Audio Hook Placeholders (`AudioSystem` / `pack-audio-sfx`):** `door_latch`, `cloak_rustle`, `candle_puff`, `floor_bed_creak`, `hearth_crackle`, and `dawn_chime`.
 - **Technical & Modularity Contract:**
-  - **Universal Palette-Swap Reuse:** Silhouette panel, embrace frames, and bedhead/quilt staging dynamically sample the live player (`bodyFrame`, skin, hair color/style) and any NPC/DLC partner's `CharacterAppearance` so future companions, flings, and homes (`Maple Lane Cottage`) inherit the cutscene director with zero hand-authored duplicates.
+  - **Universal Palette-Swap Reuse:** Silhouette panel, embrace frames, and bedhead/quilt staging dynamically sample the live player (`bodyFrame`, skin, hair color/style) and any NPC/DLC partner's `CharacterAppearance` so future companions, flings, and homes (`pack-maple-cottage`) inherit the cutscene director with zero hand-authored duplicates.
   - Data-driven **`RomanceProfile`** registry (`kind: "fling" | "slowburn"`, mood default, attraction tags, `en`/`it` gender-aware flirt/banter/morning-after keys via `registerLocaleSlice`).
   - Clean relationship state flow: `stranger -> intrigued -> flirting -> fling_seen | dating -> partner`, plus subtle town gossip reactions across Alderbrook.
   - Isolated save slice (`packs.dlc_hearts_and_flings`, including `sceneStyle: "cinematic"` default) with save-safe migration/hydration for existing saves.
   - Zero grindy HUD meters—surface only a subtle pixel-heart icon on flirt dialogue options.
-
----
-
-### 3. `feature-levelup-abilities` — Organic Ability & Discipline Tracks (Linked to Mentors)
-- **STATUS: PLANNED / DO NOT BUILD YET**
-- **Design Intent:** Reward exploring Vaults and discovering discipline mentors across Aurelia with **3–4 tangible moves/forms per track** (**zero `+2% damage` filler**), while keeping the game **strictly classless** (every move/technique is freely learnable and swappable regardless of starter appearance).
-- **Linked Discipline Mentor Tracks:**
-  - **Arcane / Runesmith Track** *(unlocked via `pack-region2-saltwood-coast`)*: Expanded `Fire` / `Frost` / `Shadow` Rune forms (`abilityVfxTier` 1->3 hooks) + `Ashwood Focus Staff` mastery.
-  - **Ranger / Bow Track** *(unlocked via `pack-region3-amberpine-ridge`)*: Charged piercing shot, volley fan, evasive step-shot + `Yew Recurve Bow` mastery.
-  - **Shadow / Shinobi Track** *(unlocked via `pack-shadow-cellar-shinobi`)*: Crouched backstab crit, smoke-bomb disengage, shadow-step ambush + `Duskwood Dirk` / `Twin Night-Steel Tanto` mastery.
-  - **Warrior & Monster-Hunter Track** *(unlocked via `pack-monster-contracts` / regional sellsword mentors)*: Guard-crushing heavy cleave, counter-parry riposte, silvered rune oil prep + `Sellsword's Greatsword` / `Silvered Hunter's Blade` mastery.
-- **Open Design Options (To Pick When Ready):**
-  - ***Witcher 3* style:** Compact active equipped move slots to prevent menu bloat.
-  - ***Ghost of Tsushima* style:** Unlockable combat **stances / technique forms** earned through mentors, shrines, and Vault milestones.
-- **Technical Contract:**
-  - Isolated progression save slice with safe default hydration so existing saves transition smoothly without resetting gear, gold, or quests.
-
----
-
-### 4. `pack-world-map-signposts` — World Map Fast-Travel & Road Encounters
-- **STATUS: PLANNED / DO NOT BUILD YET**
-- **Design Intent:** Seamless, uncluttered travel between discovered regions, towns, and Vaults using physical crossroads signposts and a crisp pixel-art World Map parchment overlay (zero map-icon spam).
-- **Planned Features:**
-  - Interactive crossroads signposts unlock regional fast-travel pins as you discover them (`Alderbrook`, `Vault I`, `Saltwood Coast`, `Amberpine Ridge`, etc.).
-  - 2–3 compact, optional roadside vignettes/encounters (wandering peddler, broken shrine, campfire rumor) that can be skipped cleanly when you just want to travel.
-- **Technical Contract:**
-  - Isolated save slice (`packs.pack_world_map_signposts`) tracking `discoveredNodes` and one-shot road encounters with safe default hydration.
-
----
-
-### 5. `pack-region2-saltwood-coast` — Saltwood Coast, Sea-Cave Vault II & Arcane Mentorship
-- **STATUS: PLANNED / DO NOT BUILD YET**
-- **Design Intent:** Second major biome—sun-bleached turquoise coastal cliffs, a lantern-lit fishing harbor, tide-shifted sea-cave **Vault II**, and deep ties to Runesmith Maren Kael's scholar network.
-- **Planned Features:**
-  - Coastal town + cliffside trail + tide-level **Vault II** spatial puzzles (zero hallway mob grinding).
-  - **Arcane / Runesmith Mentorship:** Unlocks first access to `Ashwood Focus Staff`, `Runesmith's Coat`, `Wide-Brimmed Witch Hat`, `Starlight Circlet` (`availability: 'arcane_mentor' | 'region2'`), and links directly into the **Arcane / Runesmith** track of `feature-levelup-abilities` (3–4 tangible Rune/staff moves).
-  - Harbor shop obeys the anti-bloat cap (max 2–3 unique coastal pieces + dyes/consumables).
-- **Technical Contract:**
-  - Self-contained pack under `src/data/packs/region2SaltwoodCoast/` with save-safe state slice and `en` + `it` `registerLocaleSlice`.
-
----
-
-### 6. `pack-region3-amberpine-ridge` — Amberpine Ridge Highlands & Ranger Mentorship
-- **STATUS: PLANNED / DO NOT BUILD YET**
-- **Design Intent:** Third major biome—crisp autumn birch forests, wind-carved stone peaks, vertical overlooks, and frontier watch-cabins.
-- **Planned Features:**
-  - Elevated ridge paths, rope bridges, scenic vista discoveries, and scarce deliberate highland encounters.
-  - **Ranger / Bow Mentorship:** Unlocks first access to `Yew Recurve Bow` (`availability: 'ranger_mentor'`, `regionTier: 3`) and links directly into the **Ranger / Bow** track of `feature-levelup-abilities` (3–4 tangible bow/charged-shot moves).
-- **Technical Contract:**
-  - Self-contained pack under `src/data/packs/region3AmberpineRidge/` with save-safe state slice and `en` + `it` `registerLocaleSlice`.
-
----
-
-### 7. `pack-shadow-cellar-shinobi` — Lantern Alleys, Shadow Cellar & Shinobi Mentorship
-- **STATUS: PLANNED / DO NOT BUILD YET**
-- **Design Intent:** Gritty lantern-lit back alleys and a hidden rogue cellar (*Tenchu 2* × *Metin 2* vibe) introducing lightweight tactile stealth without frustrating instant-fail missions.
-- **Planned Features:**
-  - Shadow-pocket stealth awareness (stepped pixel light-cone / shadow cover), crouched backstab crits, smoke bombs, and lockable alley grates.
-  - **Shadow / Shinobi Mentorship:** Unlocks first access to `Duskwood Dirk`, `Twin Night-Steel Tanto`, `Shadowblade Mask & Cowl`, `Fluttering Shinobi Scarf`, `Shadow-Strap Shinobi Wrap`, and `Midnight Cape` (`availability: 'shadow_mentor'`), linking directly into the **Shadow / Shinobi** track of `feature-levelup-abilities` (3–4 tangible dual-dagger & stealth moves).
-- **Technical Contract:**
-  - Self-contained pack under `src/data/packs/shadowCellarShinobi/` with save-safe state slice and `en` + `it` `registerLocaleSlice`.
-
----
-
-### 8. `pack-monster-contracts` — Regional Hunt Boards (*Witcher*-Style Contracts)
-- **STATUS: PLANNED / DO NOT BUILD YET**
-- **Design Intent:** Reusable village notice-board hunts (**1–2 bespoke contracts per region**—never repetitive radiant fetch quests) rewarding preparation, Rune counters, and morally grey choices.
-- **Planned Features:**
-  - Crisp 5-step tactile loop: inspect 1 visual clue at the scene -> follow tracks -> prep the right Rune / forged gear -> duel a unique non-respawning mini-boss -> **slay or spare** resolution with short town reactivity.
-  - Unlocks Monster-Hunter & heavy sellsword mentor rewards (`Silvered Hunter's Blade`, `Wolf-Studded Longcoat`, `Weathered Hunter's Cowl`, `Hunter's Shoulder Cape`, `Sellsword's Greatsword`, `Oathguard Brigandine` via `availability: 'hunter_mentor' | 'warrior_mentor'`), linking cleanly into `feature-levelup-abilities`.
-- **Technical Contract:**
-  - Self-contained pack under `src/data/packs/monsterContracts/` with save-safe contract status slice and `en` + `it` `registerLocaleSlice`.
