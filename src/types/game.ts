@@ -173,7 +173,8 @@ export interface InventoryItemInstance {
   rune: RuneElement;
 }
 
-export type ActiveModal = null | 'journal' | 'inventory' | 'tailor' | 'forge';
+export type ActiveModal = null | 'journal' | 'inventory' | 'tailor' | 'forge' | 'shop';
+export type InventoryTab = 'all' | 'gear' | 'items' | 'techniques';
 
 export type NpcRole = 'villager' | 'companion' | 'merchant' | 'romance' | 'guard';
 export type NpcBehavior = 'idle' | 'smith' | 'bard' | 'patrol' | 'watch' | 'cat';

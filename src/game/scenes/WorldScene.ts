@@ -43,6 +43,11 @@ export class WorldScene extends Phaser.Scene {
     r: Phaser.Input.Keyboard.Key;
     h: Phaser.Input.Keyboard.Key;
     v: Phaser.Input.Keyboard.Key;
+    c: Phaser.Input.Keyboard.Key;
+    k: Phaser.Input.Keyboard.Key;
+    one: Phaser.Input.Keyboard.Key;
+    two: Phaser.Input.Keyboard.Key;
+    three: Phaser.Input.Keyboard.Key;
     space: Phaser.Input.Keyboard.Key;
     enter: Phaser.Input.Keyboard.Key;
     j: Phaser.Input.Keyboard.Key;
@@ -288,10 +293,9 @@ export class WorldScene extends Phaser.Scene {
     };
     this.scale.on(Phaser.Scale.Events.RESIZE, onResize);
 
-    // 8. Input bindings (enableCapture=false so HTML inputs like Character Creator NEVER lose keys!)
+    // 8. Input bindings (enableCapture=false so HTML inputs & DialogueOverlay NEVER lose keys!)
     const kb = this.input.keyboard!;
     this.cursors = kb.createCursorKeys();
-    kb.clearCaptures();
     this.keys = {
       w: kb.addKey(Phaser.Input.Keyboard.KeyCodes.W, false),
       a: kb.addKey(Phaser.Input.Keyboard.KeyCodes.A, false),
@@ -303,6 +307,11 @@ export class WorldScene extends Phaser.Scene {
       r: kb.addKey(Phaser.Input.Keyboard.KeyCodes.R, false),
       h: kb.addKey(Phaser.Input.Keyboard.KeyCodes.H, false),
       v: kb.addKey(Phaser.Input.Keyboard.KeyCodes.V, false),
+      c: kb.addKey(Phaser.Input.Keyboard.KeyCodes.C, false),
+      k: kb.addKey(Phaser.Input.Keyboard.KeyCodes.K, false),
+      one: kb.addKey(Phaser.Input.Keyboard.KeyCodes.ONE, false),
+      two: kb.addKey(Phaser.Input.Keyboard.KeyCodes.TWO, false),
+      three: kb.addKey(Phaser.Input.Keyboard.KeyCodes.THREE, false),
       space: kb.addKey(Phaser.Input.Keyboard.KeyCodes.SPACE, false),
       enter: kb.addKey(Phaser.Input.Keyboard.KeyCodes.ENTER, false),
       j: kb.addKey(Phaser.Input.Keyboard.KeyCodes.J, false),
@@ -310,6 +319,7 @@ export class WorldScene extends Phaser.Scene {
       t: kb.addKey(Phaser.Input.Keyboard.KeyCodes.T, false),
       esc: kb.addKey(Phaser.Input.Keyboard.KeyCodes.ESC, false),
     };
+    kb.clearCaptures();
 
     // Mouse controls: Left-Click = Strike, Right-Click = Cast Active Rune
     this.input.mouse?.disableContextMenu();
@@ -342,6 +352,16 @@ export class WorldScene extends Phaser.Scene {
         if (this.scene.isActive()) {
           this.scene.restart();
         }
+      }),
+      gameEvents.on('ability:triggerSlot', ({ slotIndex }) => {
+        if (!this.scene.isActive()) return;
+        const st = useGameStore.getState();
+        if (st.isWorldInputLocked() || st.examineNotice) return;
+        this.combatSystem.tryTriggerTechniqueSlot(slotIndex);
+      }),
+      gameEvents.on('ability:cooldownsCleared', () => {
+        if (!this.scene.isActive()) return;
+        this.combatSystem.clearTechniqueCooldowns();
       }),
     );
 
@@ -726,10 +746,17 @@ export class WorldScene extends Phaser.Scene {
       }
     }
 
-    // Hotkeys when playing (Gear 'I', Journal 'J', Time of Day 'T', Rune Cycle 'R', Heal 'H')
-    if (store.screen === 'playing' && !store.activeDialogue) {
+    // Hotkeys when playing (Gear 'I', Journal 'J', Techniques 'K', Time 'T', Rune 'R', Heal 'H', Dev VFX 'V')
+    const isDev = Boolean((import.meta as unknown as { env?: { DEV?: boolean } }).env?.DEV);
+    if (store.screen === 'playing' && !store.activeDialogue && !this.isEditableElementFocused()) {
       if (Phaser.Input.Keyboard.JustDown(this.keys.i)) {
         store.toggleModal('inventory');
+      }
+      if (
+        Phaser.Input.Keyboard.JustDown(this.keys.k) &&
+        (store.unlockedTechniques.length > 0 || isDev)
+      ) {
+        store.openTechniquesView();
       }
       if (Phaser.Input.Keyboard.JustDown(this.keys.j)) {
         store.toggleModal('journal');
@@ -743,7 +770,7 @@ export class WorldScene extends Phaser.Scene {
       if (Phaser.Input.Keyboard.JustDown(this.keys.h) && !store.activeModal) {
         store.quickHeal();
       }
-      if (Phaser.Input.Keyboard.JustDown(this.keys.v) && !store.activeModal) {
+      if (isDev && Phaser.Input.Keyboard.JustDown(this.keys.v) && !store.activeModal) {
         store.cycleAbilityVfxTier();
       }
       if (Phaser.Input.Keyboard.JustDown(this.keys.esc) && store.activeModal) {
@@ -796,7 +823,7 @@ export class WorldScene extends Phaser.Scene {
       return;
     }
 
-    // Real-time Action Combat & Direct Elemental Rune Casts
+    // Real-time Action Combat, Elemental Rune Casts & Minimal Ability Spine Inputs
     if (Phaser.Input.Keyboard.JustDown(this.keys.f)) {
       if (store.examineNotice) store.closeExamine();
       this.combatSystem.tryPrimaryAttack();
@@ -804,6 +831,29 @@ export class WorldScene extends Phaser.Scene {
     if (Phaser.Input.Keyboard.JustDown(this.keys.q)) {
       if (store.examineNotice) store.closeExamine();
       this.combatSystem.tryCastRune();
+    }
+    if (
+      Phaser.Input.Keyboard.JustDown(this.keys.c) &&
+      store.unlockedTechniques.includes('tech_shadow_crouch')
+    ) {
+      if (store.examineNotice) store.closeExamine();
+      store.setCrouching(!store.isCrouching);
+    }
+    if (!store.examineNotice) {
+      if (Phaser.Input.Keyboard.JustDown(this.keys.one)) {
+        this.combatSystem.tryTriggerTechniqueSlot(0);
+      } else if (Phaser.Input.Keyboard.JustDown(this.keys.two)) {
+        this.combatSystem.tryTriggerTechniqueSlot(1);
+      } else if (Phaser.Input.Keyboard.JustDown(this.keys.three)) {
+        this.combatSystem.tryTriggerTechniqueSlot(2);
+      }
+    }
+
+    // Visual pixel crouch squash synced to live crouch state
+    const crouchingNow = useGameStore.getState().isCrouching;
+    const targetScaleY = crouchingNow ? 0.92 : 1;
+    if (this.player.scaleY !== targetScaleY) {
+      this.player.setScale(1, targetScaleY);
     }
 
     // Smooth 8-directional Zelda/Stardew movement (+ snappy Space dodge-roll!)
@@ -825,8 +875,14 @@ export class WorldScene extends Phaser.Scene {
     } else if (vx !== 0 || vy !== 0) {
       if (store.examineNotice) store.closeExamine();
       const len = Math.hypot(vx, vy);
-      vx = (vx / len) * PLAYER_SPEED;
-      vy = (vy / len) * PLAYER_SPEED;
+      const crouchMult = crouchingNow
+        ? store.getEffectiveTechniqueTier('tech_shadow_crouch') >= 2
+          ? 0.72
+          : 0.62
+        : 1;
+      const moveSpeed = PLAYER_SPEED * crouchMult;
+      vx = (vx / len) * moveSpeed;
+      vy = (vy / len) * moveSpeed;
       this.player.setVelocity(vx, vy);
 
       if (Math.abs(vx) > Math.abs(vy)) {
@@ -836,12 +892,14 @@ export class WorldScene extends Phaser.Scene {
       }
       this.player.play(`${this.playerSheetKey}_walk_${this.facing}`, true);
 
-      // Tactile footstep dust / tall-grass rustle + surface-aware foley (+ water-edge ripple!)
+      // Tactile footstep dust / tall-grass rustle + surface-aware foley (quiet & dustless while crouched!)
       const tx = Math.floor(this.player.x / TILE_SIZE);
       const ty = Math.floor(this.player.y / TILE_SIZE);
       const tileType: GroundTileType = this.mapDef.ground[ty]?.[tx] ?? 'grass';
-      this.ambiance.spawnStepFeedback(this.player.x, this.player.y, tileType, delta);
-      audioSystem.playStep(tileType, this.mapDef.id === 'vault1_cistern');
+      if (!crouchingNow) {
+        this.ambiance.spawnStepFeedback(this.player.x, this.player.y, tileType, delta);
+        audioSystem.playStep(tileType, this.mapDef.id === 'vault1_cistern');
+      }
 
       // Subtle shoreline water ripple when stepping right along a brook/canal bank
       const touchesWater =

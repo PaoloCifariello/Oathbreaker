@@ -7,6 +7,7 @@ import { gameEvents } from '@/game/events';
 import type { CombatAudioKind } from '@/game/systems/AudioSystem';
 import { translate } from '@/i18n';
 import { useGameStore } from '@/store/gameStore';
+import { getTechniqueById } from '@/systems/abilities';
 import type {
   AbilityVfxTier,
   Direction,
@@ -109,6 +110,30 @@ export interface ActionCombatCallbacks {
   ) => void;
 }
 
+export interface TechniqueExecutionContext {
+  scene: Phaser.Scene;
+  player: Phaser.Physics.Arcade.Sprite;
+  tier: AbilityVfxTier;
+  dx: number;
+  dy: number;
+  dir: Direction;
+  aimWorldX?: number;
+  aimWorldY?: number;
+}
+
+export type TechniqueHandler = (ctx: TechniqueExecutionContext) => boolean;
+
+const techniqueHandlers = new Map<string, TechniqueHandler>();
+
+/**
+ * Registers a runtime execution handler for a specific active technique ID.
+ * Pass B packs (Shadow Cellar, Arcane, Warrior, Ranger) plug their move VFX/logic in here
+ * without coupling core ActionCombatSystem to scenario packs.
+ */
+export function registerTechniqueHandler(techniqueId: string, handler: TechniqueHandler): void {
+  techniqueHandlers.set(techniqueId, handler);
+}
+
 function vecToCardinalDir(dx: number, dy: number): Direction {
   if (Math.abs(dx) > Math.abs(dy)) return dx < 0 ? 'left' : 'right';
   return dy < 0 ? 'up' : 'down';
@@ -154,6 +179,9 @@ export class ActionCombatSystem {
   private hitStopMs = 0;
   private isSafeZone = false;
   private recoveringFromDefeat = false;
+
+  private techniqueCooldownsMs = new Map<string, number>();
+  private cooldownHudSyncAccumMs = 0;
 
   constructor(scene: Phaser.Scene, callbacks: ActionCombatCallbacks = {}) {
     this.scene = scene;
@@ -319,9 +347,13 @@ export class ActionCombatSystem {
     if (this.rollCooldownMs > 0 || this.rollActiveMs > 0 || this.recoveringFromDefeat) {
       return false;
     }
-    // Cancel attack windup cleanly into dodge-roll for crisp action responsiveness
+    // Cancel attack windup & crouch cleanly into dodge-roll for crisp action responsiveness
     this.pendingAttack = null;
     this.lungeActiveMs = 0;
+    const st = useGameStore.getState();
+    if (st.isCrouching) {
+      st.setCrouching(false);
+    }
 
     let dx = moveDx;
     let dy = moveDy;
@@ -393,7 +425,11 @@ export class ActionCombatSystem {
       return false;
     }
 
-    const stats = useGameStore.getState().getCombatStats();
+    const st = useGameStore.getState();
+    if (st.isCrouching) {
+      st.setCrouching(false);
+    }
+    const stats = st.getCombatStats();
     const { dx, dy } = this.computeAimVector(aimWorldX, aimWorldY);
     const dir = vecToCardinalDir(dx, dy);
     this.setFacing?.(dir);
@@ -622,6 +658,9 @@ export class ActionCombatSystem {
       st.pushToast('No elemental rune attuned yet', 'clue');
       return false;
     }
+    if (st.isCrouching) {
+      st.setCrouching(false);
+    }
 
     const tier = st.abilityVfxTier;
     this.runeCooldownMs = element === 'shadow' ? 620 : 420;
@@ -652,6 +691,90 @@ export class ActionCombatSystem {
 
     this.castFrostRune(dx, dy, tier, stats.attack);
     return true;
+  }
+
+  /** Trigger equipped active technique slot `0 | 1 | 2` (`[1]` / `[2]` / `[3]` or HUD pip click) */
+  tryTriggerTechniqueSlot(
+    slotIndex: 0 | 1 | 2,
+    aimWorldX?: number,
+    aimWorldY?: number,
+  ): boolean {
+    if (this.recoveringFromDefeat) return false;
+    const st = useGameStore.getState();
+    const techId = st.equippedTechniques[slotIndex];
+    if (!techId || !st.unlockedTechniques.includes(techId)) return false;
+
+    const def = getTechniqueById(techId);
+    if (def && def.kind !== 'active') return false;
+    if (this.isSafeZone && !def?.allowInStealth) return false;
+
+    const remaining = this.techniqueCooldownsMs.get(techId) ?? 0;
+    if (remaining > 0) {
+      const label = def ? this.callout(def.nameKey, def.id) : techId;
+      st.pushToast(
+        translate('toast.techniqueCooldown', st.locale, st.bodyFrame, { name: label }),
+        'clue',
+      );
+      return false;
+    }
+
+    if (!def?.allowInStealth && st.isCrouching) {
+      st.setCrouching(false);
+    }
+
+    const { dx, dy } = this.computeAimVector(aimWorldX, aimWorldY);
+    const dir = vecToCardinalDir(dx, dy);
+    this.setFacing?.(dir);
+    const tier = st.getEffectiveTechniqueTier(techId);
+
+    const handler = techniqueHandlers.get(techId);
+    if (handler) {
+      const ok = handler({
+        scene: this.scene,
+        player: this.player,
+        tier,
+        dx,
+        dy,
+        dir,
+        aimWorldX,
+        aimWorldY,
+      });
+      if (!ok) return false;
+    } else {
+      // Minimal default stepped-pixel cue when testing spine hooks before Pass B handlers are registered
+      this.spawnDustBurst(this.player.x, this.player.y - 8, 0xb28cff, 6);
+      this.callbacks.onAudioEvent?.('rune', { element: 'shadow' });
+    }
+
+    const cdMs = def?.cooldownMs ?? 6000;
+    if (cdMs > 0) {
+      this.techniqueCooldownsMs.set(techId, cdMs);
+      this.syncCooldownsToStore();
+    }
+
+    gameEvents.emit('ability:techniqueExecuted', {
+      techniqueId: techId,
+      tier,
+      x: this.player.x,
+      y: this.player.y - 8,
+      dx,
+      dy,
+    });
+    return true;
+  }
+
+  clearTechniqueCooldowns(): void {
+    if (this.techniqueCooldownsMs.size === 0) return;
+    this.techniqueCooldownsMs.clear();
+    this.syncCooldownsToStore();
+  }
+
+  private syncCooldownsToStore(): void {
+    const out: Record<string, number> = {};
+    for (const [id, ms] of this.techniqueCooldownsMs.entries()) {
+      if (ms > 0) out[id] = Math.ceil(ms);
+    }
+    useGameStore.getState().setTechniqueCooldowns(out);
   }
 
   private castFireRune(
@@ -1218,7 +1341,11 @@ export class ActionCombatSystem {
   update(delta: number, locked: boolean, isWalking = false): void {
     // Sync player depth to live Y before positioning weapon rig so upward movement/lunges never lag by 1 frame
     this.player.setDepth(this.player.y);
-    const stats = useGameStore.getState().getCombatStats();
+    const st = useGameStore.getState();
+    if (st.isCrouching) {
+      st.setCrouching(false);
+    }
+    const stats = st.getCombatStats();
     this.weaponRig?.sync(
       delta,
       this.player.x,
@@ -1252,6 +1379,24 @@ export class ActionCombatSystem {
         this.player.setTint(0xfff0b3);
       } else if (this.riposteReadyMs === 0 && this.playerInvulnMs <= 0) {
         this.player.clearTint();
+      }
+    }
+
+    if (this.techniqueCooldownsMs.size > 0) {
+      let changed = false;
+      for (const [id, ms] of this.techniqueCooldownsMs.entries()) {
+        const next = Math.max(0, ms - delta);
+        if (next <= 0) {
+          this.techniqueCooldownsMs.delete(id);
+          changed = true;
+        } else {
+          this.techniqueCooldownsMs.set(id, next);
+        }
+      }
+      this.cooldownHudSyncAccumMs += delta;
+      if (changed || this.cooldownHudSyncAccumMs >= 120) {
+        this.cooldownHudSyncAccumMs = 0;
+        this.syncCooldownsToStore();
       }
     }
 
@@ -1704,6 +1849,8 @@ export class ActionCombatSystem {
       }
     }
     this.enemies = [];
+    this.techniqueCooldownsMs.clear();
+    useGameStore.getState().setTechniqueCooldowns({});
     useGameStore.getState().setBossHud(null);
   }
 }

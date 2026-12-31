@@ -16,6 +16,10 @@ export interface VisualShopModalProps {
   stockIds: string[];
   enableDyeVat?: boolean;
   dyeCost?: number;
+  /** Optional curated subset of OUTFIT_RAMPS indices to display in the Dye Vat */
+  allowedOutfitDyeIndices?: number[];
+  /** Optional curated subset of CLOAK_RAMPS indices to display in the Dye Vat */
+  allowedCloakDyeIndices?: number[];
 }
 
 type ShopCategory = 'all' | 'weapon' | 'armor' | 'headgear' | 'cloak' | 'consumable';
@@ -46,6 +50,8 @@ export function VisualShopModal({
   stockIds,
   enableDyeVat = false,
   dyeCost = 12,
+  allowedOutfitDyeIndices,
+  allowedCloakDyeIndices,
 }: VisualShopModalProps) {
   const { t } = useI18n();
   const assetsReady = useAssetsReady();
@@ -485,30 +491,37 @@ export function VisualShopModal({
                 <div>
                   <div className="field-label">{t('shop.dyeTunic', { cost: dyeCost })}</div>
                   <div className="dye-swatch-grid">
-                    {OUTFIT_RAMPS.map((ramp, idx) => {
-                      const isCurrent = appearance.outfitColorIndex === idx;
-                      const isSel = selectedDye?.target === 'tunic' && selectedDye.idx === idx;
-                      return (
-                        <button
-                          key={ramp.name}
-                          type="button"
-                          className={`dye-tile ${isSel || isCurrent ? 'active' : ''}`}
-                          onMouseEnter={() => setPreviewDye({ target: 'tunic', idx })}
-                          onMouseLeave={() => setPreviewDye(null)}
-                          onClick={() => setSelectedDye({ target: 'tunic', idx })}
-                        >
-                          <span
-                            className="dye-swatch-block"
-                            style={{
-                              background: `linear-gradient(135deg, ${ramp.highlight} 0%, ${ramp.base} 55%, ${ramp.shadow} 100%)`,
-                              borderColor: ramp.outline,
-                            }}
-                          />
-                          <span className="dye-tile-name">{ramp.name}</span>
-                          {isCurrent && <span className="tile-badge-owned">{t('shop.currentColor')}</span>}
-                        </button>
-                      );
-                    })}
+                    {OUTFIT_RAMPS.map((ramp, idx) => ({ ramp, idx }))
+                      .filter(
+                        ({ idx }) =>
+                          !allowedOutfitDyeIndices || allowedOutfitDyeIndices.includes(idx),
+                      )
+                      .map(({ ramp, idx }) => {
+                        const isCurrent = appearance.outfitColorIndex === idx;
+                        const isSel = selectedDye?.target === 'tunic' && selectedDye.idx === idx;
+                        return (
+                          <button
+                            key={ramp.name}
+                            type="button"
+                            className={`dye-tile ${isSel || isCurrent ? 'active' : ''}`}
+                            onMouseEnter={() => setPreviewDye({ target: 'tunic', idx })}
+                            onMouseLeave={() => setPreviewDye(null)}
+                            onClick={() => setSelectedDye({ target: 'tunic', idx })}
+                          >
+                            <span
+                              className="dye-swatch-block"
+                              style={{
+                                background: `linear-gradient(135deg, ${ramp.highlight} 0%, ${ramp.base} 55%, ${ramp.shadow} 100%)`,
+                                borderColor: ramp.outline,
+                              }}
+                            />
+                            <span className="dye-tile-name">{ramp.name}</span>
+                            {isCurrent && (
+                              <span className="tile-badge-owned">{t('shop.currentColor')}</span>
+                            )}
+                          </button>
+                        );
+                      })}
                   </div>
                 </div>
 
@@ -518,31 +531,39 @@ export function VisualShopModal({
                     {!equipped.cloak && <span className="muted-slot">({t('shop.needCloak')})</span>}
                   </div>
                   <div className="dye-swatch-grid">
-                    {CLOAK_RAMPS.map((ramp, idx) => {
-                      const isCurrent = Boolean(equipped.cloak) && appearance.cloakColorIndex === idx;
-                      const isSel = selectedDye?.target === 'cloak' && selectedDye.idx === idx;
-                      return (
-                        <button
-                          key={ramp.name}
-                          type="button"
-                          className={`dye-tile ${isSel || isCurrent ? 'active' : ''}`}
-                          disabled={!equipped.cloak}
-                          onMouseEnter={() => setPreviewDye({ target: 'cloak', idx })}
-                          onMouseLeave={() => setPreviewDye(null)}
-                          onClick={() => setSelectedDye({ target: 'cloak', idx })}
-                        >
-                          <span
-                            className="dye-swatch-block"
-                            style={{
-                              background: `linear-gradient(135deg, ${ramp.highlight} 0%, ${ramp.base} 55%, ${ramp.shadow} 100%)`,
-                              borderColor: ramp.outline,
-                            }}
-                          />
-                          <span className="dye-tile-name">{ramp.name}</span>
-                          {isCurrent && <span className="tile-badge-owned">{t('shop.currentColor')}</span>}
-                        </button>
-                      );
-                    })}
+                    {CLOAK_RAMPS.map((ramp, idx) => ({ ramp, idx }))
+                      .filter(
+                        ({ idx }) =>
+                          !allowedCloakDyeIndices || allowedCloakDyeIndices.includes(idx),
+                      )
+                      .map(({ ramp, idx }) => {
+                        const isCurrent =
+                          Boolean(equipped.cloak) && appearance.cloakColorIndex === idx;
+                        const isSel = selectedDye?.target === 'cloak' && selectedDye.idx === idx;
+                        return (
+                          <button
+                            key={ramp.name}
+                            type="button"
+                            className={`dye-tile ${isSel || isCurrent ? 'active' : ''}`}
+                            disabled={!equipped.cloak}
+                            onMouseEnter={() => setPreviewDye({ target: 'cloak', idx })}
+                            onMouseLeave={() => setPreviewDye(null)}
+                            onClick={() => setSelectedDye({ target: 'cloak', idx })}
+                          >
+                            <span
+                              className="dye-swatch-block"
+                              style={{
+                                background: `linear-gradient(135deg, ${ramp.highlight} 0%, ${ramp.base} 55%, ${ramp.shadow} 100%)`,
+                                borderColor: ramp.outline,
+                              }}
+                            />
+                            <span className="dye-tile-name">{ramp.name}</span>
+                            {isCurrent && (
+                              <span className="tile-badge-owned">{t('shop.currentColor')}</span>
+                            )}
+                          </button>
+                        );
+                      })}
                   </div>
                 </div>
               </div>

@@ -45,10 +45,11 @@ export type NarrativeEffect =
   | { type: 'advanceQuest'; questId: string; stageId: string }
   | { type: 'completeQuest'; questId: string }
   | { type: 'adjustBond'; npcId: string; delta: number }
-  | { type: 'openShop'; shopId: 'tailor' }
+  | { type: 'openShop'; shopId: string }
   | { type: 'openForge' }
   | { type: 'openDoor'; doorFlag: string }
   | { type: 'unlockRune'; element: Exclude<RuneElement, 'none'> }
+  | { type: 'unlockTechnique'; techniqueId: string; autoEquip?: boolean }
   | { type: 'petCat' }
   | { type: 'emitEvent'; event: string; payload?: Record<string, unknown> };
 
@@ -100,4 +101,6 @@ export const ALLOWED_FACT_PREFIXES = [
   'flag.',
   'seen.',
   'vault1.',
+  'ability.',
+  'shadow_cellar.',
 ] as const;

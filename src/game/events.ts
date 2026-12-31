@@ -1,4 +1,4 @@
-import type { CharacterAppearance, RuneElement, TimeOfDay } from '@/types/game';
+import type { AbilityVfxTier, CharacterAppearance, RuneElement, TimeOfDay } from '@/types/game';
 
 type EventMap = {
   'player:appearanceChanged': CharacterAppearance;
@@ -6,6 +6,17 @@ type EventMap = {
   'world:travel': { mapId: string; spawnId: string };
   'action:runeCast': { element: Exclude<RuneElement, 'none'>; x: number; y: number; dx: number; dy: number };
   'action:shadowEcho': { x: number; y: number; durationMs: number };
+  'ability:triggerSlot': { slotIndex: 0 | 1 | 2 };
+  'ability:crouchChanged': { crouching: boolean };
+  'ability:cooldownsCleared': Record<string, never>;
+  'ability:techniqueExecuted': {
+    techniqueId: string;
+    tier: AbilityVfxTier;
+    x: number;
+    y: number;
+    dx: number;
+    dy: number;
+  };
   'fx:petCat': { x: number; y: number };
   'fx:toast': { text: string; tone?: 'gold' | 'clue' | 'affinity' };
 };

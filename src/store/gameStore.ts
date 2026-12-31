@@ -6,9 +6,17 @@ import {
   CREATOR_TUNIC_INDICES,
 } from '@/data/palettes';
 import { ITEM_REGISTRY, PACK_REGISTRY, QUEST_REGISTRY } from '@/data/registries';
+import { hasRegisteredShop } from '@/data/shops';
 import { gameEvents } from '@/game/events';
 import { audioSystem, type AudioSettings } from '@/game/systems/AudioSystem';
 import { getSavedLocale, persistLocale, translate, type LocaleCode } from '@/i18n';
+import {
+  getDisciplineTrackById,
+  getTechniqueById,
+  normalizeEquippedTechniques,
+  type EquippedTechniqueSlots,
+  type StealthVisibilityState,
+} from '@/systems/abilities';
 import {
   buildLiveBlackboard,
   evaluateWhen,
@@ -32,6 +40,7 @@ import type {
   ClueEntry,
   GearSlot,
   InventoryItemInstance,
+  InventoryTab,
   ItemDefinition,
   PronounSet,
   RuneElement,
@@ -44,7 +53,7 @@ import type {
 const SAVE_KEY = 'oath_and_vault_save_v3';
 const DEV_SAVE_KEY = 'oath_and_vault_dev_save_v1';
 const LEGACY_SAVE_KEY_V2 = 'oath_and_vault_save_v2';
-const SCHEMA_VERSION = 5;
+const SCHEMA_VERSION = 6;
 
 export interface ActiveDialogueState {
   speakerId: string;
@@ -114,6 +123,16 @@ export interface GameState {
   activeRune: RuneElement;
   abilityVfxTier: AbilityVfxTier;
 
+  /** Minimal Reusable Ability Spine (persisted v6+, save-safe defaults for older saves) */
+  unlockedTechniques: string[];
+  equippedTechniques: EquippedTechniqueSlots;
+  techniqueTiers: Record<string, AbilityVfxTier>;
+
+  /** Runtime Stealth & Cooldown UI State (not persisted) */
+  isCrouching: boolean;
+  stealthVisibility: StealthVisibilityState;
+  techniqueCooldowns: Record<string, number>;
+
   /** Persisted Scoped Fact Blackboard (seen.*, flag.*, npc.*, pack namespaces) */
   facts: FactBlackboard;
   dialogueTurn: number;
@@ -134,6 +153,8 @@ export interface GameState {
   activeDialogue: ActiveDialogueState | null;
   examineNotice: ExamineNotice | null;
   activeModal: ActiveModal;
+  activeShopId: string | null;
+  inventoryTab: InventoryTab;
   nearbyPrompt: NearbyPrompt | null;
   bossHud: BossHudState | null;
   toasts: ToastMessage[];
@@ -173,7 +194,24 @@ export interface GameState {
   closeDialogue: () => void;
   openModal: (modal: ActiveModal) => void;
   toggleModal: (modal: Exclude<ActiveModal, null>) => void;
+  openShopById: (shopId: string) => void;
+  setInventoryTab: (tab: InventoryTab) => void;
+  openTechniquesView: () => void;
   toggleTrackQuest: (questId: string) => void;
+
+  // Minimal Ability Spine Actions
+  unlockTechnique: (techniqueId: string, autoEquip?: boolean) => boolean;
+  lockTechnique: (techniqueId: string) => boolean;
+  toggleTechniqueUnlock: (techniqueId: string) => boolean;
+  unlockDisciplineTrack: (trackId: string) => string[];
+  equipTechnique: (techniqueId: string, slotIndex?: 0 | 1 | 2) => boolean;
+  unequipTechniqueSlot: (slotIndex: 0 | 1 | 2) => void;
+  setTechniqueTier: (techniqueId: string, tier: AbilityVfxTier) => void;
+  getEffectiveTechniqueTier: (techniqueId: string) => AbilityVfxTier;
+  setCrouching: (crouching: boolean) => void;
+  setStealthVisibility: (vis: StealthVisibilityState) => void;
+  setTechniqueCooldowns: (cooldowns: Record<string, number>) => void;
+  clearAllTechniqueCooldowns: () => void;
 
   // Direct Rune Casting, Ability VFX Tier & Gear Actions
   unlockRune: (element: Exclude<RuneElement, 'none'>) => void;
@@ -420,6 +458,12 @@ export const useGameStore = create<GameState>((set, get) => {
     unlockedRunes: [],
     activeRune: 'none',
     abilityVfxTier: 1,
+    unlockedTechniques: [],
+    equippedTechniques: [null, null, null],
+    techniqueTiers: {},
+    isCrouching: false,
+    stealthVisibility: 'standing',
+    techniqueCooldowns: {},
 
     facts: {},
     dialogueTurn: 0,
@@ -446,6 +490,8 @@ export const useGameStore = create<GameState>((set, get) => {
     activeDialogue: null,
     examineNotice: null,
     activeModal: null,
+    activeShopId: null,
+    inventoryTab: 'all',
     nearbyPrompt: null,
     bossHud: null,
     toasts: [],
@@ -535,6 +581,14 @@ export const useGameStore = create<GameState>((set, get) => {
         cloakDyeIndex: -1,
         unlockedRunes: [],
         activeRune: 'none',
+        unlockedTechniques: [],
+        equippedTechniques: [null, null, null],
+        techniqueTiers: {},
+        isCrouching: false,
+        stealthVisibility: 'standing',
+        techniqueCooldowns: {},
+        activeShopId: null,
+        inventoryTab: 'all',
         facts: {},
         dialogueTurn: 0,
         ruleLastPlayedTurn: {},
@@ -702,6 +756,14 @@ export const useGameStore = create<GameState>((set, get) => {
         cloakDyeIndex: -1,
         unlockedRunes: ['fire', 'frost', 'shadow'],
         activeRune: 'fire',
+        unlockedTechniques: [],
+        equippedTechniques: [null, null, null],
+        techniqueTiers: {},
+        isCrouching: false,
+        stealthVisibility: 'standing',
+        techniqueCooldowns: {},
+        activeShopId: null,
+        inventoryTab: 'all',
         facts: devFacts,
         dialogueTurn: 0,
         ruleLastPlayedTurn: {},
@@ -773,6 +835,8 @@ export const useGameStore = create<GameState>((set, get) => {
         nearbyPrompt: null,
         examineNotice: null,
         bossHud: null,
+        isCrouching: false,
+        stealthVisibility: 'standing',
       });
       gameEvents.emit('world:travel', { mapId, spawnId });
     },
@@ -849,6 +913,14 @@ export const useGameStore = create<GameState>((set, get) => {
           if (subKey === 'twistWitnessed' && typeof value === 'boolean') {
             nextFlags['vault1_twist_witnessed'] = value;
           }
+        }
+        if (fact.startsWith('shadow_cellar.')) {
+          const subKey = fact.slice('shadow_cellar.'.length);
+          const curPack = s.packs['pack-shadow-cellar-shinobi'] ?? {};
+          nextPacks = {
+            ...nextPacks,
+            'pack-shadow-cellar-shinobi': { ...curPack, [subKey]: value },
+          };
         }
 
         return {
@@ -930,13 +1002,202 @@ export const useGameStore = create<GameState>((set, get) => {
 
     closeDialogue: () => set({ activeDialogue: null }),
 
-    openModal: (activeModal) => set({ activeModal, examineNotice: null }),
+    openModal: (activeModal) =>
+      set((s) => {
+        if (activeModal === 'tailor') {
+          return { activeModal: 'shop', activeShopId: 'tailor', examineNotice: null };
+        }
+        return {
+          activeModal,
+          activeShopId: activeModal === 'shop' ? (s.activeShopId ?? 'tailor') : null,
+          examineNotice: null,
+        };
+      }),
 
     toggleModal: (modal) =>
-      set((s) => ({
-        activeModal: s.activeModal === modal ? null : modal,
+      set((s) => {
+        if (modal === 'tailor') {
+          const closing = s.activeModal === 'shop' && s.activeShopId === 'tailor';
+          return {
+            activeModal: closing ? null : 'shop',
+            activeShopId: closing ? null : 'tailor',
+            examineNotice: null,
+          };
+        }
+        const closing = s.activeModal === modal;
+        return {
+          activeModal: closing ? null : modal,
+          activeShopId: closing ? null : s.activeShopId,
+          inventoryTab: !closing && modal === 'inventory' ? 'all' : s.inventoryTab,
+          examineNotice: null,
+        };
+      }),
+
+    openShopById: (shopId) => {
+      if (!hasRegisteredShop(shopId)) return;
+      set({
+        activeModal: 'shop',
+        activeShopId: shopId,
         examineNotice: null,
+      });
+    },
+
+    setInventoryTab: (inventoryTab) => set({ inventoryTab }),
+
+    openTechniquesView: () =>
+      set((s) => {
+        const alreadyOpen = s.activeModal === 'inventory' && s.inventoryTab === 'techniques';
+        if (alreadyOpen) {
+          return { activeModal: null, examineNotice: null };
+        }
+        return {
+          activeModal: 'inventory',
+          inventoryTab: 'techniques',
+          activeShopId: null,
+          examineNotice: null,
+        };
+      }),
+
+    unlockTechnique: (techniqueId, autoEquip = true) => {
+      const s = get();
+      const already = s.unlockedTechniques.includes(techniqueId);
+      const nextUnlocked = already ? s.unlockedTechniques : [...s.unlockedTechniques, techniqueId];
+      const nextTiers: Record<string, AbilityVfxTier> = {
+        ...s.techniqueTiers,
+        [techniqueId]: s.techniqueTiers[techniqueId] ?? 1,
+      };
+
+      const def = getTechniqueById(techniqueId);
+      const nextEquipped: EquippedTechniqueSlots = [...s.equippedTechniques] as EquippedTechniqueSlots;
+      if (autoEquip && (!def || def.kind === 'active') && !nextEquipped.includes(techniqueId)) {
+        const emptyIdx = nextEquipped.indexOf(null);
+        if (emptyIdx !== -1) {
+          nextEquipped[emptyIdx] = techniqueId;
+        }
+      }
+
+      set({
+        unlockedTechniques: nextUnlocked,
+        equippedTechniques: nextEquipped,
+        techniqueTiers: nextTiers,
+      });
+
+      if (!already) {
+        const label = def ? tr(def.nameKey, undefined, def.id) : techniqueId;
+        audioSystem.playClueChord();
+        get().pushToast(tr('toast.techniqueUnlocked', { name: label }), 'clue');
+      }
+      return !already;
+    },
+
+    lockTechnique: (techniqueId) => {
+      const s = get();
+      if (!s.unlockedTechniques.includes(techniqueId)) return false;
+      const nextUnlocked = s.unlockedTechniques.filter((id) => id !== techniqueId);
+      const nextEquipped = s.equippedTechniques.map((id) =>
+        id === techniqueId ? null : id,
+      ) as EquippedTechniqueSlots;
+      const shouldDropCrouch = techniqueId === 'tech_shadow_crouch' && s.isCrouching;
+      set({
+        unlockedTechniques: nextUnlocked,
+        equippedTechniques: nextEquipped,
+        isCrouching: shouldDropCrouch ? false : s.isCrouching,
+        stealthVisibility: shouldDropCrouch ? 'standing' : s.stealthVisibility,
+      });
+      if (shouldDropCrouch) {
+        gameEvents.emit('ability:crouchChanged', { crouching: false });
+      }
+      return true;
+    },
+
+    toggleTechniqueUnlock: (techniqueId) => {
+      const s = get();
+      if (s.unlockedTechniques.includes(techniqueId)) {
+        get().lockTechnique(techniqueId);
+        return false;
+      }
+      get().unlockTechnique(techniqueId, true);
+      return true;
+    },
+
+    unlockDisciplineTrack: (trackId) => {
+      const track = getDisciplineTrackById(trackId);
+      if (!track) return [];
+      const newlyUnlocked: string[] = [];
+      for (const tech of track.techniques) {
+        if (get().unlockTechnique(tech.id, true)) {
+          newlyUnlocked.push(tech.id);
+        }
+      }
+      return newlyUnlocked;
+    },
+
+    equipTechnique: (techniqueId, slotIndex) => {
+      const s = get();
+      if (!s.unlockedTechniques.includes(techniqueId)) return false;
+      const def = getTechniqueById(techniqueId);
+      if (def && def.kind !== 'active') return false;
+
+      const next: EquippedTechniqueSlots = [...s.equippedTechniques] as EquippedTechniqueSlots;
+      const existingIdx = next.indexOf(techniqueId);
+      let targetIdx: number = slotIndex ?? next.indexOf(null);
+      if (targetIdx < 0 || targetIdx > 2) {
+        targetIdx = 0;
+      }
+
+      if (existingIdx !== -1 && existingIdx !== targetIdx) {
+        // Swap slots cleanly if moving an already-slotted technique
+        const displaced = next[targetIdx] ?? null;
+        next[existingIdx] = displaced;
+      }
+      next[targetIdx] = techniqueId;
+      set({ equippedTechniques: next });
+      return true;
+    },
+
+    unequipTechniqueSlot: (slotIndex) =>
+      set((s) => {
+        const next: EquippedTechniqueSlots = [...s.equippedTechniques] as EquippedTechniqueSlots;
+        next[slotIndex] = null;
+        return { equippedTechniques: next };
+      }),
+
+    setTechniqueTier: (techniqueId, tier) =>
+      set((s) => ({
+        techniqueTiers: { ...s.techniqueTiers, [techniqueId]: tier },
       })),
+
+    getEffectiveTechniqueTier: (techniqueId) => {
+      const s = get();
+      const base = s.techniqueTiers[techniqueId] ?? 1;
+      const isDev = Boolean((import.meta as unknown as { env?: { DEV?: boolean } }).env?.DEV);
+      const preview = isDev ? s.abilityVfxTier : 1;
+      return (Math.max(base, preview) as AbilityVfxTier);
+    },
+
+    setCrouching: (crouching) => {
+      const s = get();
+      if (crouching && !s.unlockedTechniques.includes('tech_shadow_crouch')) return;
+      if (s.isCrouching === crouching) return;
+      set({
+        isCrouching: crouching,
+        stealthVisibility: crouching ? s.stealthVisibility === 'standing' ? 'lit' : s.stealthVisibility : 'standing',
+      });
+      gameEvents.emit('ability:crouchChanged', { crouching });
+    },
+
+    setStealthVisibility: (stealthVisibility) => {
+      if (get().stealthVisibility !== stealthVisibility) {
+        set({ stealthVisibility });
+      }
+    },
+
+    setTechniqueCooldowns: (techniqueCooldowns) => set({ techniqueCooldowns }),
+
+    clearAllTechniqueCooldowns: () => {
+      set({ techniqueCooldowns: {} });
+      gameEvents.emit('ability:cooldownsCleared', {});
+    },
 
     toggleTrackQuest: (questId) =>
       set((s) => ({
@@ -1331,7 +1592,12 @@ export const useGameStore = create<GameState>((set, get) => {
           ...patch,
         };
         const nextFacts = { ...s.facts };
-        const alias = packId === 'pack-region1-vault1' ? 'vault1' : packId;
+        const alias =
+          packId === 'pack-region1-vault1'
+            ? 'vault1'
+            : packId === 'pack-shadow-cellar-shinobi'
+              ? 'shadow_cellar'
+              : packId;
         for (const [k, v] of Object.entries(patch)) {
           if (
             typeof v === 'string' ||
@@ -1485,16 +1751,19 @@ export const useGameStore = create<GameState>((set, get) => {
           get().pushToast(tr(delta > 0 ? 'toast.bondUp' : 'toast.bondDown'), 'affinity');
         },
         openShop: (shopId) => {
-          set({ activeModal: shopId });
+          get().openShopById(shopId);
         },
         openForge: () => {
-          set({ activeModal: 'forge' });
+          set({ activeModal: 'forge', activeShopId: null });
         },
         openDoor: (doorFlag) => {
           get().setFlag(doorFlag, true);
         },
         unlockRune: (element) => {
           get().unlockRune(element);
+        },
+        unlockTechnique: (techniqueId, autoEquip) => {
+          get().unlockTechnique(techniqueId, autoEquip ?? true);
         },
         petCat: () => {
           get().recordCatPet();
@@ -1535,6 +1804,9 @@ export const useGameStore = create<GameState>((set, get) => {
         unlockedRunes: s.unlockedRunes,
         activeRune: s.activeRune,
         abilityVfxTier: s.abilityVfxTier,
+        unlockedTechniques: s.unlockedTechniques,
+        equippedTechniques: s.equippedTechniques,
+        techniqueTiers: s.techniqueTiers,
         facts: s.facts,
         dialogueTurn: s.dialogueTurn,
         ruleLastPlayedTurn: s.ruleLastPlayedTurn,
@@ -1588,6 +1860,21 @@ export const useGameStore = create<GameState>((set, get) => {
           affinities: parsed.affinities,
           packs: hydratedPacks,
         });
+        const hydratedUnlockedTechs: string[] = Array.isArray(parsed.unlockedTechniques)
+          ? parsed.unlockedTechniques.filter((x: unknown): x is string => typeof x === 'string')
+          : [];
+        const hydratedEquippedTechs = normalizeEquippedTechniques(
+          parsed.equippedTechniques,
+          hydratedUnlockedTechs,
+        );
+        const hydratedTechTiers: Record<string, AbilityVfxTier> = {};
+        if (parsed.techniqueTiers && typeof parsed.techniqueTiers === 'object') {
+          for (const [k, v] of Object.entries(parsed.techniqueTiers as Record<string, unknown>)) {
+            if (v === 1 || v === 2 || v === 3) {
+              hydratedTechTiers[k] = v;
+            }
+          }
+        }
 
         persistLocale(locale);
         gameEvents.emit('player:appearanceChanged', synced);
@@ -1615,6 +1902,12 @@ export const useGameStore = create<GameState>((set, get) => {
           activeRune: parsed.activeRune ?? 'none',
           abilityVfxTier:
             parsed.abilityVfxTier === 2 || parsed.abilityVfxTier === 3 ? parsed.abilityVfxTier : 1,
+          unlockedTechniques: hydratedUnlockedTechs,
+          equippedTechniques: hydratedEquippedTechs,
+          techniqueTiers: hydratedTechTiers,
+          isCrouching: false,
+          stealthVisibility: 'standing',
+          techniqueCooldowns: {},
           facts: hydratedFacts,
           dialogueTurn: typeof parsed.dialogueTurn === 'number' ? parsed.dialogueTurn : 0,
           ruleLastPlayedTurn: parsed.ruleLastPlayedTurn ?? {},
@@ -1632,6 +1925,8 @@ export const useGameStore = create<GameState>((set, get) => {
           activeDialogue: null,
           examineNotice: null,
           activeModal: null,
+          activeShopId: null,
+          inventoryTab: 'all',
           bossHud: null,
         });
         return true;
@@ -1658,4 +1953,19 @@ installNarrativeDebugHelper({
   toggleDebugShopAll: () => useGameStore.getState().toggleDebugShopAll(),
   unlockAllGear: () => useGameStore.getState().unlockAllGear(),
   jumpPostVault1: () => useGameStore.getState().startDevPostVault1(),
+  unlockTechnique: (techniqueId, autoEquip) =>
+    useGameStore.getState().unlockTechnique(techniqueId, autoEquip ?? true),
+  lockTechnique: (techniqueId) => useGameStore.getState().lockTechnique(techniqueId),
+  toggleTechnique: (techniqueId) => useGameStore.getState().toggleTechniqueUnlock(techniqueId),
+  unlockTrack: (trackId) => useGameStore.getState().unlockDisciplineTrack(trackId),
+  setTechniqueTier: (techniqueId, tier) =>
+    useGameStore.getState().setTechniqueTier(techniqueId, tier),
+  getAbilities: () => {
+    const s = useGameStore.getState();
+    return {
+      unlocked: [...s.unlockedTechniques],
+      equipped: [...s.equippedTechniques],
+      tiers: { ...s.techniqueTiers },
+    };
+  },
 });

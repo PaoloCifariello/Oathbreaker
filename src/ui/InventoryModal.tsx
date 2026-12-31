@@ -3,11 +3,10 @@ import { ITEM_REGISTRY as ITEM_BY_ID } from '@/data/registries';
 import { renderCharacterPreviewDataUrl } from '@/game/art/characterCompositor';
 import { useI18n } from '@/i18n/useI18n';
 import { useGameStore } from '@/store/gameStore';
+import { getDisciplineTracks, getTechniqueById } from '@/systems/abilities';
 import { useAssetsReady } from '@/systems/assets';
 import type { GearSlot, InventoryItemInstance, ItemDefinition } from '@/types/game';
-import { ItemPixelIcon, RuneSocketPip, SlotPixelIcon } from './PixelIcons';
-
-type BagTab = 'all' | 'gear' | 'items';
+import { ItemPixelIcon, RuneSocketPip, SlotPixelIcon, TechniquePixelIcon } from './PixelIcons';
 
 function isGearSlot(slot: ItemDefinition['slot']): slot is GearSlot {
   return slot === 'weapon' || slot === 'armor' || slot === 'headgear' || slot === 'cloak';
@@ -28,6 +27,8 @@ export function InventoryModal() {
   const assetsReady = useAssetsReady();
   const activeModal = useGameStore((s) => s.activeModal);
   const openModal = useGameStore((s) => s.openModal);
+  const tab = useGameStore((s) => s.inventoryTab);
+  const setTab = useGameStore((s) => s.setInventoryTab);
   const playerName = useGameStore((s) => s.playerName);
   const appearance = useGameStore((s) => s.appearance);
   const inventory = useGameStore((s) => s.inventory);
@@ -39,9 +40,15 @@ export function InventoryModal() {
   const unequipSlot = useGameStore((s) => s.unequipSlot);
   const useConsumable = useGameStore((s) => s.useConsumable);
   const getCombatStats = useGameStore((s) => s.getCombatStats);
+  const unlockedTechniques = useGameStore((s) => s.unlockedTechniques);
+  const equippedTechniques = useGameStore((s) => s.equippedTechniques);
+  const techniqueTiers = useGameStore((s) => s.techniqueTiers);
+  const equipTechnique = useGameStore((s) => s.equipTechnique);
+  const unequipTechniqueSlot = useGameStore((s) => s.unequipTechniqueSlot);
+  const getEffectiveTechniqueTier = useGameStore((s) => s.getEffectiveTechniqueTier);
 
-  const [tab, setTab] = useState<BagTab>('all');
   const [selectedId, setSelectedId] = useState<string | null>(null);
+  const isDev = Boolean((import.meta as unknown as { env?: { DEV?: boolean } }).env?.DEV);
 
   const previewUrl = useMemo(
     () => (assetsReady ? renderCharacterPreviewDataUrl(appearance, 'down', 0, 5) : null),
@@ -131,8 +138,244 @@ export function InventoryModal() {
           >
             {t('gear.tab.items')} ({itemCount})
           </button>
+          {(unlockedTechniques.length > 0 || getDisciplineTracks().length > 0 || isDev) && (
+            <button
+              type="button"
+              className={`sheet-tab ${tab === 'techniques' ? 'active' : ''}`}
+              onClick={() => setTab('techniques')}
+            >
+              {t('gear.tab.techniques')} ({unlockedTechniques.length})
+            </button>
+          )}
         </nav>
 
+        {tab === 'techniques' ? (
+          <div className="gear-layout">
+            {/* Left: Hero Pedestal + 3 Equipped Active Technique Slots + Active Passive Forms */}
+            <aside className="gear-doll-col">
+              <div className="doll-frame">
+                <div className="doll-hero-name">{playerName}</div>
+                <div className="doll-stage">
+                  <div className="doll-pedestal-shadow" />
+                  {previewUrl && <img src={previewUrl} alt={playerName} className="doll-sprite" />}
+                </div>
+              </div>
+
+              <div className="tech-slots-box">
+                <div className="field-label">{t('tech.slotsHeading')}</div>
+                {([0, 1, 2] as const).map((slotIdx) => {
+                  const techId = equippedTechniques[slotIdx];
+                  const techDef = techId ? getTechniqueById(techId) : undefined;
+                  return (
+                    <div key={slotIdx} className="slot-row">
+                      <div className="slot-icon-box tech-slot-key">
+                        <span className="keycap-sm">{slotIdx + 1}</span>
+                      </div>
+                      <div className="slot-text-col">
+                        <div className="slot-value">
+                          {techId ? (
+                            <span>
+                              {techDef ? t(techDef.nameKey, undefined, techDef.id) : techId}
+                            </span>
+                          ) : (
+                            <span className="muted-slot">{t('tech.emptySlot')}</span>
+                          )}
+                        </div>
+                      </div>
+                      {techId && (
+                        <button
+                          type="button"
+                          className="btn-micro"
+                          onClick={() => unequipTechniqueSlot(slotIdx)}
+                        >
+                          {t('tech.clearSlot')}
+                        </button>
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
+
+              <div className="tech-forms-box">
+                <div className="field-label">{t('tech.formsHeading')}</div>
+                {(() => {
+                  const unlockedForms = unlockedTechniques
+                    .map((id) => ({ id, def: getTechniqueById(id) }))
+                    .filter((entry) => entry.def?.kind === 'passive_form');
+                  if (unlockedForms.length === 0) {
+                    return <p className="muted-slot tech-empty-note">{t('tech.noForms')}</p>;
+                  }
+                  return unlockedForms.map(({ id, def }) => (
+                    <div key={id} className="slot-row">
+                      <div className="slot-icon-box">
+                        <TechniquePixelIcon iconId={def?.iconId ?? id} size={16} />
+                      </div>
+                      <div className="slot-text-col">
+                        <div className="slot-value">
+                          {def ? t(def.nameKey, undefined, def.id) : id}
+                        </div>
+                      </div>
+                    </div>
+                  ));
+                })()}
+              </div>
+            </aside>
+
+            {/* Right: Registered Discipline Tracks & Tangible Technique Cards */}
+            <section className="satchel-col">
+              <div className="satchel-list">
+                {getDisciplineTracks().length === 0 ? (
+                  <div className="tech-empty-state">
+                    <h3 className="title-serif">{t('tech.noTracksTitle')}</h3>
+                    <p className="item-desc">{t('tech.noTracksDesc')}</p>
+                    {unlockedTechniques.length > 0 && (
+                      <div className="tech-debug-fallback">
+                        {unlockedTechniques.map((techId) => {
+                          const slotIdx = equippedTechniques.indexOf(techId);
+                          const tier = techniqueTiers[techId] ?? 1;
+                          return (
+                            <article key={techId} className="item-row equipped">
+                              <div className="item-icon-badge">
+                                <TechniquePixelIcon iconId={techId} size={18} />
+                              </div>
+                              <div className="item-main">
+                                <div className="item-title-line">
+                                  <strong>{techId}</strong>
+                                  <span className="qty-pill">
+                                    {t('tech.tierLabel', { tier })}
+                                  </span>
+                                </div>
+                              </div>
+                              <div className="item-actions">
+                                {slotIdx !== -1 ? (
+                                  <span className="equipped-badge">
+                                    {t('tech.equippedIn', { slot: slotIdx + 1 })}
+                                  </span>
+                                ) : (
+                                  <button
+                                    type="button"
+                                    className="btn-secondary"
+                                    onClick={() => equipTechnique(techId)}
+                                  >
+                                    {t('tech.equipSlot', { slot: 1 })}
+                                  </button>
+                                )}
+                              </div>
+                            </article>
+                          );
+                        })}
+                      </div>
+                    )}
+                  </div>
+                ) : (
+                  getDisciplineTracks().map((track) => (
+                    <div key={track.id} className="tech-track-section">
+                      <div className="tech-track-header">
+                        <span
+                          className="tech-track-pip"
+                          style={{ background: track.accentHex }}
+                        />
+                        <div>
+                          <strong className="tech-track-title">
+                            {t(track.nameKey, undefined, track.id)}
+                          </strong>
+                          <p className="tech-track-tagline">
+                            {t(track.taglineKey, undefined, '')}
+                          </p>
+                        </div>
+                      </div>
+
+                      {track.techniques.map((tech) => {
+                        const unlocked = unlockedTechniques.includes(tech.id);
+                        const slotIdx = equippedTechniques.indexOf(tech.id);
+                        const tier = unlocked ? getEffectiveTechniqueTier(tech.id) : 1;
+                        const cdSec =
+                          tech.cooldownMs > 0
+                            ? (tech.cooldownMs / 1000).toFixed(tech.cooldownMs % 1000 === 0 ? 0 : 1)
+                            : null;
+
+                        return (
+                          <article
+                            key={tech.id}
+                            className={`item-row ${unlocked ? '' : 'tech-row-locked'} ${
+                              slotIdx !== -1 ? 'equipped' : ''
+                            }`}
+                          >
+                            <div className="item-icon-badge">
+                              <TechniquePixelIcon iconId={tech.iconId} size={20} />
+                            </div>
+                            <div className="item-main">
+                              <div className="item-title-line">
+                                <strong>{t(tech.nameKey, undefined, tech.id)}</strong>
+                                <span className="slot-tag">
+                                  {t(`tech.kind.${tech.kind}`)}
+                                </span>
+                                {unlocked && (
+                                  <span className="tech-tier-pips">
+                                    {([1, 2, 3] as const).map((lvl) => (
+                                      <span
+                                        key={lvl}
+                                        className={`tech-tier-dot ${lvl <= tier ? 'lit' : ''}`}
+                                      />
+                                    ))}
+                                  </span>
+                                )}
+                              </div>
+                              <p className="item-desc">
+                                {unlocked
+                                  ? t(tech.shortDescKey, undefined, '')
+                                  : t('tech.lockedHint')}
+                              </p>
+                              <div className="item-meta-line">
+                                {cdSec && (
+                                  <span className="meta-stat">
+                                    {t('tech.cooldown', { sec: cdSec })}
+                                  </span>
+                                )}
+                                {unlocked && (
+                                  <span className="meta-skill">
+                                    {t(tech.tierNotes[tier - 1]!.summaryKey, undefined, '')}
+                                  </span>
+                                )}
+                              </div>
+                            </div>
+                            <div className="item-actions">
+                              {!unlocked ? (
+                                <span className="muted-slot">{t('tech.locked')}</span>
+                              ) : tech.kind === 'passive_form' ? (
+                                <span className="equipped-badge">{t('tech.passiveBadge')}</span>
+                              ) : (
+                                <div className="tech-slot-btn-row">
+                                  {([0, 1, 2] as const).map((sIdx) => {
+                                    const activeHere = slotIdx === sIdx;
+                                    return (
+                                      <button
+                                        key={sIdx}
+                                        type="button"
+                                        className={`btn-micro ${activeHere ? 'tech-slot-btn-active' : ''}`}
+                                        onClick={() =>
+                                          activeHere
+                                            ? unequipTechniqueSlot(sIdx)
+                                            : equipTechnique(tech.id, sIdx)
+                                        }
+                                      >
+                                        [{sIdx + 1}]
+                                      </button>
+                                    );
+                                  })}
+                                </div>
+                              )}
+                            </div>
+                          </article>
+                        );
+                      })}
+                    </div>
+                  ))
+                )}
+              </div>
+            </section>
+          </div>
+        ) : (
         <div className="gear-layout">
           {/* Left: Named Hero Pedestal & 4 Equipped Slots with Pixel Icons */}
           <aside className="gear-doll-col">
@@ -285,6 +528,7 @@ export function InventoryModal() {
             </div>
           </section>
         </div>
+        )}
       </div>
     </div>
   );

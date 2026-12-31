@@ -1,9 +1,12 @@
 import { useState } from 'react';
 import { ITEM_REGISTRY, MAP_REGISTRY, QUEST_REGISTRY } from '@/data/registries';
+import { gameEvents } from '@/game/events';
 import { audioSystem } from '@/game/systems/AudioSystem';
 import { useI18n } from '@/i18n/useI18n';
 import { useGameStore } from '@/store/gameStore';
+import { getTechniqueById } from '@/systems/abilities';
 import type { RuneElement } from '@/types/game';
+import { StealthEyePixelIcon, TechniquePixelIcon } from './PixelIcons';
 
 const RUNE_GLYPHS: Record<Exclude<RuneElement, 'none'>, string> = {
   fire: '🔥',
@@ -28,6 +31,12 @@ export function HudOverlay() {
   const unlockedRunes = useGameStore((s) => s.unlockedRunes);
   const activeRune = useGameStore((s) => s.activeRune);
   const abilityVfxTier = useGameStore((s) => s.abilityVfxTier);
+  const unlockedTechniques = useGameStore((s) => s.unlockedTechniques);
+  const equippedTechniques = useGameStore((s) => s.equippedTechniques);
+  const isCrouching = useGameStore((s) => s.isCrouching);
+  const stealthVisibility = useGameStore((s) => s.stealthVisibility);
+  const techniqueCooldowns = useGameStore((s) => s.techniqueCooldowns);
+  const setCrouching = useGameStore((s) => s.setCrouching);
   const inventory = useGameStore((s) => s.inventory);
   const audioMuted = useGameStore((s) => s.audioMuted);
   const audioSettings = useGameStore((s) => s.audioSettings);
@@ -44,6 +53,15 @@ export function HudOverlay() {
 
   const [trackerTucked, setTrackerTucked] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
+  const isDev = Boolean((import.meta as unknown as { env?: { DEV?: boolean } }).env?.DEV);
+
+  const hasShadowCrouch = unlockedTechniques.includes('tech_shadow_crouch');
+  const slottedActiveTechniques = equippedTechniques
+    .map((id, idx) => ({ id, slotIndex: idx as 0 | 1 | 2, def: id ? getTechniqueById(id) : undefined }))
+    .filter((entry): entry is { id: string; slotIndex: 0 | 1 | 2; def: ReturnType<typeof getTechniqueById> } =>
+      Boolean(entry.id && unlockedTechniques.includes(entry.id)),
+    );
+  const hasAnyTechniquePip = hasShadowCrouch || slottedActiveTechniques.length > 0;
 
   const mapDef = MAP_REGISTRY[currentMapId];
   const mapName = t(`map.${currentMapId}.name`, undefined, mapDef?.name ?? 'Alderbrook');
@@ -296,25 +314,27 @@ export function HudOverlay() {
                   </span>
                 </label>
               </div>
-              <div className="popover-row">
-                <span className="popover-label">{t('combat.vfxTier')}</span>
-                <div className="lang-toggle-group">
-                  {([1, 2, 3] as const).map((tier) => (
-                    <button
-                      key={tier}
-                      type="button"
-                      className={`lang-btn ${abilityVfxTier === tier ? 'active' : ''}`}
-                      onMouseDown={keepCanvasFocus}
-                      onClick={() => {
-                        audioSystem.playUiBlip();
-                        setAbilityVfxTier(tier);
-                      }}
-                    >
-                      T{tier}
-                    </button>
-                  ))}
+              {isDev && (
+                <div className="popover-row">
+                  <span className="popover-label">{t('combat.vfxTier')}</span>
+                  <div className="lang-toggle-group">
+                    {([1, 2, 3] as const).map((tier) => (
+                      <button
+                        key={tier}
+                        type="button"
+                        className={`lang-btn ${abilityVfxTier === tier ? 'active' : ''}`}
+                        onMouseDown={keepCanvasFocus}
+                        onClick={() => {
+                          audioSystem.playUiBlip();
+                          setAbilityVfxTier(tier);
+                        }}
+                      >
+                        T{tier}
+                      </button>
+                    ))}
+                  </div>
                 </div>
-              </div>
+              )}
             </div>
           )}
         </div>
@@ -352,8 +372,8 @@ export function HudOverlay() {
         </div>
       )}
 
-      {/* Bottom-Right Diegetic Action & Rune Strip (outside dialogue) */}
-      {!activeDialogue && (!isSafeZone || unlockedRunes.length > 0) && (
+      {/* Bottom-Right Diegetic Action, Technique & Rune Strip (outside dialogue; zero clutter when locked) */}
+      {!activeDialogue && (!isSafeZone || unlockedRunes.length > 0 || hasAnyTechniquePip) && (
         <div className="action-strip">
           {!isSafeZone && (
             <>
@@ -365,6 +385,40 @@ export function HudOverlay() {
               </span>
             </>
           )}
+          {hasShadowCrouch && (
+            <button
+              type="button"
+              className={`action-pill stealth-eye-pill stealth-${stealthVisibility}`}
+              title="[C] Toggle Shadow Crouch"
+              onMouseDown={keepCanvasFocus}
+              onClick={() => setCrouching(!isCrouching)}
+            >
+              <span className="keycap-sm">C</span>
+              <StealthEyePixelIcon state={stealthVisibility} size={14} />
+              <span>{t(`tech.stealth.${stealthVisibility}`)}</span>
+            </button>
+          )}
+          {!isSafeZone &&
+            slottedActiveTechniques.map(({ id, slotIndex, def }) => {
+              const remMs = techniqueCooldowns[id] ?? 0;
+              const maxCd = def?.cooldownMs ?? 6000;
+              const cdPct = maxCd > 0 ? Math.min(100, Math.round((remMs / maxCd) * 100)) : 0;
+              const label = def ? t(def.nameKey, undefined, id) : id;
+              return (
+                <button
+                  key={`${slotIndex}_${id}`}
+                  type="button"
+                  className={`action-pill tech-hud-pip ${remMs > 0 ? 'on-cooldown' : ''}`}
+                  title={`[${slotIndex + 1}] ${label}`}
+                  onMouseDown={keepCanvasFocus}
+                  onClick={() => gameEvents.emit('ability:triggerSlot', { slotIndex })}
+                >
+                  {cdPct > 0 && <span className="tech-cd-fill" style={{ height: `${cdPct}%` }} />}
+                  <span className="keycap-sm">{slotIndex + 1}</span>
+                  <TechniquePixelIcon iconId={def?.iconId ?? id} size={14} />
+                </button>
+              );
+            })}
           {activeRune !== 'none' && (
             <button
               type="button"

@@ -5,7 +5,13 @@ import {
   PACK_REGISTRY,
   QUEST_REGISTRY,
 } from '@/data/registries';
+import { getAllRegisteredShops, hasRegisteredShop } from '@/data/shops';
 import { getAllLocaleEntries, getAllLocaleKeys, hasTranslationKey } from '@/i18n';
+import {
+  getDisciplineTracks,
+  getDuplicateTechniqueIds,
+  getTechniqueById,
+} from '@/systems/abilities';
 import {
   ALLOWED_FACT_PREFIXES,
   getAllRegisteredRules,
@@ -16,7 +22,6 @@ import {
 } from '@/systems/narrative';
 
 const KEY_PATTERN = /^[a-z][a-z0-9_.-]+$/i;
-const VALID_SHOPS = new Set(['tailor']);
 
 const errors: string[] = [];
 const warnings: string[] = [];
@@ -100,8 +105,15 @@ function checkEffects(effects: NarrativeEffect[] | undefined, context: string): 
         }
         break;
       case 'openShop':
-        if (!VALID_SHOPS.has(ef.shopId)) {
-          err(`[BROKEN_SHOP] ${context}: shop "${ef.shopId}" is not a valid shop modal.`);
+        if (!hasRegisteredShop(ef.shopId)) {
+          err(`[BROKEN_SHOP] ${context}: shop "${ef.shopId}" is not registered in SHOP_REGISTRY.`);
+        }
+        break;
+      case 'unlockTechnique':
+        if (!getTechniqueById(ef.techniqueId)) {
+          err(
+            `[BROKEN_TECHNIQUE] ${context}: technique "${ef.techniqueId}" is not registered in abilities registry.`,
+          );
         }
         break;
       default:
@@ -263,6 +275,44 @@ for (const map of Object.values(MAP_REGISTRY)) {
   for (const ped of map.puzzles?.pedestals ?? []) {
     checkLocaleKey(`pedestal.${ped.id}.title`, `${ctx}.pedestal(${ped.id}).title`);
     checkLocaleKey(`pedestal.${ped.id}.text`, `${ctx}.pedestal(${ped.id}).text`);
+  }
+}
+
+// =============================================================================
+// 2b. SHOPS & DISCIPLINE TRACKS VALIDATION
+// =============================================================================
+for (const shop of getAllRegisteredShops()) {
+  const ctx = `Shop "${shop.id}" (${shop.packId})`;
+  checkLocaleKey(shop.titleKey, `${ctx}.titleKey`);
+  if (shop.greetingKey) {
+    checkLocaleKey(shop.greetingKey, `${ctx}.greetingKey`);
+  }
+  for (const itemId of shop.stockIds) {
+    if (!ITEM_REGISTRY[itemId]) {
+      err(`[BROKEN_SHOP_ITEM] ${ctx}: item "${itemId}" not found in ITEM_REGISTRY.`);
+    }
+  }
+}
+
+for (const dupTech of getDuplicateTechniqueIds()) {
+  err(`[DUPLICATE_TECHNIQUE] Duplicate technique id "${dupTech}" registered.`);
+}
+
+for (const track of getDisciplineTracks()) {
+  const tCtx = `DisciplineTrack "${track.id}" (${track.packId})`;
+  if (!NPC_REGISTRY[track.mentorNpcId]) {
+    err(`[BROKEN_MENTOR] ${tCtx}: mentor NPC "${track.mentorNpcId}" not found in NPC_REGISTRY.`);
+  }
+  checkLocaleKey(track.nameKey, `${tCtx}.nameKey`);
+  checkLocaleKey(track.taglineKey, `${tCtx}.taglineKey`);
+  for (const tech of track.techniques) {
+    const kCtx = `${tCtx}.technique(${tech.id})`;
+    checkLocaleKey(tech.nameKey, `${kCtx}.nameKey`);
+    checkLocaleKey(tech.shortDescKey, `${kCtx}.shortDescKey`);
+    checkFactPrefix(tech.unlockFact, `${kCtx}.unlockFact`);
+    for (const note of tech.tierNotes) {
+      checkLocaleKey(note.summaryKey, `${kCtx}.tierNotes[${note.tier}]`);
+    }
   }
 }
 

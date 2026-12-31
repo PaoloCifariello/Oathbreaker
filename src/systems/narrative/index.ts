@@ -1,5 +1,5 @@
 import type { LocaleCode } from '@/i18n';
-import type { BodyFrame } from '@/types/game';
+import type { AbilityVfxTier, BodyFrame } from '@/types/game';
 import { evaluateWhen } from './engine';
 import { getAllRegisteredRules, getRulesForSpeaker } from './registry';
 import type { FactBlackboard, FactValue, LastDialogueMatch } from './types';
@@ -8,6 +8,12 @@ export * from './blackboard';
 export * from './engine';
 export * from './registry';
 export * from './types';
+
+export interface AbilityDebugSnapshot {
+  unlocked: string[];
+  equipped: Array<string | null>;
+  tiers: Record<string, AbilityVfxTier>;
+}
 
 export interface NarrativeDebugBridge {
   getFacts: () => FactBlackboard;
@@ -19,6 +25,12 @@ export interface NarrativeDebugBridge {
   toggleDebugShopAll?: () => boolean;
   unlockAllGear?: () => number;
   jumpPostVault1?: () => void;
+  unlockTechnique?: (techniqueId: string, autoEquip?: boolean) => boolean;
+  lockTechnique?: (techniqueId: string) => boolean;
+  toggleTechnique?: (techniqueId: string) => boolean;
+  unlockTrack?: (trackId: string) => string[];
+  setTechniqueTier?: (techniqueId: string, tier: AbilityVfxTier) => void;
+  getAbilities?: () => AbilityDebugSnapshot;
 }
 
 export interface OathDebugApi {
@@ -31,6 +43,12 @@ export interface OathDebugApi {
   toggleDebugShopAll: () => boolean;
   unlockAllGear: () => number;
   jumpPostVault1: () => void;
+  unlockTechnique: (techniqueId: string, autoEquip?: boolean) => boolean;
+  lockTechnique: (techniqueId: string) => boolean;
+  toggleTechnique: (techniqueId: string) => boolean;
+  unlockTrack: (trackId: string) => string[];
+  setTechniqueTier: (techniqueId: string, tier: AbilityVfxTier) => void;
+  getAbilities: () => AbilityDebugSnapshot;
   inspectSpeaker: (speakerId: string) => Array<{
     id: string;
     priority: number;
@@ -44,7 +62,8 @@ export interface OathDebugApi {
 
 /**
  * Installs `window.__OATH_DEBUG__` for painless playtesting of Fact Blackboard state,
- * rule winning IDs, Male/Female agreement, EN/IT switching, full wardrobe preview, and Post-Vault I jump.
+ * rule winning IDs, Male/Female agreement, EN/IT switching, full wardrobe preview,
+ * discipline techniques, and dev session jumps.
  */
 export function installNarrativeDebugHelper(bridge: NarrativeDebugBridge): void {
   if (typeof window === 'undefined') return;
@@ -61,6 +80,14 @@ export function installNarrativeDebugHelper(bridge: NarrativeDebugBridge): void 
     toggleDebugShopAll: () => bridge.toggleDebugShopAll?.() ?? false,
     unlockAllGear: () => bridge.unlockAllGear?.() ?? 0,
     jumpPostVault1: () => bridge.jumpPostVault1?.(),
+    unlockTechnique: (techniqueId, autoEquip = true) =>
+      bridge.unlockTechnique?.(techniqueId, autoEquip) ?? false,
+    lockTechnique: (techniqueId) => bridge.lockTechnique?.(techniqueId) ?? false,
+    toggleTechnique: (techniqueId) => bridge.toggleTechnique?.(techniqueId) ?? false,
+    unlockTrack: (trackId) => bridge.unlockTrack?.(trackId) ?? [],
+    setTechniqueTier: (techniqueId, tier) => bridge.setTechniqueTier?.(techniqueId, tier),
+    getAbilities: () =>
+      bridge.getAbilities?.() ?? { unlocked: [], equipped: [null, null, null], tiers: {} },
     inspectSpeaker: (speakerId) => {
       const facts = bridge.getFacts();
       return getRulesForSpeaker(speakerId)

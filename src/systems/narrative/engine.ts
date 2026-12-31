@@ -100,10 +100,11 @@ export interface NarrativeEffectActions {
   advanceQuest: (questId: string, stageId: string) => void;
   completeQuest: (questId: string) => void;
   adjustBond: (npcId: string, delta: number) => void;
-  openShop: (shopId: 'tailor') => void;
+  openShop: (shopId: string) => void;
   openForge: () => void;
   openDoor: (doorFlag: string) => void;
   unlockRune: (element: Exclude<RuneElement, 'none'>) => void;
+  unlockTechnique: (techniqueId: string, autoEquip?: boolean) => void;
   petCat: () => void;
   emitEvent: (event: string, payload?: Record<string, unknown>) => void;
 }
@@ -160,6 +161,9 @@ export function executeNarrativeEffects(
         break;
       case 'unlockRune':
         actions.unlockRune(ef.element);
+        break;
+      case 'unlockTechnique':
+        actions.unlockTechnique(ef.techniqueId, ef.autoEquip);
         break;
       case 'petCat':
         actions.petCat();

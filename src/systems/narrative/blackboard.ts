@@ -1,4 +1,5 @@
 import { ITEM_REGISTRY, MAP_REGISTRY } from '@/data/registries';
+import { getDisciplineTracks } from '@/systems/abilities';
 import type {
   ActiveQuestState,
   BodyFrame,
@@ -26,10 +27,12 @@ export interface BlackboardStateSnapshot {
   affinities: Record<string, number>;
   packs: Record<string, Record<string, unknown>>;
   facts: FactBlackboard;
+  unlockedTechniques?: string[];
 }
 
 const PACK_NAMESPACE_ALIASES: Record<string, string> = {
   'pack-region1-vault1': 'vault1',
+  'pack-shadow-cellar-shinobi': 'shadow_cellar',
 };
 
 /**
@@ -150,6 +153,23 @@ export function buildLiveBlackboard(snapshot: BlackboardStateSnapshot): FactBlac
   facts['player.equipTags'] = equipTags;
   facts['player.gold'] = snapshot.gold;
   facts['player.hp'] = snapshot.hp;
+
+  // Derive live `ability.*` facts from unlocked techniques & registered discipline tracks
+  const unlockedTechs = snapshot.unlockedTechniques ?? [];
+  const unlockedSet = new Set(unlockedTechs);
+  facts['ability.unlockedCount'] = unlockedTechs.length;
+  for (const techId of unlockedTechs) {
+    facts[`ability.${techId}`] = true;
+  }
+  for (const track of getDisciplineTracks()) {
+    let count = 0;
+    for (const t of track.techniques) {
+      if (unlockedSet.has(t.id)) count++;
+    }
+    facts[`ability.track.${track.id}.count`] = count;
+    facts[`ability.track.${track.id}.complete`] =
+      track.techniques.length > 0 && count === track.techniques.length;
+  }
 
   // Special bridge: if legacy flag `vault1_twist_witnessed` is set, ensure `vault1.twistWitnessed` is true too
   if (snapshot.flags['vault1_twist_witnessed'] || facts['flag.vault1_twist_witnessed'] === true) {

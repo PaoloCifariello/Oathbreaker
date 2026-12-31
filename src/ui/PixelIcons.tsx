@@ -458,3 +458,128 @@ export function CluePixelIcon({ size = 18, clueId }: IconProps & { clueId?: stri
     </svg>
   );
 }
+
+/** Crisp 16x16 pixel-art icons for discipline techniques (Shadow/Shinobi + generic fallback) */
+export function TechniquePixelIcon({
+  iconId,
+  size = 16,
+  className = '',
+}: { iconId: string } & IconProps) {
+  const wrap = (children: React.ReactNode) => (
+    <svg
+      width={size}
+      height={size}
+      viewBox="0 0 16 16"
+      shapeRendering="crispEdges"
+      className={`pixel-icon ${className}`}
+      aria-hidden="true"
+    >
+      {children}
+    </svg>
+  );
+
+  if (iconId === 'shadow_crouch') {
+    return wrap(
+      <>
+        <rect x="5" y="2" width="6" height="3" fill="#4f4378" />
+        <rect x="4" y="5" width="8" height="4" fill="#2d2647" />
+        <rect x="6" y="6" width="4" height="1" fill="#c9a0ff" />
+        <rect x="3" y="9" width="10" height="3" fill="#3a3159" />
+        <rect x="10" y="8" width="4" height="2" fill="#dce8f7" />
+        <rect x="2" y="12" width="12" height="2" fill="#1b152b" />
+      </>,
+    );
+  }
+  if (iconId === 'smoke_bomb') {
+    return wrap(
+      <>
+        <rect x="6" y="2" width="4" height="2" fill="#d9e3f0" />
+        <rect x="4" y="4" width="8" height="3" fill="#9fb0c7" />
+        <rect x="2" y="6" width="12" height="4" fill="#6b7b94" />
+        <rect x="4" y="5" width="3" height="2" fill="#eef4fc" />
+        <rect x="5" y="9" width="6" height="4" fill="#3b4357" />
+        <rect x="7" y="10" width="2" height="2" fill="#c9a0ff" />
+      </>,
+    );
+  }
+  if (iconId === 'snuff_kunai') {
+    return wrap(
+      <>
+        <rect x="11" y="2" width="3" height="3" fill="#f5f9ff" />
+        <rect x="9" y="4" width="3" height="3" fill="#b8c9e0" />
+        <rect x="7" y="6" width="3" height="3" fill="#7c8da8" />
+        <rect x="5" y="8" width="3" height="3" fill="#4b556b" />
+        <rect x="3" y="10" width="3" height="3" fill="#c93842" />
+        <rect x="2" y="12" width="2" height="2" fill="#d9a441" />
+      </>,
+    );
+  }
+  if (iconId === 'night_step') {
+    return wrap(
+      <>
+        <rect x="2" y="3" width="3" height="2" fill="#9d64f5" />
+        <rect x="4" y="5" width="3" height="2" fill="#c799ff" />
+        <rect x="11" y="3" width="3" height="2" fill="#9d64f5" />
+        <rect x="9" y="5" width="3" height="2" fill="#c799ff" />
+        <rect x="6" y="7" width="4" height="2" fill="#ffffff" />
+        <rect x="4" y="9" width="3" height="2" fill="#c799ff" />
+        <rect x="9" y="9" width="3" height="2" fill="#c799ff" />
+        <rect x="2" y="11" width="3" height="2" fill="#7b42cc" />
+        <rect x="11" y="11" width="3" height="2" fill="#7b42cc" />
+      </>,
+    );
+  }
+
+  return wrap(
+    <>
+      <rect x="6" y="2" width="4" height="12" fill="#b894ff" />
+      <rect x="2" y="6" width="12" height="4" fill="#b894ff" />
+      <rect x="6" y="6" width="4" height="4" fill="#fff2cc" />
+    </>,
+  );
+}
+
+/** Crisp 16x12 stealth visibility eye pip for the HUD action strip */
+export function StealthEyePixelIcon({
+  state,
+  size = 16,
+  className = '',
+}: { state: 'standing' | 'shadow' | 'lit' | 'spotted' } & IconProps) {
+  const height = Math.round((size * 12) / 16);
+  return (
+    <svg
+      width={size}
+      height={height}
+      viewBox="0 0 16 12"
+      shapeRendering="crispEdges"
+      className={`pixel-icon ${className}`}
+      aria-hidden="true"
+    >
+      {state === 'shadow' ? (
+        <>
+          <rect x="2" y="6" width="12" height="2" fill="#a875ff" />
+          <rect x="4" y="8" width="8" height="1" fill="#6f47b8" />
+          <rect x="5" y="4" width="6" height="1" fill="#513485" />
+        </>
+      ) : state === 'spotted' ? (
+        <>
+          <rect x="4" y="2" width="8" height="8" fill="#ff5e66" />
+          <rect x="2" y="4" width="12" height="4" fill="#ff5e66" />
+          <rect x="5" y="4" width="6" height="4" fill="#fff5e6" />
+          <rect x="7" y="4" width="2" height="4" fill="#261218" />
+        </>
+      ) : state === 'lit' ? (
+        <>
+          <rect x="3" y="4" width="10" height="4" fill="#f5b853" />
+          <rect x="5" y="5" width="6" height="2" fill="#fff0c4" />
+          <rect x="7" y="5" width="2" height="2" fill="#261a1e" />
+        </>
+      ) : (
+        <>
+          <rect x="3" y="5" width="10" height="2" fill="#9a8d7e" />
+          <rect x="6" y="4" width="4" height="4" fill="#70655a" />
+        </>
+      )}
+    </svg>
+  );
+}
