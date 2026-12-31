@@ -12,6 +12,7 @@ import { CORE_ASSET_MANIFESTS } from './coreAssets';
 import { ITEM_BY_ID } from './items';
 import { ALDERBROOK_PACK } from './packs/alderbrook';
 import { REGION1_VAULT1_PACK } from './packs/region1Vault1';
+import { REGION2_SALTWOOD_COAST_PACK } from './packs/region2SaltwoodCoast';
 import { SHADOW_CELLAR_PACK } from './packs/shadowCellarShinobi';
 import { WORLD_MAP_SIGNPOSTS_PACK } from './packs/worldMapSignposts';
 
@@ -28,6 +29,7 @@ const REGISTERED_PACKS: PackDefinition[] = [
   REGION1_VAULT1_PACK,
   SHADOW_CELLAR_PACK,
   WORLD_MAP_SIGNPOSTS_PACK,
+  REGION2_SALTWOOD_COAST_PACK,
 ];
 
 export const PACK_REGISTRY: Record<string, PackDefinition> = Object.fromEntries(
