@@ -1,8 +1,8 @@
 import type { ColorRamp } from '@/types/game';
 
 /** Shared warm dark outline used across sprites & world for cohesive chibi art */
-export const INK_DARK = '#26191b';
-export const INK_SOFT = '#3c2a2c';
+export const INK_DARK = '#261a1e';
+export const INK_SOFT = '#3e2d33';
 
 /** Tight, curated 5-color hair palette (first 4 shown in Character Creator; Silver reserved for NPCs/unlocks) */
 export const HAIR_RAMPS: ColorRamp[] = [
@@ -62,45 +62,92 @@ export const RUNE_GLOW_COLORS = {
   shadow: { core: '#e6b8ff', glow: '#9348e8' },
 } as const;
 
+/**
+ * Cohesive hue-shifted Golden Hour world palette (Minish Cap × Stardew × Sea of Stars):
+ * - Warm golden-amber sunlit highlights
+ * - Calm, low-noise ground values so characters read effortlessly
+ * - Cool slate-violet hue-shifted cast shadows (never flat black or harsh gray)
+ */
 export const WORLD_PALETTE = {
-  grassDark: '#3f6e3a',
-  grassMid: '#568c47',
-  grassLight: '#73ab57',
-  grassSun: '#93c466',
+  // Hue-shifted cast shadow tones (cool violet-indigo tint against warm sunlight)
+  shadowSoft: 'rgba(34, 30, 56, 0.24)',
+  shadowCast: 'rgba(30, 26, 52, 0.34)',
+  shadowContact: 'rgba(26, 20, 42, 0.44)',
 
-  dirtDark: '#7a573d',
-  dirtMid: '#9c7352',
-  dirtLight: '#bd936d',
+  // Calm meadow grass ramp (warm olive-gold top -> cool pine-teal shade)
+  grassShadow: '#3a5943',
+  grassDark: '#4f7348',
+  grassMid: '#688c4e',
+  grassLight: '#82a357',
+  grassSun: '#b3bd66',
 
-  cobbleMortar: '#5c4b43',
-  cobbleDark: '#827166',
-  cobbleMid: '#a39182',
-  cobbleLight: '#c4b3a3',
+  // Tree foliage ramps (richer value contrast for organic canopies)
+  leafDeep: '#2b473c',
+  leafDark: '#3d6346',
+  leafMid: '#58824d',
+  leafLight: '#7ea358',
+  leafSun: '#c2c96b',
 
-  plazaDark: '#998775',
-  plazaMid: '#baa893',
-  plazaLight: '#d9cab6',
+  pineDeep: '#213a3d',
+  pineDark: '#2f524a',
+  pineMid: '#436e56',
+  pineLight: '#648f63',
+  pineSun: '#99b370',
 
-  waterDeep: '#2c6b82',
-  waterMid: '#3d8da6',
-  waterLight: '#65b5c9',
-  waterFoam: '#d6f0f2',
+  birchDeep: '#4c5e3a',
+  birchMid: '#7d944e',
+  birchLight: '#a9b55c',
+  birchSun: '#dfd37a',
 
-  woodDark: '#472c1e',
-  woodMid: '#6e452d',
-  woodLight: '#966343',
-  woodTrim: '#ba855d',
+  // Warm packed dirt (smooth golden-taupe earth)
+  dirtDark: '#87674d',
+  dirtMid: '#a68262',
+  dirtLight: '#bf9b77',
+  dirtSun: '#d6b68d',
 
-  stoneWallDark: '#73655c',
-  stoneWallMid: '#9e8e81',
-  stoneWallLight: '#c4b5a5',
-  plasterMid: '#e0d3be',
-  plasterShade: '#bfb099',
+  // Quiet, low-contrast sunlit cobblestone (calm stage underneath sprites!)
+  cobbleMortar: '#8b7b6c',
+  cobbleDark: '#a08f7e',
+  cobbleMid: '#b5a490',
+  cobbleLight: '#c9b9a3',
+  cobbleSun: '#dfd1b8',
+
+  // Warm limestone village square flagstones
+  plazaMortar: '#948373',
+  plazaDark: '#ad9c89',
+  plazaMid: '#c4b39c',
+  plazaLight: '#d8c9b0',
+  plazaSun: '#eadcc3',
+
+  // Winding brook & layered riverbanks
+  bankMud: '#5e493d',
+  bankStone: '#8c8075',
+  waterDeep: '#2c6178',
+  waterMid: '#3d7f94',
+  waterLight: '#63a8b8',
+  waterFoam: '#d9eff0',
+  waterSun: '#fae3a7',
+
+  // Timber & warm architecture
+  woodDark: '#4d3023',
+  woodMid: '#754b32',
+  woodLight: '#9c6947',
+  woodTrim: '#bf8b60',
+
+  stoneWallShadow: '#665c66', // cool hue-shifted shadow stone
+  stoneWallDark: '#82756e',
+  stoneWallMid: '#a69688',
+  stoneWallLight: '#c7b8a6',
+
+  plasterDeep: '#ad9d94', // cool eave-overhang shadow
+  plasterShade: '#cabaa8',
+  plasterMid: '#e6d8c0',
+  plasterSun: '#f5ebd6',
 
   roofs: {
-    terracotta: { outline: '#3b1b16', dark: '#7a3527', mid: '#a84e38', light: '#cf6f4e' },
-    slate: { outline: '#1e2430', dark: '#3c485e', mid: '#566785', light: '#7b8fad' },
-    moss: { outline: '#1c2b1e', dark: '#355437', mid: '#4e784d', light: '#709e6b' },
-    indigo: { outline: '#1d1a33', dark: '#383463', mid: '#524d8c', light: '#7570b8' },
+    terracotta: { outline: '#3b1d1c', dark: '#78362e', mid: '#ab513a', light: '#d67851', sun: '#eba26c' },
+    slate: { outline: '#1f2436', dark: '#394561', mid: '#546685', light: '#7a8fad', sun: '#a8bad1' },
+    moss: { outline: '#1d2d24', dark: '#34543d', mid: '#4e754e', light: '#749c69', sun: '#a6bf7a' },
+    indigo: { outline: '#1f1b38', dark: '#3a3466', mid: '#554f8f', light: '#7b74ba', sun: '#a7a0db' },
   },
 } as const;

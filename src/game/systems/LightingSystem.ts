@@ -1,68 +1,83 @@
 import Phaser from 'phaser';
 import type { TimeOfDay } from '@/types/game';
 
-interface WarmLight {
+interface PixelLight {
   sprite: Phaser.GameObjects.Image;
-  baseScale: number;
+  baseAlpha: number;
   phase: number;
 }
 
 /**
- * Handles warm golden-hour / afternoon / dusk atmospheric color grading
- * and flickering radial glow pools for lanterns, forges, and windows.
+ * Pixel-strict atmospheric lighting system (zero mixels / zero smooth vector blurs!).
+ * - Uses stepped, quantized pixel light halos built at virtual pixel resolution (NEAREST)
+ * - Delivers true directional Golden Hour warmth, crisp Afternoon sun, and cozy Lantern Dusk
  */
 export class LightingSystem {
   private scene: Phaser.Scene;
   private tintOverlay: Phaser.GameObjects.Rectangle;
-  private lights: WarmLight[] = [];
+  private sunWashOverlay: Phaser.GameObjects.Rectangle;
+  private lights: PixelLight[] = [];
   private timeOfDay: TimeOfDay = 'golden_hour';
 
   constructor(scene: Phaser.Scene, worldW: number, worldH: number, initial: TimeOfDay) {
     this.scene = scene;
+    // Cool/warm atmospheric grading overlay
     this.tintOverlay = scene.add
       .rectangle(worldW / 2, worldH / 2, worldW + 200, worldH + 200, 0x000000, 0)
       .setDepth(1600);
+    // Warm sunlit directional golden wash (ADD blend on Golden Hour!)
+    this.sunWashOverlay = scene.add
+      .rectangle(worldW / 2, worldH / 2, worldW + 200, worldH + 200, 0xf5a94c, 0)
+      .setBlendMode(Phaser.BlendModes.ADD)
+      .setDepth(1602);
+
     this.setTimeOfDay(initial);
   }
 
-  addWarmLight(x: number, y: number, radius = 72): void {
-    const sprite = this.scene.add.image(x, y, 'fx_light_glow');
-    const baseScale = radius / 48;
-    sprite.setScale(baseScale);
+  addWarmLight(x: number, y: number, radius = 64): void {
+    // Pick quantized pixel halo texture closest to requested radius (never scale non-integer!)
+    const key =
+      radius <= 44 ? 'fx_halo_sm' : radius <= 68 ? 'fx_halo_md' : 'fx_halo_lg';
+    const sprite = this.scene.add.image(Math.round(x), Math.round(y), key);
     sprite.setBlendMode(Phaser.BlendModes.ADD);
     sprite.setDepth(1610);
-    this.lights.push({ sprite, baseScale, phase: Math.random() * Math.PI * 2 });
+    this.lights.push({ sprite, baseAlpha: 1, phase: Math.random() * Math.PI * 2 });
     this.applyLightIntensity();
   }
 
   setTimeOfDay(tod: TimeOfDay): void {
     this.timeOfDay = tod;
     if (tod === 'afternoon') {
-      this.tintOverlay.setFillStyle(0xfff1cc, 0.04);
+      this.tintOverlay.setFillStyle(0xfff4d4, 0.03);
+      this.sunWashOverlay.setFillStyle(0xffe6a6, 0.04);
     } else if (tod === 'golden_hour') {
-      this.tintOverlay.setFillStyle(0xd98038, 0.13);
+      // True late-afternoon amber warmth + subtle warm sun wash
+      this.tintOverlay.setFillStyle(0xc96b28, 0.14);
+      this.sunWashOverlay.setFillStyle(0xffad42, 0.09);
     } else {
-      // Cozy twilight dusk where lanterns and windows glow warmly
-      this.tintOverlay.setFillStyle(0x1f2247, 0.34);
+      // Hue-shifted cool twilight indigo so stepped amber lantern halos pop!
+      this.tintOverlay.setFillStyle(0x1b204a, 0.42);
+      this.sunWashOverlay.setFillStyle(0x2d3269, 0.04);
     }
     this.applyLightIntensity();
   }
 
   private applyLightIntensity(): void {
     const alpha =
-      this.timeOfDay === 'afternoon' ? 0.25 : this.timeOfDay === 'golden_hour' ? 0.62 : 0.96;
+      this.timeOfDay === 'afternoon' ? 0.18 : this.timeOfDay === 'golden_hour' ? 0.56 : 0.92;
     for (const l of this.lights) {
+      l.baseAlpha = alpha;
       l.sprite.setAlpha(alpha);
     }
   }
 
   update(time: number): void {
-    const baseAlpha =
-      this.timeOfDay === 'afternoon' ? 0.24 : this.timeOfDay === 'golden_hour' ? 0.6 : 0.94;
+    // Quantized stepped flicker (2 discrete intensity steps) for authentic pixel craft
+    const stepTick = Math.floor(time / 220);
     for (const l of this.lights) {
-      const flicker = Math.sin(time * 0.006 + l.phase) * 0.045 + Math.sin(time * 0.015 + l.phase) * 0.02;
-      l.sprite.setScale(l.baseScale * (1 + flicker));
-      l.sprite.setAlpha(Math.min(1, baseAlpha + flicker));
+      const wave = Math.sin(stepTick * 0.9 + l.phase);
+      const stepDelta = wave > 0.45 ? 0.07 : wave < -0.45 ? -0.05 : 0;
+      l.sprite.setAlpha(Math.max(0.1, Math.min(1, l.baseAlpha + stepDelta)));
     }
   }
 }
