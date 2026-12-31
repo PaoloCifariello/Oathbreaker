@@ -43,15 +43,22 @@ Every entry below is designed as a self-contained **Personal DLC Pack** under `s
 
 ### 2. `dlc-hearts-and-flings` — Romance, Flirting & World Flings (*Witcher 3* × *Fable*)
 - **STATUS: PLANNED / DO NOT BUILD YET**
-- **Design Intent:** Cheeky, mature, playful adult romance supporting both lighthearted world flings and slow-burn companion arcs (culminating in optional move-in at Maple Lane Cottage).
-- **Staging & Tone:**
-  - Classic *Fable*-style **fade-to-black** intimate scenes: dimming lantern/hearth glow, crisp pixel-heart cue, time advances to morning or dusk, a witty morning-after line, and a temporary **`Well Rested`** buff.
-  - Tasteful and playful—**no explicit NSFW prose or sprites.**
-- **Technical Contract:**
-  - Data-driven **`RomanceProfile`** registry (`kind: "fling" | "slowburn"`, attraction tags, flirt/banter/morning-after quips).
-  - Clean relationship state flow: `stranger -> intrigued -> flirting -> fling_seen | dating -> partner`.
-  - Subtle town gossip reactions when choices ripple around Alderbrook.
-  - Isolated `relationships` save slice (`packs.dlc_hearts_and_flings` / namespaced relationships record) with safe default migration.
+- **Design Intent:** Steamy, romantic, playful PG-13 / soft-R adult romance supporting both lighthearted world flings and slow-burn companion arcs (culminating in optional move-in at Maple Lane Cottage)—tasteful and suggestive with **no explicit NSFW anatomy or graphic prose**.
+- **Reusable Cutscene Director — Multi-Beat `RomanticSceneSequence` (~8–15s, Skippable/Pause-Safe Anytime, Strict Stepped Pixel Lighting / Zero Mixels):**
+  1. **Door & Approach:** Both characters enter the inn room or bedroom; door latches shut, curtains draw gently, with an optional hearth/wine toast beat for slow-burn arcs.
+  2. **Disarm & Gear Props:** Player visibly sheds equipped cloak, hat/mask, weapon, and boots—rendering those **actual equipped item sprites/icons** draped across a chair and floor mat inside the room.
+  3. **Embrace & Kiss (Dedicated `32×40` Frames):** Custom 2–3 frame close-contact lean/kiss animation with closed eyes, optional loosened/hair-down look, warm blush pixels, and a subtle stepped heart/spark cue.
+  4. **Dimmed Curtain Silhouette Transition (Replaces Abrupt Solid Black):** Bedside candle steps down through quantized amber rings while a warm backlit **pixel-art silhouette panel** (`~128×72` / `160×90` virtual grid) plays briefly behind the inn screen/curtain—two intertwined shadows leaning together, gentle curtain sway, candle puffing out, and subtle time advance (`Dusk -> Dawn`).
+  5. **Morning-After Staging:** Both characters wake **tucked under a rumpled quilt together** (never standing stiffly at the doorway) with messy/bedhead hair variants, angled sunrise dust shafts, melted candle stub, wine glasses/gear resting on the chair, a playful or tender **`EN`/`IT` gender-reactive (`bodyFrame`)** morning-after quip, and a temporary **`Well Rested`** buff. Stepping out of bed cleanly re-equips the player's outfit.
+- **Mood Profiles, Settings & Audio Hooks:**
+  - **`mood: "playful_fling" | "slowburn_romance"`:** Flings play brisk and cheeky (kicked-off boots, snappy pacing); slow-burn arcs add the hearth toast beat, gentler pacing, and closer morning-after framing.
+  - **Preference Toggle:** `sceneStyle: "cinematic" | "quick_fade"` in UI preferences so players can toggle between the full pixel vignette and a brisk shortcut anytime.
+  - **Audio Hook Placeholders (`AudioSystem` / future `pack-audio-sfx`):** `door_latch`, `cloak_rustle`, `candle_puff`, `floor_bed_creak`, `hearth_crackle`, and `dawn_chime`.
+- **Technical & Modularity Contract:**
+  - **Universal Palette-Swap Reuse:** Silhouette panel, embrace frames, and bedhead/quilt staging dynamically sample the live player (`bodyFrame`, skin, hair color/style) and any NPC/DLC partner's `CharacterAppearance` so future companions, flings, and homes (`Maple Lane Cottage`) inherit the cutscene director with zero hand-authored duplicates.
+  - Data-driven **`RomanceProfile`** registry (`kind: "fling" | "slowburn"`, mood default, attraction tags, `en`/`it` gender-aware flirt/banter/morning-after keys via `registerLocaleSlice`).
+  - Clean relationship state flow: `stranger -> intrigued -> flirting -> fling_seen | dating -> partner`, plus subtle town gossip reactions across Alderbrook.
+  - Isolated save slice (`packs.dlc_hearts_and_flings`, including `sceneStyle: "cinematic"` default) with save-safe migration/hydration for existing saves.
   - Zero grindy HUD meters—surface only a subtle pixel-heart icon on flirt dialogue options.
 
 ---

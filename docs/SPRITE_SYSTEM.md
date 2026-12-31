@@ -30,6 +30,7 @@
   - Every weapon defines an `animStyle` (`longsword` | `daggers_dual` | `greatsword` | `staff` | `bow`) and `bladeProfile` (`length`, `width`, `tip`, `guard`, `primaryHex`, `edgeHex`, `highlightHex`, `guardHex`, `glint`) plus custom stepped pixel-grid smear arcs (`ensureSmearArcTexture`) that weave socketed Fire/Frost/Shadow rune sparks and scale cleanly across `abilityVfxTier: 1 | 2 | 3`.
   - The player receives a subtle pixel-aligned warm ground highlight beneath their shadow for crisp figure-ground readability.
 - **Living Idles:** NPCs gently glance around periodically when idle and turn naturally toward the player when approached.
+- **Planned Cutscene Hooks (Parked `dlc-hearts-and-flings` — Do Not Build Yet):** When implemented, `characterCompositor.ts` will expose palette-swapped `32×40` close-embrace/kiss frames, optional loosened/bedhead hair variants for quilt wake-up staging, and a `~128×72` / `160×90` virtual-grid backlit curtain silhouette renderer—all strictly pixel-snapped (`NEAREST`, stepped candle rings, zero mixels) and driven dynamically from any player + NPC `CharacterAppearance`.
 
 ---
 
