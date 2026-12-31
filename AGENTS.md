@@ -2,7 +2,7 @@
 
 Welcome to **Oath & Vault**, a 2D pixel-art fantasy RPG built with **TypeScript (strict) + Vite + Phaser 3 + React + Zustand**.
 
-Read this file first before modifying code. You do **not** need to read the entire codebase to contribute safely—follow the architecture boundaries and registries documented below.
+Read this file first before modifying code. You do **not** need to read the entire codebase to contribute safely—follow the architecture boundaries, registries, and guardrails documented below.
 
 ---
 
@@ -10,10 +10,11 @@ Read this file first before modifying code. You do **not** need to read the enti
 
 | Document | Read this when you want to... |
 | :--- | :--- |
-| [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | Understand module boundaries, game loop, Phaser ↔ React ↔ Zustand bridge, and strict code hygiene rules. |
-| [docs/ADDING_CONTENT.md](docs/ADDING_CONTENT.md) | Add a new **Region / Map / Dungeon**, **NPC / Companion**, **Side Quest**, **Dialogue**, **Item / Weapon / Rune**, or **Interactive Prop** step-by-step. |
-| [docs/SPRITE_SYSTEM.md](docs/SPRITE_SYSTEM.md) | Add ancestries, hairstyles, armor/weapon visual layers, animations, or custom tiles/props without placeholder art. |
-| [docs/STORY_BIBLE.md](docs/STORY_BIBLE.md) | Write dialogue, quests, companions, romance scenes, or lore that stays consistent with the world tone (*Blood & Wine* × *Zelda* × *Fable*). |
+| [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | Understand core engine vs. pluggable DLC pack boundaries, Save-Safe schema rules, Phaser ↔ React ↔ Zustand bridge, and rendering/UX guardrails. |
+| [docs/ADDING_CONTENT.md](docs/ADDING_CONTENT.md) | Add a new **DLC Pack**, **Region / Dungeon**, **House / Hobby**, **NPC / Companion**, **Quest**, **Dialogue**, **Item / Rune**, or **Enemy**—includes the mandatory **DLC Pack Spec Template**. |
+| [docs/SPRITE_SYSTEM.md](docs/SPRITE_SYSTEM.md) | Work with the `32×40` layered chibi pixel renderer, gear layers, animations, or custom tiles/props without placeholder art. |
+| [docs/STORY_BIBLE.md](docs/STORY_BIBLE.md) | Write punchy dialogue, environmental clues, open-world life-sim moments, quests, or companion/romance arcs (*Blood & Wine* × *Zelda* × *Fable* × *RDR2* agency). |
+| [docs/ROADMAP.md](docs/ROADMAP.md) | Check core milestone progress and the **Parked Future DLC Backlog** (planned packs that must NOT be built until requested). |
 
 ---
 
@@ -27,18 +28,35 @@ npm run build      # Typecheck + production bundle
 
 ---
 
-## 3. Non-Negotiable Code Hygiene & Craft Rules
+## 3. Non-Negotiable Architecture & Design Guardrails
 
-1. **Strict separation of concerns:**
-   - `src/types/` — Pure TypeScript domain types (no Phaser or React imports).
-   - `src/data/` — Pure, declarative game content (maps, NPCs, dialogues, quests, items, palettes). **Zero rendering or DOM logic here.**
-   - `src/store/` — Zustand state, quest/flag evaluation, inventory, relationships, save/load. **Zero Phaser imports here.**
-   - `src/game/` — Phaser 3 scenes, procedural layered pixel-art renderer, movement, ambiance, wildlife, lighting, combat. Communicates with UI exclusively through `src/store/` and `src/game/events.ts`.
-   - `src/ui/` — React pixel-art overlays (Character Creator, Dialogue, HUD, Journal, Inventory). Never manipulates Phaser internals directly.
-2. **Registry-based extensibility:**
-   - Never hardcode NPC IDs, quest checks, or map names inside engine loops. Register content in `src/data/registries.ts` (and each domain index) so new content works automatically.
-3. **No placeholder art or throwaway prose:**
-   - Every character uses the multi-tone shaded 24×32 layered chibi pixel renderer (`src/game/art/characterCompositor.ts`) with warm dark colored outlines (never flat untextured rectangles or harsh `#000` boxes).
-   - Every interactive prop and NPC should have authored, evocative flavor text and ambient life (idle animations, head-turning, particles, or sound cues).
-4. **Update docs when expanding systems:**
-   - Whenever you add a new game system (e.g., Combat in Milestone 2, Cottage upgrades in Milestone 4), add a concise section to `docs/ARCHITECTURE.md` and a copy-paste template to `docs/ADDING_CONTENT.md`.
+1. **Strict Separation of Core Engine vs. Pluggable "Personal DLC" Packs:**
+   - **Core Engine** (`Time/Weather`, `Player`, `Map Transitions`, `Inventory`, `Interaction`, `Save/Load`, `Combat`, `UI Shell`) stays strictly decoupled from content:
+     - `src/types/` — Pure TypeScript domain types (no Phaser or React imports).
+     - `src/data/` — Declarative game content and self-contained expansion packs (`src/data/packs/<packId>/` or domain modules) registered through `src/data/registries.ts`. **Zero rendering or DOM logic here.**
+     - `src/store/` — Zustand state, quest/flag evaluation, inventory, relationships, save/load. **Zero Phaser imports here.**
+     - `src/game/` — Phaser 3 scenes, pixel renderer, movement, ambiance, wildlife, lighting, combat. Communicates with UI exclusively via `src/store/` and `src/game/events.ts`.
+     - `src/ui/` — React pixel-art overlays. Never manipulates Phaser internals directly.
+   - **No Cross-Feature Spaghetti:** Every future expansion (new region, dungeon, buyable cottage, life-sim hobby like fishing/cooking/foraging/farming/camping, companion, or questline) must be a self-contained pack registered in central registries. Adding or disabling a pack must **never** require editing unrelated packs.
+   - Before implementing any new DLC/expansion, fill out the **DLC Pack Spec Template** in [docs/ADDING_CONTENT.md](docs/ADDING_CONTENT.md).
+2. **Save-Safe Expansion Contract:**
+   - All persistence (`localStorage` + JSON export/import) must use a versioned save schema (`schemaVersion`) with automatic default hydration for newly added pack state slices.
+   - Adding a new DLC pack must **preserve existing characters, gear, gold, homes, relationships, and quest progress** cleanly without forcing a new save.
+3. **Open-World "RDR2-Style" Agency Without Chores:**
+   - Players must be free to ignore the main mystery indefinitely—buy/furnish a modest home, hang out in town, fish, forage, cook, farm, camp, pet animals, dye gear, or wander off into ruins.
+   - Keep side activities tactile and opt-in: **no forced deadlines, no daily chore meters that punish skipping, and no cluttered map-icon spam.**
+4. **Anti-Bloat / Zero Wall-of-Text Rule:**
+   - Dialogue must stay punchy and cinematic: **max ~18–25 words per box** and **2–3 choices max**.
+   - Prefer visual/environmental clues (footprints, props, locked levers, lit braziers) over text dumps or notebook homework.
+   - Keep the HUD objective pinned to a **single short line**, with the ability to tuck/hide the tracker away when freely roaming or living in the world.
+5. **Exploration & Spatial Puzzles First, Scarce Intentional Combat:**
+   - Prioritize *Zelda* / *Tomb Raider*-style spatial exploration and elemental Rune puzzles (`Fire`, `Frost`, `Shadow`) over repetitive trash-mob grinding.
+   - Keep combat encounters deliberate, fast (**~30–60s**), visible on the map, and **non-respawning by default** unless tied to a specific repeatable activity.
+6. **Short-Session Friendly & Consistent Pixel Craft:**
+   - Players must be able to **save or pause anywhere in ~2 seconds**.
+   - Every character uses the multi-tone shaded `32×40` layered chibi renderer (`src/game/art/characterCompositor.ts`) with warm dark colored outlines (never flat untextured placeholders or harsh `#000` boxes).
+   - **Strict pixel-art lighting consistency:** Never layer smooth blurred vector glows over pixel art; use **stepped, pixel-aligned lighting masks/halos** matching the virtual pixel resolution.
+7. **Keep Docs & Git Hygiene Clean:**
+   - Update `docs/ARCHITECTURE.md` and `docs/ADDING_CONTENT.md` whenever adding a core system or DLC pack contract. Commit changes in small, atomic feature commits.
+8. **Respect the Parked Future DLC Backlog:**
+   - **Never pull items from the Parked Future DLC Backlog in [docs/ROADMAP.md](docs/ROADMAP.md) into current tasks unless explicitly asked.**

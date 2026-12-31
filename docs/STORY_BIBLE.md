@@ -1,14 +1,17 @@
 # Story Bible — *Oath & Vault*
 
-Use this guide whenever writing quests, NPC chatter, item descriptions, or companion arcs so the world feels cohesive, literary, and intriguing.
+Use this guide whenever writing quests, NPC chatter, environmental clues, companion scenes, or life-sim moments so the world feels cohesive, cinematic, and genuinely playable.
 
 ---
 
-## 1. Narrative Tone
-- **Sunlit Fairytale Surface, Morally Grey Core (*Witcher 3: Blood & Wine* × *Fable* × *Zelda*):**
+## 1. Narrative Tone & Player Agency
+- **Sunlit Fairytale Surface, Morally Grey Core (*Witcher 3: Blood & Wine* × *Zelda* × *Fable* × *RDR2*):**
   - The realm of **Aurelia** is warm, lived-in, humorous, and grounded—smelling of woodsmoke, wet cobbles, apples, and forge coal.
   - Beneath the warmth lie old lies, desperate bargains, and monsters who aren't always the villains.
   - Avoid generic "chosen one saves world from evil purple beam" clichés. Keep stakes personal, human, and detective-like.
+- **Open-World "RDR2-Style" Agency Without Chores:**
+  - The main mystery waits patiently for the player. At any moment, the player can ignore the Five Oaths indefinitely—buy and furnish a modest village cottage, fish by the brook, forage herbs, cook by a campfire, pet animals, dye gear, flirt at the inn, or wander into a side ruin.
+  - **Zero chores or guilt:** No forced story deadlines, no daily chore meters that punish skipping, and no cluttered map-icon spam telling you where to go next. Curiosity and atmosphere pull the player forward.
 
 ---
 
@@ -38,11 +41,20 @@ Companions are **not** permanent followers glued to the player. They have their 
 
 **World Flings & Side Romances:**
 - Select locals (e.g., **Mirella** the sharp-eyed innkeeper of *The Copper Kettle*, or rival treasure-hunter **Dorian**) offer flirtatious banter and optional tasteful fade-to-black encounters.
-- Choices set persistent flags (`flirted_mirella`, `committed_partner`, etc.) that companions can react to naturally!
+- Choices set persistent flags (`flirted_mirella`, `committed_partner`, etc.) that companions can react to naturally.
 
 ---
 
-## 4. Writing Guidelines
-- **Keep dialogue punchy:** 1–3 evocative sentences per speech bubble—never walls of lore exposition.
-- **Give every NPC a tell:** Bram speaks in forge metaphors; Mirella reads people's boots and coin purses; Sera answers questions with sharper questions; Rowan stands too straight when hiding doubt.
-- **Reward curiosity:** Inspecting signs, barrels, Haldor's locked tower door, or the *For Sale* cottage on Maple Lane should always reward the player with atmospheric storytelling or subtle clues.
+## 4. Writing & Pacing Rules (Anti-Bloat / Zero Wall-of-Text)
+
+1. **Strict Dialogue Budget:**
+   - **Max ~18–25 words per dialogue box.** Split longer beats into brisk back-and-forth exchanges or cut exposition ruthlessly.
+   - **Max 2–3 player choices per prompt** (every choice should feel distinct in tone or consequence—never filler questions).
+2. **Visual & Environmental Clues Over Homework:**
+   - Reveal mysteries *in the world*—muddy footprints by the bridge, a scratched-out fifth star on the fountain, burnt cedar ash by a wax-sealed door, unlit braziers, jammed floodgates—not through long journal essays or checklist homework.
+   - Keep the pinned HUD objective to **one short line** (e.g., *"Check Haldor's tower"*), and never make the player feel nagged when they tuck the tracker away to roam.
+3. **Exploration & Spatial Puzzles First, Scarce Intentional Combat:**
+   - Ruins and Vaults should shine through *Zelda* / *Tomb Raider*-style physical traversal and Fire/Frost/Shadow rune puzzles.
+   - Every combat encounter should feel **deliberate, quick (~30–60s), and grounded in the story or place**—never endless respawning trash mobs blocking the scenery.
+4. **Give Every NPC a Crisp Tell:**
+   - Bram speaks in forge metaphors; Mirella reads people's boots and coin purses; Sera answers questions with sharper questions; Rowan stands too straight when hiding doubt.

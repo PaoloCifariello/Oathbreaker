@@ -1,58 +1,63 @@
-# Adding Content Guide
+# Adding Content & "Personal DLC" Guide
 
-**Oath & Vault** is designed so adding a new quest, NPC, dialogue, item, or entire dungeon requires **zero engine changes**—just add a typed data module and register it.
+**Oath & Vault** is built so adding a new **DLC pack** (region, dungeon, buyable cottage, life-sim hobby like fishing/cooking/foraging/farming/camping, companion, questline, or gear set) requires **zero cross-feature spaghetti**—author a self-contained data module and register it through `src/data/registries.ts`.
 
 ---
 
-## 1. Adding a New Side Quest
+## 1. Core Content Guardrails (Apply to Every Addition)
 
-1. Create or edit a quest file in `src/data/quests/` (e.g., `src/data/quests/region1Quests.ts`).
-2. Define a `QuestDefinition`:
+- **Self-contained packs:** Put new expansions under `src/data/packs/<packId>/` (or a dedicated domain file) and wire them through `src/data/registries.ts`. Adding or disabling a pack must **never** require editing unrelated packs.
+- **Save-safe by default:** Any new persistent state belongs in `packs[packId]` with a `defaultSaveState()` hydrator so existing saves load seamlessly with characters, gear, gold, homes, and quest progress intact.
+- **No chores or spam:** Hobbies, homes, and side quests are opt-in and tactile—no forced deadlines, no punishing daily decay meters, no cluttered map-icon spam.
+- **Anti-bloat prose:** Keep dialogue boxes to **~18–25 words max** and **2–3 choices max**. Deliver clues visually/environmentally (props, tracks, braziers, levers) rather than notebook essays.
+- **Puzzles first, scarce combat:** Favor spatial exploration and Fire/Frost/Shadow rune puzzles. Enemies placed on maps are visible, fast (~30–60s), and **non-respawning by default** (tracked via `defeatedSpawns`) unless tied to an explicit repeatable activity.
+- **Pixel-art consistency:** Characters use the `32×40` compositor; lights/halos use **stepped, pixel-aligned masks** matching virtual resolution (no smooth blurred vector glows).
+
+---
+
+## 2. Adding a New Side Quest
+
+1. Create or edit a quest file in `src/data/quests/` or inside your pack (`src/data/packs/<packId>/quests.ts`).
+2. Define a `QuestDefinition` with **short, single-line stage objectives** (so the HUD tracker stays crisp and tuckable):
    ```ts
    export const lostLocketQuest: QuestDefinition = {
      id: 'sq_lost_locket',
      title: 'The Tarnished Locket',
      category: 'side', // 'main' | 'side' | 'companion' | 'contract'
      region: 'Alderbrook',
-     summary: 'Old Marta claims a river-sprite stole her wedding locket near the stone bridge.',
+     summary: 'Old Marta’s locket vanished near the eastern footbridge.',
      stages: [
-       { id: 'search_bridge', text: 'Inspect the mossy stones beneath Alderbrook Bridge.' },
-       { id: 'confront_thief', text: 'Decide whether to return the locket or keep the secret you found inside.' },
+       { id: 'search_bridge', text: 'Check the wet stones beneath Alderbrook Bridge.' },
+       { id: 'confront_thief', text: 'Decide whether to return Marta’s locket.' },
      ],
    };
    ```
 3. Register it in `src/data/registries.ts` under `QUEST_REGISTRY`.
-4. Trigger quest start / stage updates from any dialogue node using `effects`:
-   ```ts
-   effects: [
-     { type: 'startQuest', questId: 'sq_lost_locket', stageId: 'search_bridge' },
-     { type: 'setFlag', flag: 'met_marta', value: true },
-   ]
-   ```
+4. Trigger quest updates from dialogue or interactable props using `effects` (`startQuest`, `advanceQuest`, `completeQuest`, `setFlag`).
 
 ---
 
-## 2. Adding a New NPC (or Recurring Companion)
+## 3. Adding a New NPC (or Recurring Companion)
 
-1. Add an `NpcDefinition` in `src/data/npcs/` (e.g., `src/data/npcs/alderbrookNpcs.ts`):
+1. Define an `NpcDefinition` in `src/data/npcs/` or your pack:
    ```ts
    export const newNpc: NpcDefinition = {
      id: 'npc_brennan',
      name: 'Brennan',
      title: 'Relic Appraiser',
-     role: 'merchant', // 'villager' | 'companion' | 'merchant' | 'romance'
+     role: 'merchant', // 'villager' | 'companion' | 'merchant' | 'romance' | 'guard'
      appearance: {
        ancestry: 'dwarf',
        skinIndex: 1,
        hairStyle: 'braided',
        hairColorIndex: 2,
-       eyeColorIndex: 1,
-       outfitColorIndex: 4,
+       eyeColorIndex: 2,
+       outfitColorIndex: 2,
        cloakColorIndex: 1,
        accessory: 'none',
        weapon: 'hammer',
      },
-     behavior: 'idle', // 'idle' | 'smith' | 'bard' | 'patrol' | 'cat'
+     behavior: 'idle', // 'idle' | 'smith' | 'bard' | 'patrol' | 'watch' | 'cat'
      defaultDialogueId: 'dlg_brennan',
      ambientLines: [
        'Vault-steel holds an edge like nothing forged since the war.',
@@ -60,43 +65,61 @@
      ],
    };
    ```
-2. Register the NPC in `src/data/registries.ts` (`NPC_REGISTRY`).
-3. Place a spawn entry for `npc_brennan` inside any map file's `npcs` array (`src/data/maps/*.ts`), optionally with `condition` flags so recurring companions only appear in a town at the right point in the story!
+2. Register in `NPC_REGISTRY` (`src/data/registries.ts`).
+3. Place spawn entries inside a map's `npcs` array (optionally gated by `condition` flags so recurring companions appear organically at the right story beats).
 
 ---
 
-## 3. Adding a Branching Dialogue
+## 4. Adding a Branching Dialogue
 
-1. Add a `DialogueScript` in `src/data/dialogues/`.
-2. Each node supports:
-   - `speakerName`, `speakerTitle`, `portraitAppearance` (automatically renders a live 32×32 pixel portrait!).
-   - `text` (supports `{playerName}` and `{ancestry}` interpolation).
-   - `choices`: each choice can specify:
-     - `condition` (`hasFlag`, `notFlag`, `ancestryIs`, `questStage`, `affinityAtLeast`)
-     - `tag` (`'flirt' | 'insight' | 'oath' | 'blunt' | 'quest'`) — rendered as a crisp subtle RPG tone badge!
-     - `effects` (`setFlag`, `startQuest`, `advanceQuest`, `completeQuest`, `changeAffinity`, `addGold`, `addClue`)
-     - `nextNodeId` (`null` closes dialogue).
+1. Author a `DialogueScript` in `src/data/dialogues/` or your pack.
+2. Follow the **Anti-Bloat Rule**:
+   - **~18–25 words max** per node `text` (supports `{playerName}` interpolation).
+   - **2–3 choices max** per node, each with an optional subtle RPG tone tag (`'quest' | 'insight' | 'flirt' | 'blunt' | 'oath'`).
+   - Portrait renders automatically from `speakerNpcId` via the `32×40` compositor.
+   - Supported `effects`: `setFlag`, `startQuest`, `advanceQuest`, `completeQuest`, `changeAffinity`, `addGold`, `giveItem`, `openModal`, `addClue`, `petCat`.
 3. Register in `DIALOGUE_REGISTRY` (`src/data/registries.ts`).
 
 ---
 
-## 4. Adding a New Region, Interior, or Dungeon Map
+## 5. Adding a Region, Interior, House, or Dungeon Map
 
-1. Create a new `MapDefinition` file in `src/data/maps/` (e.g., `src/data/maps/sunkenCistern.ts`).
-2. Define:
-   - `width`, `height` (in 16×16 tiles)
-   - `lightingPreset` (`'golden_hour' | 'daylight' | 'dusk' | 'cave_torchlit' | 'interior_warm'`)
-   - `groundGrid` / `detailGrid` / `waterGrid` (or build cleanly with the provided map painter helpers in `src/data/maps/mapBuilder.ts`)
-   - `buildings` (procedural cottages, smithies, inns, ruins with auto-colliders, overhanging roofs, lit windows, and chimney smoke emitters!)
-   - `props` (trees, lanterns, signs, barrels, chests, flowers, forge anvils, interactive examine points)
-   - `wildlife` (perched birds that scatter when approached, drifting butterflies, pettable cats)
-   - `npcs` and `portals` (connections to other maps)
-3. Register in `MAP_REGISTRY` (`src/data/registries.ts`).
-4. Link to it from another map via a `PortalDefinition`.
+1. Create a `MapDefinition` in `src/data/maps/` or `src/data/packs/<packId>/map.ts`:
+   - `width`, `height` (in `16×16` tiles), `lightingPreset`, `spawnPoints`, and `ground` (`GroundTileType[][]`).
+   - `buildings`, `props` (supports `examineText`, `openModal`, `onExamineFlag`, and stepped pixel-aligned `lightRadius`), `chests`, `wildlife`, `npcs`, optional scarce `enemies`, and `portals`.
+2. Register in `MAP_REGISTRY` (`src/data/registries.ts`).
+3. Connect it to an existing map via a declarative `PortalDef` (`{ targetMapId, targetSpawnId }`).
 
 ---
 
-## 5. Adding Weapons, Armor, Outfits, Dyes & Enemies
+## 6. Adding Items, Outfits, Dyes & Scarce Enemies
 
-1. **Items & Gear:** Add an `ItemDefinition` in `src/data/items.ts`. Weapons can set `visualWeapon` (`sword`, `dagger`, `staff`, `bow`, `hammer`), `skillName`, and `attackBonus`; armor/headgear/cloaks set `visualOutfitColorIndex`, `visualPauldrons`, `visualAccessory`, or `visualCloakColorIndex`. To stock an item at **Corin’s Outfitter**, add its ID to `TAILOR_SHOP_STOCK`.
-2. **Roaming Enemies:** Add an `EnemyDefinition` in `src/data/enemies.ts` (automatically registered in `ENEMY_REGISTRY`), then drop spawn entries into any map’s `enemies` array (`src/data/maps/*.ts`) — `CombatSystem` spawns, patrols, and runs seamless on-map timed-hit battles automatically!
+1. **Items & Gear:** Add an `ItemDefinition` in `src/data/items.ts` (or register via your pack). Weapons set `visualWeapon` (`sword`, `dagger`, `staff`, `bow`, `hammer`), `skillName`, and `attackBonus`; armor/headgear/cloaks set `visualOutfitColorIndex`, `visualPauldrons`, `visualAccessory`, or `visualCloakColorIndex`. Stock merchant items via `TAILOR_SHOP_STOCK` (or a pack merchant list).
+2. **Scarce Intentional Enemies:** Add an `EnemyDefinition` in `src/data/enemies.ts` (registered in `ENEMY_REGISTRY`) and place spawn entries in a map's `enemies` array. Enemies are visible on the map, tuned for **~30–60s** battles, and **do not respawn** once recorded in `defeatedSpawns` unless explicitly marked repeatable.
+
+---
+
+## 7. DLC Pack Spec Template
+
+See [docs/ROADMAP.md](ROADMAP.md) for the **Parked Future DLC Backlog** (never implement parked DLCs unless explicitly asked). Whenever a new "Personal DLC" (region, dungeon, house, life-sim hobby, companion arc, or side questline) is requested, fill out this concise spec **before writing code**:
+
+```markdown
+### DLC Pack Spec: <Pack Name>
+
+- **Pack ID:** `<snake_case_pack_id>` (lives in `src/data/packs/<pack_id>/`)
+- **Player Fantasy & Opt-In Loop:** 1–2 sentences on why it's fun, tactile, and chore-free (no deadlines / decay meters / icon spam).
+- **Map / Portal Hook:** Which existing map(s) connect to it (or which existing map gains a new interactable/NPC) via `{ targetMapId, targetSpawnId }` or declarative spawn hook.
+- **Data Registries Touched:** Exact registries updated (`MAP_REGISTRY`, `NPC_REGISTRY`, `DIALOGUE_REGISTRY`, `QUEST_REGISTRY`, `ENEMY_REGISTRY`, `ITEM_REGISTRY`, `PACK_REGISTRY`).
+- **Save-State Slice & Migration Defaults:**
+  - Namespace: `packs.<pack_id>`
+  - Default hydrated state shape (guarantees older saves load cleanly with zero data loss):
+    `{ ... }`
+- **Interactables, Spatial Puzzles & Activities:**
+  - Props / Rune puzzles (`Fire` / `Frost` / `Shadow`) / visual environmental clues / scarce non-respawning encounters (if any).
+  - Dialogue budget check: ≤ 25 words/box, ≤ 3 choices/prompt.
+  - Pixel craft check: `32×40` sprites, stepped pixel-aligned lighting (no smooth blurred glows).
+- **Quick Manual Test Steps (2-Minute Playtest):**
+  1. Load an **existing save** and confirm character, gold, gear, and quests hydrate cleanly with no errors.
+  2. Walk to the pack hook / portal and trigger the core interactable or puzzle.
+  3. Save mid-activity (<2s), reload the page, and confirm pack progress persists cleanly.
+```

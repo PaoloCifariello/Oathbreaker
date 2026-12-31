@@ -1,26 +1,49 @@
 # Architecture Guide
 
-This document explains how **Oath & Vault** is structured so you can navigate directly to the right file without scanning the entire repository.
+This document explains how **Oath & Vault** is structured so any contributor or AI agent can navigate directly to the right boundary without scanning the entire repository.
 
 ---
 
-## 1. Directory Structure
+## 1. Core Engine vs. Pluggable "Personal DLC" Architecture
+
+**Oath & Vault** is designed to grow iteratively through self-contained **"Personal DLC" packs** (regions, dungeons, buyable houses, companions, questlines, or life-sim hobbies such as fishing, cooking, foraging, farming, and camping) without accumulating cross-feature spaghetti.
+
+### Core Engine Layer (Stable, Content-Agnostic)
+The engine owns **only reusable mechanics** and never hardcodes region IDs, NPC IDs, hobby IDs, or quest names:
+- **Time / Weather & Lighting** (`LightingSystem.ts`, `AmbianceSystem.ts`)
+- **Player Movement & Sprites** (`WorldScene.ts`, `characterCompositor.ts`)
+- **Map Transitions & Portals** (`WorldScene.ts`)
+- **Interaction & Spatial Puzzles** (`WorldScene.ts`, future `PuzzleSystem.ts`)
+- **Inventory, Visible Gear, Dyes & Forging** (`gameStore.ts`, `InventoryModal.tsx`, `TailorModal.tsx`, `ForgeModal.tsx`)
+- **Seamless On-Map Timed-Hit Combat** (`CombatSystem.ts`, `CombatOverlay.tsx`)
+- **Save / Load & Hydration** (`gameStore.ts`)
+- **UI Shell** (`HudOverlay.tsx`, `DialogueOverlay.tsx`, `JournalModal.tsx`)
+
+### Content & Expansion Packs Layer (Pluggable)
+- Existing base content lives under `src/data/` (`maps/`, `npcs/`, `dialogues/`, `quests/`, `items.ts`, `enemies.ts`) and wires into the engine solely via **`src/data/registries.ts`**.
+- New expansions/DLCs must live as **self-contained modules** (e.g., `src/data/packs/<packId>/` containing that pack's own map(s), items, NPCs, dialogues, quests, interactables, and default save slice) registered in `src/data/registries.ts` (and an optional `src/data/packs/index.ts` pack list).
+- **Isolation rule:** Adding, editing, or disabling a pack must **never** require editing unrelated packs. Cross-pack connections happen only through declarative data hooks (e.g., a portal targeting a `mapId` + `spawnId`, a shared flag/item ID, or a central registry entry).
+
+---
+
+## 2. Directory Structure
 
 ```text
 src/
-  types/                 # Pure domain interfaces (character, world, dialogue, quest, item)
-  data/                  # Declarative, expandable game content
+  types/                 # Pure domain interfaces (character, world, dialogue, quest, item, pack contracts)
+  data/                  # Declarative, expandable game content & DLC packs
     palettes.ts          # Cohesive curated warm fantasy color ramps (skin, hair, outfits, stone, foliage)
     ancestries.ts        # Visual anatomies & skin ramps (used for heroes and diverse world NPCs)
-    items.ts             # Weapons, armor, headgear, cloaks, consumables, materials & runes
-    enemies.ts           # Roaming enemy archetypes, stats, drops & layered visuals
-    npcs/                # Modular NPC & companion definitions (one file per region or major cast)
-    dialogues/           # Branching dialogue scripts with condition/effect DSL
-    quests/              # Main & side quest definitions + stage objectives
+    items.ts             # Base weapons, armor, headgear, cloaks, consumables, materials & runes
+    enemies.ts           # Base enemy archetypes, stats, drops & layered visuals
+    npcs/                # Base region NPC & companion definitions
+    dialogues/           # Base branching dialogue scripts with condition/effect DSL
+    quests/              # Base main & side quest definitions + stage objectives
     maps/                # Data-driven region maps (alderbrook.ts, alderbrookHills.ts, etc.)
-    registries.ts        # Central typed lookup tables for maps, NPCs, enemies, dialogues, quests
+    packs/               # Self-contained future DLC packs (e.g., fishing/, mapleCottage/, vault1/)
+    registries.ts        # Central typed lookup tables merging base content + registered DLC packs
   store/
-    gameStore.ts         # Zustand state: player, HP, gear/inventory/dyes, combat, quests, clues, saves
+    gameStore.ts         # Zustand state: player, HP, gear/dyes, combat, quests, pack slices, versioned saves
   game/
     events.ts            # Typed event bus (appearance, travel, time, combat actions & timing taps)
     art/
@@ -30,7 +53,7 @@ src/
       propBuilder.ts     # Hand-crafted props (trees, forge, fountain, chests, cat, lanterns, signs)
     systems/
       AmbianceSystem.ts  # Footstep dust, rustling grass, startling birds, butterflies, smoke, sparks
-      LightingSystem.ts  # Time-of-day golden-hour/dusk tint + warm flickering radial lantern/forge glow
+      LightingSystem.ts  # Time-of-day tint + pixel-aligned stepped light halos/masks
       NpcSystem.ts       # Y-sorted NPCs, idle micro-behaviors, head-turning, ambient chatter
       CombatSystem.ts    # Seamless on-map Chrono Trigger / Sea of Stars turn-based + timed-hit combat
     scenes/
@@ -39,44 +62,73 @@ src/
     PhaserGame.tsx       # React wrapper that mounts/destroys Phaser cleanly
   ui/
     CharacterCreator.tsx # Streamlined classless traveler creator (Name + Look)
-    HudOverlay.tsx       # Compact HP/location plaque, quick buttons, interaction prompt & toasts
+    HudOverlay.tsx       # Minimal HP/location plaque, tuckable 1-line objective, quick save/pause
     CombatOverlay.tsx    # Snappy 4-action battle bar + golden Timed Crit & cyan Timed Parry gauge
-    DialogueOverlay.tsx  # Branching Witcher-style dialogue box with pixel portrait & tone badges
+    DialogueOverlay.tsx  # Punchy dialogue box with pixel portrait & 2–3 choices max
     InventoryModal.tsx   # Gear & Satchel with live paper-doll preview and visible equipment swapping
     TailorModal.tsx      # Corin's Outfitter & Dye Vat (buy weapons/outfits/hats/cloaks + re-dye gear)
     ForgeModal.tsx       # Bram's Hearth & Anvil (+1 to +5 visual reforging & Fire/Frost/Shadow runes)
-    JournalModal.tsx     # Quests, Detective Clues, and People/Bonds sheet
+    JournalModal.tsx     # Quests, visual/environmental clues, and People/Bonds sheet
     styles.css           # Warm parchment & iron pixel-fantasy styling
 ```
 
 ---
 
-## 2. Data Flow & Communication Boundaries
+## 3. Data Flow & Communication Boundaries
 
 ```text
-[src/data/*] ──(read-only definitions)──> [Phaser WorldScene & Systems]
+[src/data/* & packs/*] ──(registries.ts)──> [Phaser WorldScene & Core Systems]
                                                     │  ▲
                                        read/write   │  │  subscribe (appearance, map, pause)
                                                     ▼  │
                                             [Zustand gameStore]
                                                     │  ▲
-                                       render UI    │  │  dispatch choices, save/load, creator confirm
+                                       render UI    │  │  dispatch choices, save/load, modals
                                                     ▼  │
                                             [React UI Overlays]
 ```
 
 ### Rules of Thumb
-- **Input locking:** Whenever a React modal (`dialogue`, `journal`, `character-creator`) is open, `gameStore.isWorldInputLocked()` returns `true` and `WorldScene` pauses player movement smoothly while keeping world ambiance (water, smoke, lantern flicker) alive!
-- **Sprites on demand:** Calling `ensureCharacterSheet(scene, appearance)` generates and caches a Phaser spritesheet keyed by a deterministic hash of the character's appearance + equipped gear. Updating gear or appearance simply swaps the texture key seamlessly.
-- **Map transitions:** Portals in map data specify `{ targetMapId, targetSpawnId }`. Changing maps only swaps data inside `WorldScene`—no scene-per-region boilerplate needed.
+- **Input locking & 2-second pause/save:** Whenever any React modal (`dialogue`, `journal`, `inventory`, `tailor`, `forge`, pause menu) is open, `gameStore.isWorldInputLocked()` returns `true` and `WorldScene` pauses player movement while keeping ambient world life running. Players must be able to **pause or save anywhere in ~2 seconds** (supporting short play sessions cleanly).
+- **Sprites on demand:** Calling `ensureCharacterSheet(scene, appearance)` generates and caches a `32×40` spritesheet keyed by a deterministic appearance + gear hash. Equipping, dyeing, upgrading, or socketing runes swaps the texture live.
+- **Map transitions:** Portals specify `{ targetMapId, targetSpawnId }`. Changing maps swaps data inside `WorldScene`—no per-region scene boilerplate.
 
 ---
 
-## 3. Planned Milestone Extensions (Where Future Systems Plug In)
+## 4. Save-Safe Expansion Contract (Versioned Hydration)
 
-- **Milestone 3 (Vault I Dungeon, Puzzles & Chapter 1 Quests):**
-  - `src/game/systems/PuzzleSystem.ts` — Reusable Zelda-style dungeon mechanics (Fire-rune braziers, Frost-rune water switches, pressure plates, cracked walls, locked gates) driven by map object properties.
-  - `src/data/maps/sunkenCistern.ts` — Vault I dungeon with mini-boss & Chapter 1 mystery resolution.
-- **Milestone 4 (Sporadic Companions, Romance & Modest Cottage):**
-  - `src/game/systems/FollowerSystem.ts` — Trail-following path recorder for temporary mission companions + Dual-Tech combat combos.
-  - `src/data/cottage.ts` + `src/ui/CottageModal.tsx` — Modest Fable-style Maple Lane cottage purchase, furnishings & partner cohabitation.
+Because new DLC packs will be added iteratively over time, **saves must never break or lose player progress** when a new pack ships:
+
+1. **Versioned Envelope (`localStorage` + JSON export/import):**
+   - Every save payload carries an integer `schemaVersion` alongside core fields (`playerName`, `appearance`, `gold`, `hp`, `inventory`, `equipped`, `dyes`, `flags`, `quests`, `clues`, `affinities`, `defeatedSpawns`, `currentMapId`, `spawnPointId`).
+2. **Namespaced Pack State (`packs` record):**
+   - Each DLC pack stores its own persistent state under a dedicated key in `packs[packId]` (e.g., `packs.maple_cottage`, `packs.fishing_hobby`) instead of scattering ad-hoc top-level properties across `GameState`.
+3. **Automatic Default Hydration & Migration:**
+   - On load, `hydrateSave(raw)` runs sequential version migrations if needed, deep-merges missing core defaults, and hydrates every registered pack's `defaultSaveState()` when `packs[packId]` is absent or partially populated.
+   - If a pack is later disabled or removed, unknown `packs[packId]` keys are preserved passively (never crashed on or deleted), and invalid `currentMapId` values safely fall back to `'alderbrook'` (`'south_gate'`).
+
+---
+
+## 5. Gameplay, UX & Pixel-Art Rendering Guardrails
+
+- **Open-World Agency Without Chores:** All hobbies, homes, and side activities are opt-in and tactile. Never introduce forced quest deadlines, punishing daily chore/hunger/decay meters, or cluttered map-icon spam.
+- **Anti-Bloat HUD & Dialogue:**
+  - Pin the HUD objective to **one short line** and allow players to **tuck/hide the tracker** when freely living in the world.
+  - Keep dialogue boxes to **~18–25 words max** and **2–3 choices max**.
+- **Exploration & Spatial Puzzles First, Scarce Intentional Combat:**
+  - Prioritize *Zelda* / *Tomb Raider*-style spatial puzzles (`Fire`, `Frost`, `Shadow` runes, levers, pressure plates, cracked walls, visual clues) over filler mob grinding.
+  - Keep combat visible on the map, fast (**~30–60 seconds**), and **non-respawning by default** (tracked via `defeatedSpawns`) unless explicitly attached to an opt-in repeatable activity.
+- **Strict Pixel-Art Lighting Consistency:**
+  - Never render smooth, blurred CSS/canvas vector radial gradients or anti-aliased glows over crisp pixel art.
+  - All light halos, torch pools, shadows, and dusk masks must use **stepped, pixel-aligned rings/dithered masks** generated at the virtual pixel resolution (`NEAREST` filtering).
+
+---
+
+## 6. Planned Expansion Plug-In Points
+
+- **Milestone 3 (Vault I — The Sunken Cistern Pack):**
+  - Core `src/game/systems/PuzzleSystem.ts` (reusable Fire/Frost/Shadow rune triggers, switches, gates) + self-contained pack `src/data/packs/vault1/` (dungeon map, visual clues, mini-boss, Chapter 1 quests).
+- **Milestone 4 (Maple Lane Cottage & Sporadic Companions Packs):**
+  - Core `src/game/systems/FollowerSystem.ts` (temporary mission companions + Dual-Tech combos) + `src/data/packs/mapleCottage/` (modest *Fable*-style house purchase, furnishings, partner cohabitation).
+- **Optional Life-Sim Hobby Packs (Pluggable Anytime):**
+  - Independent packs under `src/data/packs/` for fishing, foraging, campfire cooking, modest gardening/farming, or camping—each bringing its own interactables, items, and `packs[packId]` save slice.
