@@ -8,6 +8,9 @@ export interface ShopDefinition {
   stockIds: string[];
   enableDyeVat?: boolean;
   dyeCost?: number;
+  /** Optional blackboard boolean fact that reduces dyeCost to discountedDyeCost */
+  dyeDiscountFact?: string;
+  discountedDyeCost?: number;
   /** Optional curated subset of OUTFIT_RAMPS indices for regional dyers (undefined = all) */
   allowedOutfitDyeIndices?: number[];
   /** Optional curated subset of CLOAK_RAMPS indices for regional dyers (undefined = all) */

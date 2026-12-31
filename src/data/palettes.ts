@@ -35,7 +35,7 @@ export const EYE_COLORS: Array<{ id: string; name: string; color: string; iris: 
 
 export const CREATOR_EYE_INDICES = [4, 0, 1, 2, 6] as const;
 
-/** Curated 10-color outfit & starter tunic palette (indices 0..7 preserved for existing armor & saves; 8..9 coastal dark dyes append-only) */
+/** Curated 12-color outfit & starter tunic palette (0..7 core; 8..9 dark coastal; 10..11 sunlit Saltwood dyes append-only) */
 export const OUTFIT_RAMPS: ColorRamp[] = [
   { name: 'Forest Moss', outline: '#1d2b1d', shadow: '#2d472c', base: '#43693e', highlight: '#68915c' },
   { name: 'Slate Grey', outline: '#1f2836', shadow: '#3c526e', base: '#5a789c', highlight: '#89a9cc' },
@@ -47,11 +47,13 @@ export const OUTFIT_RAMPS: ColorRamp[] = [
   { name: 'Plum', outline: '#29152b', shadow: '#4f2854', base: '#753f7a', highlight: '#a368a8' },
   { name: 'Sea-Mist Teal', outline: '#0f2126', shadow: '#1c3e47', base: '#2c5f6b', highlight: '#4b8a96' },
   { name: 'Abyssal Ink', outline: '#0d0e17', shadow: '#181a29', base: '#25293d', highlight: '#3e4563' },
+  { name: 'Sun-Bleached Ochre', outline: '#3b2412', shadow: '#8c5a24', base: '#cf8e38', highlight: '#f2c46b' },
+  { name: 'Adriatic Turquoise', outline: '#122930', shadow: '#1f5a69', base: '#3490a3', highlight: '#6bc4d1' },
 ];
 
 export const CREATOR_TUNIC_INDICES = [3, 2, 0, 4] as const;
 
-/** Cloak ramps (indices 0..3 preserved for existing cloaks & saves; 4..5 coastal dark dyes append-only) */
+/** Cloak ramps (0..3 core; 4..5 dark coastal; 6..7 sunlit Saltwood dyes append-only) */
 export const CLOAK_RAMPS: ColorRamp[] = [
   { name: 'Crimson Mantle', outline: '#331319', shadow: '#6e232e', base: '#a33744', highlight: '#cf5b67' },
   { name: 'Moss Cloak', outline: '#17261c', shadow: '#2b4a33', base: '#406e49', highlight: '#65996c' },
@@ -59,6 +61,8 @@ export const CLOAK_RAMPS: ColorRamp[] = [
   { name: 'Twilight Plum', outline: '#241429', shadow: '#4c2957', base: '#734182', highlight: '#9e68ad' },
   { name: 'Sea-Mist Teal', outline: '#0f2126', shadow: '#1c3e47', base: '#2c5f6b', highlight: '#4b8a96' },
   { name: 'Abyssal Ink', outline: '#0d0e17', shadow: '#181a29', base: '#25293d', highlight: '#3e4563' },
+  { name: 'Sun-Bleached Ochre', outline: '#3b2412', shadow: '#8c5a24', base: '#cf8e38', highlight: '#f2c46b' },
+  { name: 'Adriatic Turquoise', outline: '#122930', shadow: '#1f5a69', base: '#3490a3', highlight: '#6bc4d1' },
 ];
 
 export const LEATHER_RAMP: ColorRamp = {

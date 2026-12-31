@@ -172,8 +172,8 @@ export function VisualShopModal({
     const isEquippedItem = eqInst?.itemId === item.id;
     const ownedInst = inventory.find((i) => i.itemId === item.id);
 
-    // Pick single headline stat delta for compact grid card
-    let primaryStat: 'ATK' | 'DEF' | 'STEALTH' | null = null;
+    // Pick single headline stat delta for compact grid card (4-stat ceiling: ATK / DEF / RUNE / STEALTH)
+    let primaryStat: 'ATK' | 'DEF' | 'RUNE' | 'STEALTH' | null = null;
     let primaryDelta = 0;
     let curVal = 0;
     let nextVal = 0;
@@ -183,6 +183,11 @@ export function VisualShopModal({
       primaryDelta = atkDelta;
       curVal = eqAtk;
       nextVal = newAtk;
+    } else if (newRune > 0 || eqRune > 0) {
+      primaryStat = 'RUNE';
+      primaryDelta = runeDelta;
+      curVal = eqRune;
+      nextVal = newRune;
     } else if (newDef > 0 || eqDefVal > 0) {
       primaryStat = 'DEF';
       primaryDelta = defDelta;
@@ -347,7 +352,9 @@ export function VisualShopModal({
                         <span>
                           {activeCompare.primaryStat === 'STEALTH'
                             ? t('stat.stealth')
-                            : activeCompare.primaryStat}{' '}
+                            : activeCompare.primaryStat === 'RUNE'
+                              ? t('stat.rune')
+                              : activeCompare.primaryStat}{' '}
                           {activeCompare.curVal} → {activeCompare.nextVal}
                         </span>
                         <span
@@ -367,6 +374,27 @@ export function VisualShopModal({
                         </span>
                       </div>
                     )}
+                    {activeCompare.primaryStat !== 'DEF' &&
+                      (activeCompare.newDef > 0 || activeCompare.eqDefVal > 0) && (
+                        <div className="inspector-compare">
+                          <span>
+                            DEF {activeCompare.eqDefVal} → {activeCompare.newDef}
+                          </span>
+                          <span
+                            className={
+                              activeCompare.defDelta > 0
+                                ? 'delta-up'
+                                : activeCompare.defDelta < 0
+                                  ? 'delta-down'
+                                  : 'delta-even'
+                            }
+                          >
+                            {activeCompare.defDelta !== 0
+                              ? `(${formatSigned(activeCompare.defDelta)})`
+                              : `(${t('shop.sameStats')})`}
+                          </span>
+                        </div>
+                      )}
                     {activeCompare.primaryStat !== 'STEALTH' &&
                       (activeCompare.newStealth !== 0 || activeCompare.eqStealth !== 0) && (
                         <div className="inspector-compare">
@@ -389,26 +417,27 @@ export function VisualShopModal({
                           </span>
                         </div>
                       )}
-                    {(activeCompare.newRune > 0 || activeCompare.eqRune > 0) && (
-                      <div className="inspector-compare">
-                        <span>
-                          {t('stat.rune')} +{activeCompare.eqRune} → +{activeCompare.newRune}
-                        </span>
-                        <span
-                          className={
-                            activeCompare.runeDelta > 0
-                              ? 'delta-up'
-                              : activeCompare.runeDelta < 0
-                                ? 'delta-down'
-                                : 'delta-even'
-                          }
-                        >
-                          {activeCompare.runeDelta !== 0
-                            ? `(${formatSigned(activeCompare.runeDelta)})`
-                            : `(${t('shop.sameStats')})`}
-                        </span>
-                      </div>
-                    )}
+                    {activeCompare.primaryStat !== 'RUNE' &&
+                      (activeCompare.newRune > 0 || activeCompare.eqRune > 0) && (
+                        <div className="inspector-compare">
+                          <span>
+                            {t('stat.rune')} +{activeCompare.eqRune} → +{activeCompare.newRune}
+                          </span>
+                          <span
+                            className={
+                              activeCompare.runeDelta > 0
+                                ? 'delta-up'
+                                : activeCompare.runeDelta < 0
+                                  ? 'delta-down'
+                                  : 'delta-even'
+                            }
+                          >
+                            {activeCompare.runeDelta !== 0
+                              ? `(${formatSigned(activeCompare.runeDelta)})`
+                              : `(${t('shop.sameStats')})`}
+                          </span>
+                        </div>
+                      )}
                   </div>
                 )}
 
@@ -531,9 +560,21 @@ export function VisualShopModal({
                               }`}
                             >
                               {cmp.primaryDelta > 0
-                                ? `+${cmp.primaryDelta} ${cmp.primaryStat === 'STEALTH' ? t('stat.stealth') : cmp.primaryStat}`
+                                ? `+${cmp.primaryDelta} ${
+                                    cmp.primaryStat === 'STEALTH'
+                                      ? t('stat.stealth')
+                                      : cmp.primaryStat === 'RUNE'
+                                        ? t('stat.rune')
+                                        : cmp.primaryStat
+                                  }`
                                 : cmp.primaryDelta < 0
-                                  ? `${cmp.primaryDelta} ${cmp.primaryStat === 'STEALTH' ? t('stat.stealth') : cmp.primaryStat}`
+                                  ? `${cmp.primaryDelta} ${
+                                      cmp.primaryStat === 'STEALTH'
+                                        ? t('stat.stealth')
+                                        : cmp.primaryStat === 'RUNE'
+                                          ? t('stat.rune')
+                                          : cmp.primaryStat
+                                    }`
                                   : t('shop.sameStats')}
                             </span>
                           )}

@@ -531,6 +531,55 @@ export function TechniquePixelIcon({
       </>,
     );
   }
+  if (iconId === 'staff_focus') {
+    return wrap(
+      <>
+        <rect x="6" y="2" width="4" height="4" fill="#63d7f2" />
+        <rect x="7" y="3" width="2" height="2" fill="#eefbff" />
+        <rect x="5" y="5" width="6" height="2" fill="#d99848" />
+        <rect x="7" y="7" width="2" height="7" fill="#855434" />
+        <rect x="3" y="4" width="2" height="1" fill="#8ae5fa" />
+        <rect x="11" y="4" width="2" height="1" fill="#8ae5fa" />
+      </>,
+    );
+  }
+  if (iconId === 'rune_lance') {
+    return wrap(
+      <>
+        <rect x="11" y="2" width="3" height="2" fill="#ffffff" />
+        <rect x="9" y="4" width="4" height="2" fill="#63d7f2" />
+        <rect x="7" y="6" width="4" height="2" fill="#329ec2" />
+        <rect x="5" y="8" width="4" height="2" fill="#63d7f2" />
+        <rect x="3" y="10" width="3" height="2" fill="#e6b85c" />
+        <rect x="2" y="12" width="2" height="2" fill="#855434" />
+      </>,
+    );
+  }
+  if (iconId === 'aegis_ward') {
+    return wrap(
+      <>
+        <rect x="5" y="2" width="6" height="2" fill="#8ae5fa" />
+        <rect x="3" y="4" width="10" height="2" fill="#46b6d4" />
+        <rect x="2" y="6" width="12" height="4" fill="#2c84a3" />
+        <rect x="5" y="6" width="6" height="4" fill="#63d7f2" />
+        <rect x="7" y="7" width="2" height="2" fill="#eefbff" />
+        <rect x="4" y="10" width="8" height="2" fill="#46b6d4" />
+        <rect x="6" y="12" width="4" height="2" fill="#8ae5fa" />
+      </>,
+    );
+  }
+  if (iconId === 'resonance_burst') {
+    return wrap(
+      <>
+        <rect x="7" y="1" width="2" height="4" fill="#ff9436" />
+        <rect x="7" y="11" width="2" height="4" fill="#63d7f2" />
+        <rect x="1" y="7" width="4" height="2" fill="#a875ff" />
+        <rect x="11" y="7" width="4" height="2" fill="#ffe27a" />
+        <rect x="4" y="4" width="8" height="8" fill="#46b6d4" />
+        <rect x="6" y="6" width="4" height="4" fill="#fff7d6" />
+      </>,
+    );
+  }
 
   return wrap(
     <>

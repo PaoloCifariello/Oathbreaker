@@ -12,6 +12,7 @@ export function TailorModal() {
   const activeModal = useGameStore((s) => s.activeModal);
   const activeShopId = useGameStore((s) => s.activeShopId);
   const debugShopAll = useGameStore((s) => s.debugShopAll);
+  const packs = useGameStore((s) => s.packs);
   const openModal = useGameStore((s) => s.openModal);
 
   const isOpen = activeModal === 'shop' || activeModal === 'tailor';
@@ -20,6 +21,13 @@ export function TailorModal() {
 
   const baseTitle = t(shop.titleKey);
   const showDevTag = Boolean(shop.supportsDebugAll && debugShopAll);
+  void packs;
+  const hasDyeDiscount = Boolean(
+    shop.dyeDiscountFact &&
+      shop.discountedDyeCost !== undefined &&
+      useGameStore.getState().getLiveFacts()[shop.dyeDiscountFact] === true,
+  );
+  const effectiveDyeCost = hasDyeDiscount ? shop.discountedDyeCost : shop.dyeCost;
 
   return (
     <VisualShopModal
@@ -29,7 +37,7 @@ export function TailorModal() {
       greeting={shop.greetingKey ? t(shop.greetingKey) : undefined}
       stockIds={resolveShopStock(shop, debugShopAll)}
       enableDyeVat={shop.enableDyeVat}
-      dyeCost={shop.dyeCost}
+      dyeCost={effectiveDyeCost}
       allowedOutfitDyeIndices={
         showDevTag ? undefined : shop.allowedOutfitDyeIndices
       }

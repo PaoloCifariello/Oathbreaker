@@ -363,6 +363,8 @@ export const CORE_EN: LocaleDictionary = {
   'combat.crit': 'CRIT!',
   'combat.guard': 'GUARD',
   'combat.riposte': 'RIPOSTE!',
+  'combat.aegisWard': 'AEGIS!',
+  'combat.warded': 'WARDED!',
   'combat.backstab': 'BACKSTAB!',
   'combat.marked': 'MARKED!',
   'combat.vfxTier': 'Ability VFX',

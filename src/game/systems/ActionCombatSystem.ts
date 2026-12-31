@@ -3,6 +3,7 @@ import { ENEMY_REGISTRY, ITEM_REGISTRY } from '@/data/registries';
 import { ensureCharacterSheet } from '@/game/art/characterCompositor';
 import { TILE_SIZE } from '@/game/art/tilesetBuilder';
 import { ensureSmearArcTexture, PlayerWeaponRig } from '@/game/art/weaponRenderer';
+import { ArcaneTechniqueController } from '@/game/combat/arcaneTechniques';
 import { ShadowTechniqueController } from '@/game/combat/shadowTechniques';
 import { gameEvents } from '@/game/events';
 import { audioSystem, type CombatAudioKind } from '@/game/systems/AudioSystem';
@@ -255,6 +256,8 @@ export class ActionCombatSystem {
 
   private stealthCtx: StealthWorldContext | null = null;
   private shadowTechniques: ShadowTechniqueController;
+  private arcaneTechniques: ArcaneTechniqueController;
+  private staffSwingCount = 0;
   private playerShadowTinted = false;
   private playerLitPoolTinted = false;
   private playerHurtFlashMs = 0;
@@ -285,6 +288,43 @@ export class ActionCombatSystem {
         this.updateEnemyFacing(enemy as ActiveEnemy, dx, dy, moving),
       spawnDustBurst: (x, y, tint, count) => this.spawnDustBurst(x, y, tint, count),
       spawnAfterimage: (x, y, tint) => this.spawnAfterimage(x, y, tint),
+      spawnPixelRingBurst: (cx, cy, r, outer, inner, count) =>
+        this.spawnPixelRingBurst(cx, cy, r, outer, inner, count),
+      spawnFloatingText: (x, y, text, color) => this.spawnFloatingText(x, y, text, color),
+      callout: (key, fallback) => this.callout(key, fallback),
+    });
+
+    this.arcaneTechniques = new ArcaneTechniqueController({
+      scene,
+      getPlayer: () => this.player,
+      getEnemies: () => this.enemies,
+      isPositionWalkable: (x, y) => this.isPositionWalkable(x, y),
+      grantInvuln: (minMs) => {
+        this.playerInvulnMs = Math.max(this.playerInvulnMs, minMs);
+      },
+      applyHitStop: (minMs) => {
+        this.hitStopMs = Math.max(this.hitStopMs, minMs);
+      },
+      trimCooldowns: (trimMs) => {
+        if (this.runeCooldownMs > 250) {
+          this.runeCooldownMs = Math.max(250, this.runeCooldownMs - trimMs);
+          useGameStore.getState().setRuneCooldown(this.runeCooldownMs, this.runeCooldownMaxMs);
+        }
+        let changed = false;
+        for (const [id, rem] of this.techniqueCooldownsMs.entries()) {
+          if (rem > 250) {
+            this.techniqueCooldownsMs.set(id, Math.max(250, rem - trimMs));
+            changed = true;
+          }
+        }
+        if (changed) this.syncCooldownsToStore();
+      },
+      onRuneProjectileStep: (x, y, element) => {
+        if (element !== 'none') this.callbacks.onRuneProjectileStep?.(element, x, y);
+      },
+      damageEnemy: (enemy, raw, el, kdx, kdy, opts) =>
+        this.damageEnemy(enemy as ActiveEnemy, raw, el, kdx, kdy, opts),
+      spawnDustBurst: (x, y, tint, count) => this.spawnDustBurst(x, y, tint, count),
       spawnPixelRingBurst: (cx, cy, r, outer, inner, count) =>
         this.spawnPixelRingBurst(cx, cy, r, outer, inner, count),
       spawnFloatingText: (x, y, text, color) => this.spawnFloatingText(x, y, text, color),
@@ -741,6 +781,13 @@ export class ActionCombatSystem {
       const tex = isStaff ? 'fx_projectile_arcane' : 'fx_projectile_arrow';
       const spreadAngles = tier === 3 ? [-0.22, 0, 0.22] : tier === 2 ? [-0.1, 0.1] : [0];
       const baseAngle = Math.atan2(atk.dy, atk.dx);
+      const staffBaseDmg = stats.attack + Math.round(stats.runePower * 0.9);
+      if (isStaff) {
+        this.staffSwingCount += 1;
+        if (this.staffSwingCount % 2 === 0) {
+          this.arcaneTechniques.triggerFocusPulse();
+        }
+      }
 
       for (const offset of spreadAngles) {
         const a = baseAngle + offset;
@@ -755,7 +802,9 @@ export class ActionCombatSystem {
           vx,
           vy,
           lifeMs: 680,
-          damage: Math.round(stats.attack * (atk.isRiposte ? 1.7 : isStaff ? 1.05 : 1.0)),
+          damage: Math.round(
+            (isStaff ? staffBaseDmg : stats.attack) * (atk.isRiposte ? 1.7 : isStaff ? 1.05 : 1.0),
+          ),
           postureDamage: atk.isRiposte ? 3 : 1,
           element: stats.weaponRune,
           fromRune: false,
@@ -871,9 +920,14 @@ export class ActionCombatSystem {
 
     const tier = st.abilityVfxTier;
     const stats = st.getCombatStats();
-    // Real elemental Rune cooldowns (3.5s / 4.0s / 4.5s baseline) with room for future RUNE stat scaling
+    const hasStaffFocus = st.unlockedTechniques.includes('tech_staff_focus');
+    // Real elemental Rune cooldowns (3.5s / 4.0s / 4.5s baseline) with safe RUNE trim (<= 28%, floor >= 2000ms)
     const baseCooldownMs = element === 'fire' ? 3500 : element === 'frost' ? 4000 : 4500;
-    const scaledCooldownMs = Math.max(2000, baseCooldownMs - stats.runePower * 120);
+    const maxTrimMs = Math.round(baseCooldownMs * 0.28);
+    const scaledCooldownMs = Math.max(
+      2000,
+      baseCooldownMs - Math.min(maxTrimMs, stats.runePower * 100),
+    );
     this.runeCooldownMs = scaledCooldownMs;
     this.runeCooldownMaxMs = scaledCooldownMs;
     this.runeHudSyncAccumMs = 0;
@@ -894,16 +948,19 @@ export class ActionCombatSystem {
     });
 
     if (element === 'shadow') {
-      this.castShadowRune(dx, dy, tier, stats.attack);
+      this.castShadowRune(dx, dy, tier, stats.attack, stats.runePower, hasStaffFocus);
+      if (hasStaffFocus) this.arcaneTechniques.triggerFocusPulse();
       return true;
     }
 
     if (element === 'fire') {
-      this.castFireRune(dx, dy, dir, tier, stats.attack);
+      this.castFireRune(dx, dy, dir, tier, stats.attack, stats.runePower, hasStaffFocus);
+      if (hasStaffFocus) this.arcaneTechniques.triggerFocusPulse();
       return true;
     }
 
-    this.castFrostRune(dx, dy, tier, stats.attack);
+    this.castFrostRune(dx, dy, tier, stats.attack, stats.runePower, hasStaffFocus);
+    if (hasStaffFocus) this.arcaneTechniques.triggerFocusPulse();
     return true;
   }
 
@@ -948,6 +1005,12 @@ export class ActionCombatSystem {
       this.shadowTechniques.executeSnuffKunai(tier, dx, dy, aimWorldX, aimWorldY);
     } else if (techId === 'tech_night_step') {
       this.shadowTechniques.executeNightStepAmbush(tier, dx, dy);
+    } else if (techId === 'tech_rune_lance') {
+      this.arcaneTechniques.executeRuneLance(tier, dx, dy);
+    } else if (techId === 'tech_aegis_ward') {
+      this.arcaneTechniques.executeAegisWard(tier);
+    } else if (techId === 'tech_resonance_burst') {
+      this.arcaneTechniques.executeResonanceBurst(tier);
     } else if (handler) {
       const ok = handler({
         scene: this.scene,
@@ -1098,8 +1161,11 @@ export class ActionCombatSystem {
     dir: Direction,
     tier: AbilityVfxTier,
     attack: number,
+    runePower: number,
+    hasStaffFocus: boolean,
   ): void {
     const baseAngle = Math.atan2(dy, dx);
+    const runeBonusDmg = Math.round(runePower * 1.15);
     // Tier 1: single bolt; Tier 2: 3-ember fan; Tier 3: 3-ember fan + Fire Crescent Wave + Ember Ring!
     const angles = tier === 1 ? [0] : [-0.26, 0, 0.26];
     for (const off of angles) {
@@ -1116,8 +1182,8 @@ export class ActionCombatSystem {
         sprite: proj,
         vx: Math.cos(a) * 188,
         vy: Math.sin(a) * 188,
-        lifeMs: 820,
-        damage: Math.max(8, Math.round(attack * (0.85 + tier * 0.12))),
+        lifeMs: hasStaffFocus ? 950 : 820,
+        damage: Math.max(8, Math.round(attack * (0.85 + tier * 0.12)) + runeBonusDmg),
         postureDamage: tier >= 2 ? 4 : 2, // Fire cracks/shatters wooden guards!
         element: 'fire',
         fromRune: true,
@@ -1149,7 +1215,7 @@ export class ActionCombatSystem {
       for (const e of this.enemies) {
         if (e.dead) continue;
         if (Phaser.Math.Distance.Between(this.player.x, this.player.y, e.sprite.x, e.sprite.y) <= 54) {
-          this.damageEnemy(e, Math.round(attack * 0.9), 'fire', dx, dy, {
+          this.damageEnemy(e, Math.round(attack * 0.9) + runeBonusDmg, 'fire', dx, dy, {
             isHeavy: true,
             postureDamage: 4,
             unblockable: true,
@@ -1160,8 +1226,16 @@ export class ActionCombatSystem {
     }
   }
 
-  private castFrostRune(dx: number, dy: number, tier: AbilityVfxTier, attack: number): void {
+  private castFrostRune(
+    dx: number,
+    dy: number,
+    tier: AbilityVfxTier,
+    attack: number,
+    runePower: number,
+    hasStaffFocus: boolean,
+  ): void {
     const baseAngle = Math.atan2(dy, dx);
+    const runeBonusDmg = Math.round(runePower * 1.15);
     // Tier 1: single cyan lance; Tier 2: triple shard fan; Tier 3: triple lance + Frost Nova Crystal Burst!
     const angles = tier === 1 ? [0] : [-0.28, 0, 0.28];
     for (const off of angles) {
@@ -1178,8 +1252,8 @@ export class ActionCombatSystem {
         sprite: proj,
         vx: Math.cos(a) * 204,
         vy: Math.sin(a) * 204,
-        lifeMs: 820,
-        damage: Math.max(8, Math.round(attack * (0.8 + tier * 0.1))),
+        lifeMs: hasStaffFocus ? 950 : 820,
+        damage: Math.max(8, Math.round(attack * (0.8 + tier * 0.1)) + runeBonusDmg),
         postureDamage: tier >= 2 ? 2 : 1,
         element: 'frost',
         fromRune: true,
@@ -1196,7 +1270,7 @@ export class ActionCombatSystem {
       for (const e of this.enemies) {
         if (e.dead) continue;
         if (Phaser.Math.Distance.Between(this.player.x, this.player.y, e.sprite.x, e.sprite.y) <= 58) {
-          this.damageEnemy(e, Math.round(attack * 0.8), 'frost', dx, dy, {
+          this.damageEnemy(e, Math.round(attack * 0.8) + runeBonusDmg, 'frost', dx, dy, {
             isHeavy: false,
             postureDamage: 2,
             unblockable: true,
@@ -1213,12 +1287,19 @@ export class ActionCombatSystem {
    * - Emits a short-range Shadow Veil wave that Marks (next physical strike bypasses guard for +35%)
    *   and briefly disorients / interrupts telegraphs — never steals Shinobi's BACKSTAB! or self-crits.
    */
-  private castShadowRune(dx: number, dy: number, tier: AbilityVfxTier, attack: number): void {
+  private castShadowRune(
+    dx: number,
+    dy: number,
+    tier: AbilityVfxTier,
+    attack: number,
+    runePower: number,
+    hasStaffFocus: boolean,
+  ): void {
     // 1. Always leave a weighted Shadow Echo at origin for Vault pressure plates
     this.spawnShadowEcho(this.player.x, this.player.y);
 
-    // 2. Short-range directional Shadow Veil pulse (84px forward cone; no free i-frame teleport nuke)
-    const maxRange = tier >= 3 ? 96 : 84;
+    // 2. Short-range directional Shadow Veil pulse (84px forward cone; +24px with Staff Focus)
+    const maxRange = (tier >= 3 ? 96 : 84) + (hasStaffFocus ? 24 : 0);
     const maxTargets = tier >= 3 ? 2 : 1;
     const pulseX = Math.round(this.player.x + dx * 22);
     const pulseY = Math.round(this.player.y - 8 + dy * 18);
@@ -1247,7 +1328,7 @@ export class ActionCombatSystem {
       const ny = ry / len;
 
       // Light non-crit chip damage FIRST (strictly before applying exposedTimer so it never self-crits!)
-      const chipDmg = Math.max(3, Math.round(attack * (0.28 + tier * 0.06)));
+      const chipDmg = Math.max(3, Math.round(attack * (0.28 + tier * 0.06) + runePower * 0.4));
       this.damageEnemy(enemy, chipDmg, 'shadow', nx, ny, {
         isHeavy: false,
         postureDamage: 1,
@@ -1768,6 +1849,7 @@ export class ActionCombatSystem {
 
   private damagePlayer(rawAttack: number, fromX: number, fromY: number): void {
     if (this.playerInvulnMs > 0 || this.recoveringFromDefeat) return;
+    if (this.arcaneTechniques.tryAbsorbPlayerHit(fromX, fromY)) return;
     const st = useGameStore.getState();
     const stats = st.getCombatStats();
     const dmg = Math.max(2, Math.round(rawAttack - stats.defense * 0.55));
@@ -1974,6 +2056,7 @@ export class ActionCombatSystem {
     );
 
     this.shadowTechniques.update(delta);
+    this.arcaneTechniques.update(delta);
     this.updateProjectiles(delta);
 
     if (locked) {
@@ -2700,6 +2783,7 @@ export class ActionCombatSystem {
     for (const p of this.projectiles) p.sprite.destroy();
     this.projectiles = [];
     this.shadowTechniques.destroy();
+    this.arcaneTechniques.destroy();
     if (this.shadowEcho) {
       this.shadowEcho.sprite.destroy();
       this.shadowEcho.halo.destroy();

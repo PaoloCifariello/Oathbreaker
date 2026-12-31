@@ -257,8 +257,8 @@ export const ITEMS: ItemDefinition[] = [
     skillName: 'Arcane Surge',
     skillDescription: 'Channels pure rune force—deals bonus elemental damage.',
     nativeBurstKey: 'burst.rune',
-    attackBonus: 7,
-    runeBonus: 2,
+    attackBonus: 5,
+    runeBonus: 4,
     value: 45,
   },
   {
@@ -428,7 +428,8 @@ export const ITEMS: ItemDefinition[] = [
     visualOutfitColorIndex: 4,
     visualOutfitStyle: 'tunic',
     visualPauldrons: false,
-    defenseBonus: 4,
+    defenseBonus: 2,
+    runeBonus: 3,
     value: 48,
   },
 
@@ -443,7 +444,8 @@ export const ITEMS: ItemDefinition[] = [
     unlockTag: 'mentor_arcane',
     regionTier: 2,
     visualAccessory: 'wanderer_hat',
-    defenseBonus: 2,
+    defenseBonus: 1,
+    runeBonus: 2,
     value: 35,
   },
   {
@@ -539,8 +541,9 @@ export const ITEMS: ItemDefinition[] = [
     unlockTag: 'saltwood_coast',
     regionTier: 2,
     visualAccessory: 'circlet',
-    attackBonus: 2,
-    defenseBonus: 1,
+    attackBonus: 1,
+    defenseBonus: 0,
+    runeBonus: 3,
     value: 52,
   },
 
