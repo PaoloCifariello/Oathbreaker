@@ -6,7 +6,8 @@
 
 ## 1. Core Content Guardrails (Apply to Every Addition)
 
-- **Self-contained packs:** Put new expansions under `src/data/packs/<packId>/` (or a dedicated domain file) and wire them through `src/data/registries.ts`. Adding or disabling a pack must **never** require editing unrelated packs.
+- **Self-contained packs:** Put all scenario content (regions, dungeons, towns, hobbies) vertically under `src/data/packs/<packId>/` and wire them through `REGISTERED_PACKS` in `src/data/registries.ts`. Adding or disabling a pack must **never** require editing unrelated packs.
+- **Pure declarative `.ts` data files:** Export plain typed `const` objects/arrays for locales (`satisfies LocaleSlice`), dialogue rules (`DialogueRule[]`), maps, NPCs, quests, and enemies—zero `if/else` branching, zero Phaser/store imports, straight ASCII `'` / `"` quotes only. Call `registerLocaleSlice(...)` and `registerDialogueRules(...)` inside the pack's `index.ts`.
 - **Save-safe by default:** Any new persistent state belongs in `packs[packId]` with a `defaultSaveState()` hydrator so existing saves load seamlessly with characters, gear, gold, homes, and quest progress intact.
 - **No chores or spam:** Hobbies, homes, and side quests are opt-in and tactile—no forced deadlines, no punishing daily decay meters, no cluttered map-icon spam.
 - **Anti-bloat prose:** Keep dialogue boxes to **~18–25 words max** and **2–3 choices max**. Deliver clues visually/environmentally (props, tracks, braziers, levers) rather than notebook essays.
@@ -94,7 +95,9 @@ registerDialogueRules('my-pack-id', [{
 - **Priority ladder:** `90+` pack epilogues > `70–85` quest stages > `50–60` live `player.equipTags` / romance beats > `30–40` first-meet intros (`once: true`) > `10–25` context-aware return barks.
 - **Semantic choice tags:** Always tag merchant shops with `'shop'`, blacksmith forging with `'forge'`, exits with `'leave'`, and story clues/objectives with `'lead'` (never tag a shop button `'lead'`).
 - **Gender agreement (`en` + `it`):** Use `{ m: '...', f: '...' }` entries in `registerLocaleSlice` for player-directed greetings/adjectives (e.g., `Benvenuto`/`Benvenuta`).
-- **Validate before committing:** Run `npm run validate:narrative` to verify rule IDs, `nextNodeId` links, fact prefixes, quest/item/clue references, and strict EN/IT parity.
+- **Raw Registry-ID Key Convention:** Fact and locale keys always embed the exact literal entity ID without stripping prefixes—e.g. `npc.<npcId>.met` (`npc.npc_corin.met`), `npc.<npcId>.title` (`npc.npc_sera.title`), `quest.<questId>.title`, `clue.<clueId>.title`, `pedestal.<pedestalId>.title`. Keeping raw IDs uniform avoids fragile prefix-stripping logic and stays migration-free as new packs add arbitrary IDs.
+- **Straight ASCII Quotes & Parity:** Use straight ASCII `'` and `"` (never curly `’` / `“` / `”`) so monospace and pixel fonts never render missing-glyph boxes. Simple string IDs across packs are fine as long as `npm run validate:narrative` passes with 0 errors.
+- **Validate before committing:** Run `npm run validate:narrative` to verify rule IDs, `nextNodeId` links, fact prefixes, quest/item/clue references, straight ASCII quotes, and strict EN/IT parity.
 
 ---
 

@@ -23,9 +23,10 @@ The engine owns **only reusable mechanics** and never hardcodes region IDs, NPC 
 - **UI Shell** (`HudOverlay.tsx`, `DialogueOverlay.tsx`, `JournalModal.tsx` People Directory, `VisualShopModal.tsx`)
 
 ### Content & Expansion Packs Layer (Pluggable)
-- Existing base content lives under `src/data/` (`maps/`, `npcs/`, `dialogues/`, `quests/`, `items.ts`, `enemies.ts`) and wires into the engine solely via **`src/data/registries.ts`**.
-- New expansions/DLCs must live as **self-contained modules** (e.g., `src/data/packs/<packId>/` containing that pack's own map(s), items, NPCs, dialogues, quests, interactables, and default save slice) registered in `src/data/registries.ts` (and an optional `src/data/packs/index.ts` pack list).
-- **Isolation rule:** Adding, editing, or disabling a pack must **never** require editing unrelated packs. Cross-pack connections happen only through declarative data hooks (e.g., a portal targeting a `mapId` + `spawnId`, a shared flag/item ID, or a central registry entry).
+- **Shared core data** (`palettes.ts`, `ancestries.ts`, `items.ts`, and `registries.ts`) lives at the root of `src/data/`.
+- **All scenario content—including Alderbrook—lives vertically under `src/data/packs/<packId>/`** (`alderbrook/`, `region1Vault1/`, and future packs). Each pack owns its own maps, NPCs, enemies, quests, split dialogue rule files, plain-object `locales.ts`, and default save slice, wiring into the engine solely via its `index.ts` and `REGISTERED_PACKS` in **`src/data/registries.ts`**.
+- **Declarative TypeScript data rule:** Dialogue rules and locale dictionaries stay in **purely declarative, typed `.ts` data files** exporting plain `const` objects/arrays (straight ASCII `'` / `"` quotes, no embedded `if/else` logic, no Phaser or store imports). Pack `index.ts` files handle `registerLocaleSlice(...)` and `registerDialogueRules(...)`. Simple string IDs across packs are validated at build time by `npm run validate:narrative`.
+- **Isolation rule:** Adding, editing, or disabling a pack must **never** require editing unrelated packs. Cross-pack connections happen only through declarative data hooks (e.g., a portal targeting a `mapId` + `spawnId`, a shared fact/item ID, or a central registry entry).
 
 ---
 
@@ -34,17 +35,14 @@ The engine owns **only reusable mechanics** and never hardcodes region IDs, NPC 
 ```text
 src/
   types/                 # Pure domain interfaces (character, world, dialogue, quest, item, pack contracts)
-  data/                  # Declarative, expandable game content & DLC packs
+  data/                  # Shared core data + vertical scenario/DLC packs
     palettes.ts          # Cohesive curated warm fantasy color ramps (skin, hair, outfits, stone, foliage)
-    ancestries.ts        # Visual anatomies & skin ramps (used for heroes and diverse world NPCs)
-    items.ts             # Base weapons, armor, headgear, cloaks, consumables, materials & runes
-    enemies.ts           # Base enemy archetypes, stats, drops & layered visuals
-    npcs/                # Base region NPC & companion definitions
-    dialogues/           # Base declarative dialogue rules (alderbrookRules.ts) & EN/IT slice (alderbrookLocales.ts)
-    quests/              # Base main & side quest definitions + stage objectives
-    maps/                # Data-driven region maps (alderbrook.ts, alderbrookHills.ts, etc.)
-    packs/               # Self-contained DLC packs (e.g., region1Vault1/ with its own dialogueRules.ts + locales.ts)
-    registries.ts        # Central typed lookup tables merging base content + PACK_REGISTRY
+    ancestries.ts        # Shared visual sprite anatomies & skin ramps (used by CharacterCreator & characterCompositor)
+    items.ts             # Shared core weapons, armor, headgear, cloaks, consumables, materials & runes
+    registries.ts        # Central typed lookup tables merging REGISTERED_PACKS + shared core items
+    packs/               # Self-contained vertical scenario packs (including base Alderbrook)
+      alderbrook/        # Base Region I pack: index.ts, locales.ts, npcs.ts, quests.ts, enemies.ts, maps/, dialogues/
+      region1Vault1/     # Expansion pack: index.ts, locales.ts, dialogueRules.ts, enemies.ts, items.ts, maps.ts
   systems/
     narrative/           # Scoped Fact Blackboard, predicate evaluator, rule-scored dialogue selector & effect runner
   i18n/                  # Modular EN/IT localization engine (registerLocaleSlice, gender agreement, fallback, dev warnings)

@@ -32,13 +32,14 @@ npm run build              # Typecheck + production bundle
 ## 3. Non-Negotiable Architecture & Design Guardrails
 
 1. **Strict Separation of Core Engine vs. Pluggable "Personal DLC" Packs:**
-   - **Core Engine** (`Time/Weather`, `Player`, `Map Transitions`, `Inventory`, `Interaction`, `Save/Load`, `Combat`, `UI Shell`) stays strictly decoupled from content:
+   - **Core Engine** (`src/systems/`, `src/game/`, `src/store/`, `src/ui/`) stays strictly decoupled from content:
      - `src/types/` — Pure TypeScript domain types (no Phaser or React imports).
-     - `src/data/` — Declarative game content and self-contained expansion packs (`src/data/packs/<packId>/` or domain modules) registered through `src/data/registries.ts`. **Zero rendering or DOM logic here.**
+     - `src/systems/` — Reusable pure engine systems (e.g., Fact Blackboard & rule-scored dialogue engine).
+     - `src/data/` — Shared core data (`registries.ts`, `palettes.ts`, `ancestries.ts`, `items.ts`) plus vertical scenario packs under `src/data/packs/<packId>/` (including `alderbrook/` and `region1Vault1/`). **Zero rendering, store, or DOM logic here.**
      - `src/store/` — Zustand state, quest/flag evaluation, inventory, relationships, save/load. **Zero Phaser imports here.**
      - `src/game/` — Phaser 3 scenes, pixel renderer, movement, ambiance, wildlife, lighting, combat. Communicates with UI exclusively via `src/store/` and `src/game/events.ts`.
      - `src/ui/` — React pixel-art overlays. Never manipulates Phaser internals directly.
-   - **No Cross-Feature Spaghetti:** Every future expansion (new region, dungeon, buyable cottage, life-sim hobby like fishing/cooking/foraging/farming/camping, companion, or questline) must be a self-contained pack registered in central registries. Adding or disabling a pack must **never** require editing unrelated packs.
+   - **No Cross-Feature Spaghetti:** Every region or expansion (including Alderbrook, dungeons, buyable cottages, life-sim hobbies, companions, or questlines) lives vertically under `src/data/packs/<packId>/` and registers via `src/data/registries.ts`. Adding or disabling a pack must **never** require editing unrelated packs.
    - Before implementing any new DLC/expansion, fill out the **DLC Pack Spec Template** in [docs/ADDING_CONTENT.md](docs/ADDING_CONTENT.md).
 2. **Save-Safe Expansion Contract:**
    - All persistence (`localStorage` + JSON export/import) must use a versioned save schema (`schemaVersion`) with automatic default hydration for newly added pack state slices.
@@ -48,7 +49,7 @@ npm run build              # Typecheck + production bundle
    - Keep side activities tactile and opt-in: **no forced deadlines, no daily chore meters that punish skipping, and no cluttered map-icon spam.**
 4. **Anti-Bloat / Zero Wall-of-Text & Declarative Narrative Rule:**
    - Dialogue must stay punchy and cinematic: **max ~18–25 words per box** and **2–3 choices max**.
-   - **Never write prose strings or nested `if/else` branching directly inside NPC dialogue code—always author declarative rules (`registerDialogueRules`) referencing `en` + `it` keys (`registerLocaleSlice`) and run `npm run validate:narrative`.**
+   - **Keep dialogues and locales in purely declarative, typed `.ts` data files** (plain exported `const` objects/arrays, straight ASCII `'` / `"` quotes, zero embedded `if/else` branching, zero Phaser/store imports; simple string IDs across packs are fine because `npm run validate:narrative` verifies every link and `en` + `it` parity). Call `registerDialogueRules` / `registerLocaleSlice` from each pack's `index.ts`.
    - Prefer visual/environmental clues (footprints, props, locked levers, lit braziers) over text dumps or notebook homework.
    - Keep the HUD objective pinned to a **single short line**, with the ability to tuck/hide the tracker away when freely roaming or living in the world.
 5. **Exploration & Spatial Puzzles First, Scarce Intentional Combat:**
