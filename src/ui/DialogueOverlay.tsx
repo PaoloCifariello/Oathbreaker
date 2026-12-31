@@ -1,6 +1,7 @@
 import { useEffect, useMemo } from 'react';
 import { DIALOGUE_REGISTRY, NPC_REGISTRY } from '@/data/registries';
 import { renderCharacterPreviewDataUrl } from '@/game/art/characterCompositor';
+import { audioSystem } from '@/game/systems/AudioSystem';
 import { useGameStore } from '@/store/gameStore';
 import type { ChoiceTag } from '@/types/game';
 
@@ -44,6 +45,7 @@ export function DialogueOverlay() {
       const num = Number(e.key);
       if (num >= 1 && num <= visibleChoices.length) {
         e.preventDefault();
+        audioSystem.playUiBlip();
         selectChoice(num - 1);
       }
     };
@@ -81,7 +83,10 @@ export function DialogueOverlay() {
                 key={idx}
                 type="button"
                 className="dialogue-choice-btn"
-                onClick={() => selectChoice(idx)}
+                onClick={() => {
+                  audioSystem.playUiBlip();
+                  selectChoice(idx);
+                }}
               >
                 <span className="choice-num">{idx + 1}</span>
                 <span className="choice-text">{choice.text}</span>

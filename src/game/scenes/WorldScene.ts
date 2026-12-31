@@ -3,8 +3,9 @@ import { MAP_REGISTRY } from '@/data/registries';
 import { ensureCharacterSheet } from '@/game/art/characterCompositor';
 import { bakeAutotiledGround, ensureBuildingTexture, TILE_SIZE } from '@/game/art/tilesetBuilder';
 import { gameEvents } from '@/game/events';
-import { AmbianceSystem } from '@/game/systems/AmbianceSystem';
 import { ActionCombatSystem } from '@/game/systems/ActionCombatSystem';
+import { AmbianceSystem } from '@/game/systems/AmbianceSystem';
+import { audioSystem } from '@/game/systems/AudioSystem';
 import { LightingSystem } from '@/game/systems/LightingSystem';
 import { NpcSystem } from '@/game/systems/NpcSystem';
 import { PuzzleSystem } from '@/game/systems/PuzzleSystem';
@@ -99,10 +100,23 @@ export class WorldScene extends Phaser.Scene {
       Boolean(map.isInterior),
     );
     this.npcSystem = new NpcSystem(this, this.ambiance);
-    this.puzzleSystem = new PuzzleSystem(this, this.lighting);
+    this.puzzleSystem = new PuzzleSystem(this, this.lighting, {
+      onPuzzleClick: () => audioSystem.playPuzzleClick(),
+      onWaterDrain: () => audioSystem.playWaterDrain(),
+      onRuneAttune: () => audioSystem.playChest(),
+    });
     this.combatSystem = new ActionCombatSystem(this, {
       onRuneProjectileStep: (element, x, y) =>
         this.puzzleSystem.handleRuneProjectileStep(element, x, y),
+      onAudioEvent: (kind, element) => {
+        if (kind === 'slash') audioSystem.playSlash();
+        else if (kind === 'shoot') audioSystem.playShoot();
+        else if (kind === 'dodge') audioSystem.playDodge();
+        else if (kind === 'hit') audioSystem.playHit(false);
+        else if (kind === 'crit') audioSystem.playHit(true);
+        else if (kind === 'playerHurt') audioSystem.playPlayerHurt();
+        else if (kind === 'rune' && element) audioSystem.playRune(element);
+      },
     });
 
     // 1. Render organic multi-variant ground tiles & water colliders
@@ -358,6 +372,7 @@ export class WorldScene extends Phaser.Scene {
           }
           st.setFlag(flagKey, true);
           sprite.setTexture('prop_chest_open');
+          audioSystem.playChest();
           if (ch.gold) st.applyEffects([{ type: 'addGold', amount: ch.gold }]);
           if (ch.items) {
             for (const it of ch.items) {
@@ -376,6 +391,7 @@ export class WorldScene extends Phaser.Scene {
   private transitionToMap(mapId: string, spawnId: string): void {
     if (this.isTransitioning) return;
     this.isTransitioning = true;
+    audioSystem.playDoor();
     this.player.setVelocity(0, 0);
     const cam = this.cameras.main;
     cam.once(Phaser.Cameras.Scene2D.Events.FADE_OUT_COMPLETE, () => {
@@ -715,11 +731,12 @@ export class WorldScene extends Phaser.Scene {
       }
       this.player.play(`${this.playerSheetKey}_walk_${this.facing}`, true);
 
-      // Tactile footstep dust / tall-grass rustle feedback
+      // Tactile footstep dust / tall-grass rustle + surface-aware foley
       const tx = Math.floor(this.player.x / TILE_SIZE);
       const ty = Math.floor(this.player.y / TILE_SIZE);
       const tileType: GroundTileType = this.mapDef.ground[ty]?.[tx] ?? 'grass';
       this.ambiance.spawnStepFeedback(this.player.x, this.player.y, tileType, delta);
+      audioSystem.playStep(tileType);
     } else {
       this.player.setVelocity(0, 0);
       this.player.play(`${this.playerSheetKey}_idle_${this.facing}`, true);
