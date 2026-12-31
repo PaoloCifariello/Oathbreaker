@@ -1,10 +1,18 @@
 import { useEffect, useMemo, useState } from 'react';
 import { ANCESTRY_BY_ID } from '@/data/ancestries';
-import { CREATOR_HAIR_INDICES, HAIR_RAMPS } from '@/data/palettes';
+import {
+  CREATOR_EYE_INDICES,
+  CREATOR_HAIR_INDICES,
+  CREATOR_SKIN_INDICES,
+  CREATOR_TUNIC_INDICES,
+  EYE_COLORS,
+  HAIR_RAMPS,
+  OUTFIT_RAMPS,
+} from '@/data/palettes';
 import { renderCharacterPreviewDataUrl } from '@/game/art/characterCompositor';
 import { useI18n } from '@/i18n/useI18n';
 import { useGameStore } from '@/store/gameStore';
-import type { BodyFrame, Direction, EyeStyle, HairStyleId, StyleTag } from '@/types/game';
+import type { BodyFrame, Direction, HairStyleId } from '@/types/game';
 
 const HAIR_STYLES: HairStyleId[] = [
   'tousled',
@@ -16,8 +24,6 @@ const HAIR_STYLES: HairStyleId[] = [
   'buzzed',
 ];
 
-const STARTER_PRESETS: StyleTag[] = ['wanderer', 'shinobi', 'warrior', 'spellsword'];
-const EYE_STYLES: EyeStyle[] = ['calm', 'sharp', 'hunter'];
 const DIRS: Direction[] = ['down', 'left', 'up', 'right'];
 
 export function CharacterCreator() {
@@ -25,17 +31,16 @@ export function CharacterCreator() {
   const appearance = useGameStore((s) => s.appearance);
   const playerName = useGameStore((s) => s.playerName);
   const bodyFrame = useGameStore((s) => s.bodyFrame);
-  const starterPreset = useGameStore((s) => s.starterPreset);
   const setAppearance = useGameStore((s) => s.setAppearance);
   const setPlayerName = useGameStore((s) => s.setPlayerName);
   const setBodyFrame = useGameStore((s) => s.setBodyFrame);
-  const applyStarterPreset = useGameStore((s) => s.applyStarterPreset);
+  const setStarterTunicColor = useGameStore((s) => s.setStarterTunicColor);
   const beginAdventure = useGameStore((s) => s.beginAdventure);
   const loadFromLocal = useGameStore((s) => s.loadFromLocal);
   const hasSave = useGameStore((s) => s.hasLocalSave());
 
   const [previewDirIdx, setPreviewDirIdx] = useState(0);
-  const [sheathedPreview, setSheathedPreview] = useState(false);
+  const [sheathedPreview, setSheathedPreview] = useState(true);
   const [animFrame, setAnimFrame] = useState(0);
 
   useEffect(() => {
@@ -51,28 +56,47 @@ export function CharacterCreator() {
   const skinRamps = ANCESTRY_BY_ID.human.skinRamps;
   const previewDir = DIRS[previewDirIdx]!;
 
+  // Always preview the honest, unobstructed base Traveler outfit & basic sword (no helmets/masks/cloaks!)
+  const creatorPreviewAppearance = useMemo(
+    () => ({
+      ...appearance,
+      bodyFrame,
+      outfitStyle: 'tunic' as const,
+      cloakColorIndex: -1,
+      accessory: 'none' as const,
+      weapon: 'sword' as const,
+      hasPauldrons: false,
+    }),
+    [appearance, bodyFrame],
+  );
+
   const previewSrc = useMemo(
     () =>
-      renderCharacterPreviewDataUrl(appearance, previewDir, animFrame, 6, {
+      renderCharacterPreviewDataUrl(creatorPreviewAppearance, previewDir, animFrame, 6, {
         sheathed: sheathedPreview,
         isPlayer: true,
       }),
-    [appearance, previewDir, animFrame, sheathedPreview],
+    [creatorPreviewAppearance, previewDir, animFrame, sheathedPreview],
   );
 
   const randomizeHero = () => {
     const hairStyle = HAIR_STYLES[Math.floor(Math.random() * HAIR_STYLES.length)]!;
+    const skinIndex =
+      CREATOR_SKIN_INDICES[Math.floor(Math.random() * CREATOR_SKIN_INDICES.length)]!;
     const hairColorIndex =
       CREATOR_HAIR_INDICES[Math.floor(Math.random() * CREATOR_HAIR_INDICES.length)]!;
-    const preset = STARTER_PRESETS[Math.floor(Math.random() * STARTER_PRESETS.length)]!;
+    const eyeColorIndex =
+      CREATOR_EYE_INDICES[Math.floor(Math.random() * CREATOR_EYE_INDICES.length)]!;
+    const tunicColorIndex =
+      CREATOR_TUNIC_INDICES[Math.floor(Math.random() * CREATOR_TUNIC_INDICES.length)]!;
     const frame: BodyFrame = Math.random() < 0.5 ? 'male' : 'female';
     setBodyFrame(frame);
-    applyStarterPreset(preset);
+    setStarterTunicColor(tunicColorIndex);
     setAppearance({
-      skinIndex: Math.floor(Math.random() * skinRamps.length),
+      skinIndex,
       hairStyle,
       hairColorIndex,
-      faceScar: Math.random() < 0.25,
+      eyeColorIndex,
     });
   };
 
@@ -113,7 +137,7 @@ export function CharacterCreator() {
         </header>
 
         <div className="creator-grid creator-grid-overhaul">
-          {/* Left: Large Live Turnable Preview with Town (Sheathed) / Armed (Drawn) Toggle */}
+          {/* Left: Unobstructed Live Turnable Preview */}
           <section className="creator-stage">
             <div className="stage-pedestal">
               <div className="stage-glow" />
@@ -161,7 +185,7 @@ export function CharacterCreator() {
             </div>
           </section>
 
-          {/* Right: Compact Classless Silhouette & Presentation Controls */}
+          {/* Right: Pure Identity Customization (Name, Presentation, Hair, Skin, Eyes, Starter Tunic Tint) */}
           <section className="creator-controls">
             <div className="creator-top-row">
               <div className="control-group creator-name-col">
@@ -201,59 +225,6 @@ export function CharacterCreator() {
             </div>
 
             <div className="control-group">
-              <div className="field-label">{t('creator.starterLook')}</div>
-              <div className="pill-grid pill-grid-4">
-                {STARTER_PRESETS.map((preset) => (
-                  <button
-                    key={preset}
-                    type="button"
-                    className={`pill-btn ${starterPreset === preset ? 'active' : ''}`}
-                    onClick={() => applyStarterPreset(preset)}
-                  >
-                    {t(`creator.preset.${preset}`)}
-                  </button>
-                ))}
-              </div>
-            </div>
-
-            <div className="control-row">
-              <div className="control-group">
-                <div className="field-label">{t('creator.skin')}</div>
-                <div className="swatch-row">
-                  {skinRamps.map((r, i) => (
-                    <button
-                      key={r.name}
-                      type="button"
-                      title={r.name}
-                      className={`swatch ${appearance.skinIndex === i ? 'active' : ''}`}
-                      style={{ background: r.base, borderColor: r.outline }}
-                      onClick={() => setAppearance({ skinIndex: i })}
-                    />
-                  ))}
-                </div>
-              </div>
-
-              <div className="control-group">
-                <div className="field-label">{t('creator.hairColor')}</div>
-                <div className="swatch-row">
-                  {CREATOR_HAIR_INDICES.map((idx) => {
-                    const h = HAIR_RAMPS[idx]!;
-                    return (
-                      <button
-                        key={h.name}
-                        type="button"
-                        title={h.name}
-                        className={`swatch ${appearance.hairColorIndex === idx ? 'active' : ''}`}
-                        style={{ background: h.base, borderColor: h.outline }}
-                        onClick={() => setAppearance({ hairColorIndex: idx })}
-                      />
-                    );
-                  })}
-                </div>
-              </div>
-            </div>
-
-            <div className="control-group">
               <div className="field-label">{t('creator.hairStyle')}</div>
               <div className="pill-grid">
                 {HAIR_STYLES.map((style) => (
@@ -269,27 +240,99 @@ export function CharacterCreator() {
               </div>
             </div>
 
-            <div className="control-group">
-              <div className="field-label">{t('creator.eyes')}</div>
-              <div className="pill-grid">
-                {EYE_STYLES.map((eye) => (
-                  <button
-                    key={eye}
-                    type="button"
-                    className={`pill-btn ${(appearance.eyeStyle ?? 'calm') === eye ? 'active' : ''}`}
-                    onClick={() => setAppearance({ eyeStyle: eye })}
-                  >
-                    {t(`creator.eye.${eye}`)}
-                  </button>
-                ))}
-                <button
-                  type="button"
-                  className={`pill-btn ${appearance.faceScar ? 'active' : ''}`}
-                  onClick={() => setAppearance({ faceScar: !appearance.faceScar })}
-                >
-                  {appearance.faceScar ? '✓ ' : ''}
-                  {t('creator.scar')}
-                </button>
+            {/* 4 Clean Readable Swatch Pickers: Skin (6), Eye (8), Hair (10), Starter Tunic (8) */}
+            <div className="creator-swatch-grid">
+              <div className="control-group">
+                <div className="field-label">{t('creator.skin')}</div>
+                <div className="swatch-row swatch-row-compact">
+                  {CREATOR_SKIN_INDICES.map((idx) => {
+                    const r = skinRamps[idx]!;
+                    const label = t(`color.skin.${idx}`, undefined, r.name);
+                    return (
+                      <button
+                        key={idx}
+                        type="button"
+                        title={label}
+                        aria-label={label}
+                        className={`swatch swatch-sm ${appearance.skinIndex === idx ? 'active' : ''}`}
+                        style={{ background: r.base, borderColor: r.outline }}
+                        onClick={() => setAppearance({ skinIndex: idx })}
+                      />
+                    );
+                  })}
+                </div>
+              </div>
+
+              <div className="control-group">
+                <div className="field-label">{t('creator.eyeColor')}</div>
+                <div className="swatch-row swatch-row-compact">
+                  {CREATOR_EYE_INDICES.map((idx) => {
+                    const e = EYE_COLORS[idx]!;
+                    const label = t(`color.eye.${e.id}`, undefined, e.name);
+                    return (
+                      <button
+                        key={e.id}
+                        type="button"
+                        title={label}
+                        aria-label={label}
+                        className={`swatch swatch-sm ${appearance.eyeColorIndex === idx ? 'active' : ''}`}
+                        style={{
+                          background: `linear-gradient(135deg, ${e.iris} 0%, ${e.color} 72%)`,
+                          borderColor: '#1e1416',
+                        }}
+                        onClick={() => setAppearance({ eyeColorIndex: idx })}
+                      />
+                    );
+                  })}
+                </div>
+              </div>
+
+              <div className="control-group">
+                <div className="field-label">{t('creator.hairColor')}</div>
+                <div className="swatch-row swatch-row-compact">
+                  {CREATOR_HAIR_INDICES.map((idx) => {
+                    const h = HAIR_RAMPS[idx]!;
+                    const label = t(`color.hair.${idx}`, undefined, h.name);
+                    return (
+                      <button
+                        key={idx}
+                        type="button"
+                        title={label}
+                        aria-label={label}
+                        className={`swatch swatch-sm ${appearance.hairColorIndex === idx ? 'active' : ''}`}
+                        style={{
+                          background: `linear-gradient(135deg, ${h.highlight} 0%, ${h.base} 68%)`,
+                          borderColor: h.outline,
+                        }}
+                        onClick={() => setAppearance({ hairColorIndex: idx })}
+                      />
+                    );
+                  })}
+                </div>
+              </div>
+
+              <div className="control-group">
+                <div className="field-label">{t('creator.tunicColor')}</div>
+                <div className="swatch-row swatch-row-compact">
+                  {CREATOR_TUNIC_INDICES.map((idx) => {
+                    const o = OUTFIT_RAMPS[idx]!;
+                    const label = t(`color.tunic.${idx}`, undefined, o.name);
+                    return (
+                      <button
+                        key={idx}
+                        type="button"
+                        title={label}
+                        aria-label={label}
+                        className={`swatch swatch-sm ${appearance.outfitColorIndex === idx ? 'active' : ''}`}
+                        style={{
+                          background: `linear-gradient(135deg, ${o.highlight} 0%, ${o.base} 68%)`,
+                          borderColor: o.outline,
+                        }}
+                        onClick={() => setStarterTunicColor(idx)}
+                      />
+                    );
+                  })}
+                </div>
               </div>
             </div>
 

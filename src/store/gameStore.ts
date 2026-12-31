@@ -69,7 +69,6 @@ export interface GameState {
   playerName: string;
   bodyFrame: BodyFrame;
   pronouns: PronounSet;
-  starterPreset: StyleTag;
   styleTag: StyleTag;
   appearance: CharacterAppearance;
   gold: number;
@@ -110,7 +109,7 @@ export interface GameState {
   // Identity & World Actions
   setLocale: (locale: LocaleCode) => void;
   setBodyFrame: (frame: BodyFrame) => void;
-  applyStarterPreset: (preset: StyleTag) => void;
+  setStarterTunicColor: (colorIndex: number) => void;
   togglePinNpc: (npcId: string) => void;
   setAppearance: (patch: Partial<CharacterAppearance>) => void;
   setPlayerName: (name: string) => void;
@@ -174,8 +173,6 @@ export const DEFAULT_APPEARANCE: CharacterAppearance = {
   hairStyle: 'tousled',
   hairColorIndex: 1,
   eyeColorIndex: 0,
-  eyeStyle: 'calm',
-  faceScar: false,
   outfitColorIndex: 0,
   outfitStyle: 'tunic',
   cloakColorIndex: -1,
@@ -185,49 +182,6 @@ export const DEFAULT_APPEARANCE: CharacterAppearance = {
   hasPauldrons: false,
   weaponTier: 0,
   weaponRune: 'none',
-};
-
-const STARTER_PRESET_LOOKS: Record<StyleTag, Partial<CharacterAppearance>> = {
-  wanderer: {
-    outfitColorIndex: 0,
-    outfitStyle: 'tunic',
-    cloakColorIndex: -1,
-    cloakStyle: 'cape',
-    accessory: 'none',
-    weapon: 'sword',
-    hasPauldrons: false,
-    eyeStyle: 'calm',
-  },
-  shinobi: {
-    outfitColorIndex: 3,
-    outfitStyle: 'shinobi_wrap',
-    cloakColorIndex: 0,
-    cloakStyle: 'long_scarf',
-    accessory: 'shinobi_mask',
-    weapon: 'dual_daggers',
-    hasPauldrons: false,
-    eyeStyle: 'sharp',
-  },
-  warrior: {
-    outfitColorIndex: 1,
-    outfitStyle: 'brigandine',
-    cloakColorIndex: 2,
-    cloakStyle: 'fur_mantle',
-    accessory: 'half_helm',
-    weapon: 'greatsword',
-    hasPauldrons: true,
-    eyeStyle: 'sharp',
-  },
-  spellsword: {
-    outfitColorIndex: 3,
-    outfitStyle: 'hunter_coat',
-    cloakColorIndex: 2,
-    cloakStyle: 'shoulder_cape',
-    accessory: 'none',
-    weapon: 'silver_sword',
-    hasPauldrons: false,
-    eyeStyle: 'hunter',
-  },
 };
 
 let toastSeq = 1;
@@ -254,38 +208,20 @@ function hydratePackStates(
   return hydrated;
 }
 
-function makeStarterInventory(preset: StyleTag = 'wanderer'): {
+function makeStarterInventory(): {
   inventory: InventoryItemInstance[];
   equipped: Record<GearSlot, string | null>;
 } {
-  const weaponId =
-    preset === 'shinobi'
-      ? 'wpn_starter_tanto'
-      : preset === 'warrior'
-        ? 'wpn_starter_greatsword'
-        : preset === 'spellsword'
-          ? 'wpn_starter_silver_blade'
-          : 'wpn_traveler_blade';
-
-  const armorId =
-    preset === 'shinobi'
-      ? 'arm_starter_shinobi'
-      : preset === 'warrior'
-        ? 'arm_starter_brigandine'
-        : preset === 'spellsword'
-          ? 'arm_starter_hunter_coat'
-          : 'arm_road_tunic';
-
   const blade: InventoryItemInstance = {
     instanceId: 'inst_starter_blade',
-    itemId: weaponId,
+    itemId: 'wpn_traveler_blade',
     qty: 1,
     upgradeLevel: 0,
     rune: 'none',
   };
   const tunic: InventoryItemInstance = {
     instanceId: 'inst_starter_tunic',
-    itemId: armorId,
+    itemId: 'arm_road_tunic',
     qty: 1,
     upgradeLevel: 0,
     rune: 'none',
@@ -305,69 +241,20 @@ function makeStarterInventory(preset: StyleTag = 'wanderer'): {
     rune: 'none',
   };
 
-  const inventory: InventoryItemInstance[] = [blade, tunic, cider, shard];
-  const equipped: Record<GearSlot, string | null> = {
-    weapon: blade.instanceId,
-    armor: tunic.instanceId,
-    headgear: null,
-    cloak: null,
+  return {
+    inventory: [blade, tunic, cider, shard],
+    equipped: {
+      weapon: blade.instanceId,
+      armor: tunic.instanceId,
+      headgear: null,
+      cloak: null,
+    },
   };
-
-  if (preset === 'shinobi') {
-    const hat: InventoryItemInstance = {
-      instanceId: 'inst_starter_hat',
-      itemId: 'hat_shinobi',
-      qty: 1,
-      upgradeLevel: 0,
-      rune: 'none',
-    };
-    const clk: InventoryItemInstance = {
-      instanceId: 'inst_starter_cloak',
-      itemId: 'clk_flutter_scarf',
-      qty: 1,
-      upgradeLevel: 0,
-      rune: 'none',
-    };
-    inventory.push(hat, clk);
-    equipped.headgear = hat.instanceId;
-    equipped.cloak = clk.instanceId;
-  } else if (preset === 'warrior') {
-    const hat: InventoryItemInstance = {
-      instanceId: 'inst_starter_hat',
-      itemId: 'hat_half_helm',
-      qty: 1,
-      upgradeLevel: 0,
-      rune: 'none',
-    };
-    const clk: InventoryItemInstance = {
-      instanceId: 'inst_starter_cloak',
-      itemId: 'clk_fur_mantle',
-      qty: 1,
-      upgradeLevel: 0,
-      rune: 'none',
-    };
-    inventory.push(hat, clk);
-    equipped.headgear = hat.instanceId;
-    equipped.cloak = clk.instanceId;
-  } else if (preset === 'spellsword') {
-    const clk: InventoryItemInstance = {
-      instanceId: 'inst_starter_cloak',
-      itemId: 'clk_shoulder_cape',
-      qty: 1,
-      upgradeLevel: 0,
-      rune: 'none',
-    };
-    inventory.push(clk);
-    equipped.cloak = clk.instanceId;
-  }
-
-  return { inventory, equipped };
 }
 
 function deriveStyleTag(
   inventory: InventoryItemInstance[],
   equipped: Record<GearSlot, string | null>,
-  fallback: StyleTag = 'wanderer',
 ): StyleTag {
   const scores: Record<StyleTag, number> = {
     wanderer: 0,
@@ -383,7 +270,7 @@ function deriveStyleTag(
       scores[def.styleTag] += slot === 'headgear' || slot === 'armor' ? 2 : 1;
     }
   }
-  let best: StyleTag = fallback;
+  let best: StyleTag = 'wanderer';
   let max = 0;
   for (const tag of ['shinobi', 'spellsword', 'warrior'] as StyleTag[]) {
     if (scores[tag] > max) {
@@ -441,7 +328,6 @@ export const useGameStore = create<GameState>((set, get) => ({
   playerName: 'Rowen',
   bodyFrame: 'male',
   pronouns: 'he',
-  starterPreset: 'wanderer',
   styleTag: 'wanderer',
   appearance: { ...DEFAULT_APPEARANCE },
   gold: 65,
@@ -499,17 +385,12 @@ export const useGameStore = create<GameState>((set, get) => ({
       };
     }),
 
-  applyStarterPreset: (preset) =>
+  setStarterTunicColor: (colorIndex) =>
     set((state) => {
-      const next = {
-        ...state.appearance,
-        ...STARTER_PRESET_LOOKS[preset],
-        bodyFrame: state.bodyFrame,
-      };
+      const next = { ...state.appearance, outfitColorIndex: colorIndex };
       gameEvents.emit('player:appearanceChanged', next);
       return {
-        starterPreset: preset,
-        styleTag: preset,
+        tunicDyeIndex: colorIndex,
         appearance: next,
       };
     }),
@@ -533,15 +414,24 @@ export const useGameStore = create<GameState>((set, get) => ({
   beginAdventure: () => {
     const state = get();
     const cleanName = state.playerName.trim() || 'Traveler';
-    const fresh = makeStarterInventory(state.starterPreset);
+    const fresh = makeStarterInventory();
+    const starterTunicTint = state.appearance.outfitColorIndex ?? 0;
     const synced = computeSyncedAppearance(
-      { ...state.appearance, bodyFrame: state.bodyFrame },
+      {
+        ...DEFAULT_APPEARANCE,
+        bodyFrame: state.bodyFrame,
+        skinIndex: state.appearance.skinIndex,
+        hairStyle: state.appearance.hairStyle,
+        hairColorIndex: state.appearance.hairColorIndex,
+        eyeColorIndex: state.appearance.eyeColorIndex,
+        outfitColorIndex: starterTunicTint,
+      },
       fresh.inventory,
       fresh.equipped,
-      -1,
+      starterTunicTint,
       -1,
     );
-    const nextStyle = deriveStyleTag(fresh.inventory, fresh.equipped, state.starterPreset);
+    const nextStyle = deriveStyleTag(fresh.inventory, fresh.equipped);
     gameEvents.emit('player:appearanceChanged', synced);
     set({
       screen: 'playing',
@@ -553,7 +443,7 @@ export const useGameStore = create<GameState>((set, get) => ({
       equipped: fresh.equipped,
       appearance: synced,
       styleTag: nextStyle,
-      tunicDyeIndex: -1,
+      tunicDyeIndex: starterTunicTint,
       cloakDyeIndex: -1,
       unlockedRunes: [],
       activeRune: 'none',
@@ -767,7 +657,7 @@ export const useGameStore = create<GameState>((set, get) => ({
       nextTunicDye,
       nextCloakDye,
     );
-    const nextStyle = deriveStyleTag(s.inventory, nextEquipped, s.styleTag);
+    const nextStyle = deriveStyleTag(s.inventory, nextEquipped);
 
     gameEvents.emit('player:appearanceChanged', nextApp);
     set({
@@ -790,7 +680,7 @@ export const useGameStore = create<GameState>((set, get) => ({
       s.tunicDyeIndex,
       s.cloakDyeIndex,
     );
-    const nextStyle = deriveStyleTag(s.inventory, nextEquipped, 'wanderer');
+    const nextStyle = deriveStyleTag(s.inventory, nextEquipped);
     gameEvents.emit('player:appearanceChanged', nextApp);
     set({ equipped: nextEquipped, appearance: nextApp, styleTag: nextStyle });
   },
@@ -1173,7 +1063,6 @@ export const useGameStore = create<GameState>((set, get) => ({
       playerName: s.playerName,
       bodyFrame: s.bodyFrame,
       pronouns: s.pronouns,
-      starterPreset: s.starterPreset,
       styleTag: s.styleTag,
       appearance: s.appearance,
       gold: s.gold,
@@ -1211,20 +1100,25 @@ export const useGameStore = create<GameState>((set, get) => ({
       const inv: InventoryItemInstance[] = parsed.inventory ?? makeStarterInventory().inventory;
       const eq: Record<GearSlot, string | null> =
         parsed.equipped ?? makeStarterInventory().equipped;
-      const tunicDye = parsed.tunicDyeIndex ?? -1;
-      const cloakDye = parsed.cloakDyeIndex ?? -1;
+      const tunicDye = typeof parsed.tunicDyeIndex === 'number' ? parsed.tunicDyeIndex : -1;
+      const cloakDye = typeof parsed.cloakDyeIndex === 'number' ? parsed.cloakDyeIndex : -1;
       const bodyFrame: BodyFrame = parsed.bodyFrame === 'female' ? 'female' : 'male';
       const pronouns: PronounSet = parsed.pronouns === 'she' || bodyFrame === 'female' ? 'she' : 'he';
-      const starterPreset: StyleTag = parsed.starterPreset ?? 'wanderer';
       const locale: LocaleCode = parsed.locale === 'it' ? 'it' : getSavedLocale();
-      const synced = computeSyncedAppearance(
-        { ...DEFAULT_APPEARANCE, ...(parsed.appearance ?? {}), bodyFrame },
-        inv,
-        eq,
-        tunicDye,
-        cloakDye,
-      );
-      const styleTag = deriveStyleTag(inv, eq, parsed.styleTag ?? starterPreset);
+      // Gracefully ignore legacy eyeStyle / faceScar / starterPreset fields and hydrate missing eyeColor/tunicColor cleanly
+      const rawApp = (parsed.appearance ?? {}) as Record<string, unknown>;
+      const cleanBase: CharacterAppearance = {
+        ...DEFAULT_APPEARANCE,
+        ancestry: (rawApp.ancestry as CharacterAppearance['ancestry']) ?? 'human',
+        bodyFrame,
+        skinIndex: typeof rawApp.skinIndex === 'number' ? rawApp.skinIndex : 0,
+        hairStyle: (rawApp.hairStyle as CharacterAppearance['hairStyle']) ?? 'tousled',
+        hairColorIndex: typeof rawApp.hairColorIndex === 'number' ? rawApp.hairColorIndex : 1,
+        eyeColorIndex: typeof rawApp.eyeColorIndex === 'number' ? rawApp.eyeColorIndex : 0,
+        outfitColorIndex: typeof rawApp.outfitColorIndex === 'number' ? rawApp.outfitColorIndex : 0,
+      };
+      const synced = computeSyncedAppearance(cleanBase, inv, eq, tunicDye, cloakDye);
+      const styleTag = deriveStyleTag(inv, eq);
       persistLocale(locale);
       gameEvents.emit('player:appearanceChanged', synced);
       set({
@@ -1234,7 +1128,6 @@ export const useGameStore = create<GameState>((set, get) => ({
         playerName: parsed.playerName ?? 'Traveler',
         bodyFrame,
         pronouns,
-        starterPreset,
         styleTag,
         appearance: synced,
         gold: parsed.gold ?? 65,

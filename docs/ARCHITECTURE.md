@@ -66,7 +66,7 @@ src/
       WorldScene.ts      # Data-driven map loader, seamless portals/interiors, chests, movement & systems
     PhaserGame.tsx       # React wrapper that mounts/destroys Phaser cleanly
   ui/
-    CharacterCreator.tsx # Classless traveler creator (Name, Male/Female, Shinobi/Warrior/Hunter silhouettes, EN/IT)
+    CharacterCreator.tsx # Pure identity creator (Name, Male/Female, 7 hairstyles, 6 skin / 8 eye / 10 hair / 8 starter tunic swatches, EN/IT)
     HudOverlay.tsx       # Minimal HP/location plaque, tuckable 1-line objective, action/rune strip, Boss HP, settings/EN-IT popover
     DialogueOverlay.tsx  # Punchy EN/IT gender- & look-reactive dialogue box with pixel portrait & 2–3 choices max
     InventoryModal.tsx   # Gear & Satchel with live paper-doll preview and visible equipment swapping

@@ -12,6 +12,8 @@ export const ANCESTRIES: AncestryDefinition[] = [
       { name: 'Sunlit Honey', outline: '#47261a', shadow: '#b3744f', base: '#d99a6c', highlight: '#f2bd94' },
       { name: 'Olive Bronze', outline: '#3d2015', shadow: '#8c5538', base: '#b5744f', highlight: '#d49670' },
       { name: 'Deep Umber', outline: '#26140e', shadow: '#543021', base: '#784833', highlight: '#9e684e' },
+      { name: 'Fair Porcelain', outline: '#52342e', shadow: '#d9a796', base: '#f7d6c4', highlight: '#fff0e6' },
+      { name: 'Rich Mahogany', outline: '#1e0f0a', shadow: '#3d2117', base: '#593424', highlight: '#7d4d38' },
     ],
   },
   {

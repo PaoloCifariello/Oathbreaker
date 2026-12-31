@@ -4,32 +4,50 @@ import type { ColorRamp } from '@/types/game';
 export const INK_DARK = '#261a1e';
 export const INK_SOFT = '#3e2d33';
 
-/** Tight, curated 5-color hair palette (first 4 shown in Character Creator; Silver reserved for NPCs/unlocks) */
+/** Curated 10-color hair palette (indices 0..4 preserved for existing NPCs & saves) */
 export const HAIR_RAMPS: ColorRamp[] = [
-  { name: 'Sunburst Gold', outline: '#4d2b15', shadow: '#b36b22', base: '#e39e36', highlight: '#f9d46c' },
+  { name: 'Golden Blonde', outline: '#4d2b15', shadow: '#b36b22', base: '#e39e36', highlight: '#f9d46c' },
   { name: 'Chestnut', outline: '#2d1914', shadow: '#5b3121', base: '#874c31', highlight: '#b3714b' },
-  { name: 'Raven Ink', outline: '#181722', shadow: '#272a3d', base: '#3b415e', highlight: '#5c668c' },
-  { name: 'Copper Ember', outline: '#411b14', shadow: '#8c3520', base: '#c9562e', highlight: '#ec894e' },
-  { name: 'Moon Silver', outline: '#2b2d3c', shadow: '#7d859c', base: '#bac4d9', highlight: '#edf2fa' },
+  { name: 'Obsidian Black', outline: '#12121a', shadow: '#1c1d29', base: '#2c3042', highlight: '#4b526e' },
+  { name: 'Copper Auburn', outline: '#411b14', shadow: '#8c3520', base: '#c9562e', highlight: '#ec894e' },
+  { name: 'Silver White', outline: '#2b2d3c', shadow: '#8e97ad', base: '#d0d8e8', highlight: '#f5f8ff' },
+  { name: 'Dark Brown', outline: '#1f120d', shadow: '#382016', base: '#543324', highlight: '#7a4f3b' },
+  { name: 'Ash Grey', outline: '#24262e', shadow: '#575c6b', base: '#828899', highlight: '#b2b8c9' },
+  { name: 'Deep Crimson', outline: '#331016', shadow: '#6b1c29', base: '#9e2d3b', highlight: '#d45562' },
+  { name: 'Midnight Blue', outline: '#121a2e', shadow: '#1e3057', base: '#324d85', highlight: '#5778b8' },
+  { name: 'Plum', outline: '#26122b', shadow: '#4c2557', base: '#753c82', highlight: '#a668b5' },
 ];
 
-export const CREATOR_HAIR_INDICES = [0, 1, 2, 3] as const;
+export const CREATOR_SKIN_INDICES = [4, 0, 1, 2, 3, 5] as const;
+export const CREATOR_HAIR_INDICES = [2, 5, 1, 0, 6, 4, 3, 7, 8, 9] as const;
 
-export const EYE_COLORS: Array<{ name: string; color: string; iris: string }> = [
-  { name: 'Cobalt', color: '#2b61b8', iris: '#73b4ff' },
-  { name: 'Emerald', color: '#267848', iris: '#6fd189' },
-  { name: 'Amber', color: '#a85f1b', iris: '#f2b84b' },
-  { name: 'Hazel', color: '#5c4228', iris: '#a68256' },
+/** 8 crisp, high-contrast eye colors (indices 0..3 preserved for existing NPCs & saves) */
+export const EYE_COLORS: Array<{ id: string; name: string; color: string; iris: string }> = [
+  { id: 'sky_blue', name: 'Sky Blue', color: '#2774d9', iris: '#82ccff' },
+  { id: 'emerald', name: 'Emerald Green', color: '#1f8a4c', iris: '#6ee692' },
+  { id: 'amber_gold', name: 'Amber Gold', color: '#c97810', iris: '#ffe259' },
+  { id: 'hazel_copper', name: 'Hazel Copper', color: '#7a4f25', iris: '#cf914e' },
+  { id: 'deep_brown', name: 'Deep Brown', color: '#452414', iris: '#804c31' },
+  { id: 'steel_grey', name: 'Steel Grey', color: '#58677a', iris: '#b0c2d6' },
+  { id: 'crimson', name: 'Crimson', color: '#a81e2c', iris: '#ff6978' },
+  { id: 'indigo_violet', name: 'Indigo Violet', color: '#5838b0', iris: '#ba94ff' },
 ];
 
-/** Curated 5-color outfit palette (unlocked & recolored at town Tailors/Merchants) */
+export const CREATOR_EYE_INDICES = [4, 5, 0, 1, 2, 6, 7, 3] as const;
+
+/** Curated 8-color outfit & starter tunic palette (indices 0..4 preserved for existing armor & saves) */
 export const OUTFIT_RAMPS: ColorRamp[] = [
-  { name: 'Ranger Olive', outline: '#1d2b1d', shadow: '#345233', base: '#4e7848', highlight: '#76a368' },
-  { name: 'Steel Tunic', outline: '#1f2836', shadow: '#3c526e', base: '#5a789c', highlight: '#89a9cc' },
-  { name: 'Wine Velvet', outline: '#33151e', shadow: '#6b2839', base: '#993b50', highlight: '#c76174' },
-  { name: 'Slate Shadow', outline: '#1a1b24', shadow: '#323545', base: '#4c5166', highlight: '#727994' },
-  { name: 'Arcane Indigo', outline: '#1a1933', shadow: '#35346e', base: '#52519c', highlight: '#7f7ec9' },
+  { name: 'Forest Green', outline: '#1d2b1d', shadow: '#345233', base: '#4e7848', highlight: '#76a368' },
+  { name: 'Slate Grey', outline: '#1f2836', shadow: '#3c526e', base: '#5a789c', highlight: '#89a9cc' },
+  { name: 'Crimson', outline: '#33151e', shadow: '#6b2839', base: '#993b50', highlight: '#c76174' },
+  { name: 'Charcoal', outline: '#171821', shadow: '#2b2e3d', base: '#45495c', highlight: '#6c728a' },
+  { name: 'Navy', outline: '#161b33', shadow: '#283566', base: '#3d5294', highlight: '#657ec4' },
+  { name: 'Ochre', outline: '#382510', shadow: '#7d5420', base: '#b57f33', highlight: '#deb05b' },
+  { name: 'Sand', outline: '#3b3226', shadow: '#7d6c56', base: '#b39d7f', highlight: '#d9c6aa' },
+  { name: 'Plum', outline: '#29152b', shadow: '#4f2854', base: '#753f7a', highlight: '#a368a8' },
 ];
+
+export const CREATOR_TUNIC_INDICES = [0, 1, 3, 2, 4, 5, 6, 7] as const;
 
 export const CLOAK_RAMPS: ColorRamp[] = [
   { name: 'Crimson Mantle', outline: '#331319', shadow: '#6e232e', base: '#a33744', highlight: '#cf5b67' },

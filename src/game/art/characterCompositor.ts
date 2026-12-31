@@ -40,8 +40,6 @@ export function getAppearanceKey(
     appearance.hairStyle,
     appearance.hairColorIndex,
     appearance.eyeColorIndex,
-    appearance.eyeStyle ?? 'calm',
-    appearance.faceScar ? 'sc1' : 'sc0',
     appearance.outfitColorIndex,
     appearance.outfitStyle ?? 'tunic',
     appearance.cloakColorIndex,
@@ -103,7 +101,6 @@ function drawCharacterFrame(
   const isFemale = appearance.bodyFrame === 'female';
   const outfitStyle = appearance.outfitStyle ?? 'tunic';
   const cloakStyle = appearance.cloakStyle ?? 'cape';
-  const eyeStyle = appearance.eyeStyle ?? 'calm';
 
   const bobY = isWalking ? -1 : 0;
   const headBreathY = isIdleBreath ? 1 : 0;
@@ -488,54 +485,37 @@ function drawCharacterFrame(
     p.px(25, hy - 4, '#2b1920');
   }
 
-  // 9. Expressive High-Detail Face (Brows, Eye Styles, Female Lash Accent, Optional Face Scar!)
-  const resolvedEye =
-    eyeStyle === 'hunter'
-      ? { color: '#d98a16', iris: '#ffe46b' }
-      : eye;
-
+  // 9. Expressive High-Detail Face (Crisp, Immediately Readable Eye Color + Female Lash Accent!)
   if (dir === 'down') {
     // Warm rosy cheek pixels
     p.rect(9, hy + 9, 2, 1, skin.shadow);
     p.rect(21, hy + 9, 2, 1, skin.shadow);
 
-    // Expressive eyebrows (sharper inward slant for 'sharp' / 'hunter', softer for female 'calm')
-    if (eyeStyle === 'sharp' || eyeStyle === 'hunter') {
-      p.hline(10, hy + 5, 2, hair.shadow);
-      p.px(12, hy + 6, hair.shadow);
-      p.hline(20, hy + 5, 2, hair.shadow);
-      p.px(19, hy + 6, hair.shadow);
-    } else {
-      p.hline(10, hy + 5, 3, hair.shadow);
-      p.hline(19, hy + 5, 3, hair.shadow);
-    }
+    // Expressive eyebrows
+    p.hline(10, hy + 5, 3, hair.shadow);
+    p.hline(19, hy + 5, 3, hair.shadow);
 
     if (blink) {
       p.hline(10, hy + 8, 3, INK_DARK);
       p.hline(19, hy + 8, 3, INK_DARK);
     } else {
-      // Left 3x3 detailed eye
+      // Left 3x3 eye: crisp sclera + 2x3 vibrant colored iris + dark pupil dot + catchlight
       p.rect(10, hy + 6, 3, 3, '#fff9f2');
-      p.rect(11, hy + 6, 2, 3, INK_DARK);
-      p.px(11, hy + 8, resolvedEye.color);
-      p.px(12, hy + 8, resolvedEye.iris);
-      p.px(11, hy + 6, eyeStyle === 'hunter' ? '#fff4a6' : '#ffffff');
-      if (isFemale) p.px(9, hy + 6, INK_DARK); // subtle feminine outer lash flick
+      p.rect(11, hy + 6, 2, 3, eye.color);
+      p.hline(11, hy + 8, 2, eye.iris);
+      p.px(11, hy + 7, eye.iris);
+      p.px(12, hy + 7, INK_DARK); // crisp pupil core
+      p.px(11, hy + 6, '#ffffff'); // bright catchlight
+      if (isFemale) p.px(9, hy + 6, INK_DARK);
 
-      // Right 3x3 detailed eye
+      // Right 3x3 eye
       p.rect(19, hy + 6, 3, 3, '#fff9f2');
-      p.rect(19, hy + 6, 2, 3, INK_DARK);
-      p.px(19, hy + 8, resolvedEye.iris);
-      p.px(20, hy + 8, resolvedEye.color);
-      p.px(19, hy + 6, eyeStyle === 'hunter' ? '#fff4a6' : '#ffffff');
+      p.rect(19, hy + 6, 2, 3, eye.color);
+      p.hline(19, hy + 8, 2, eye.iris);
+      p.px(20, hy + 7, eye.iris);
+      p.px(19, hy + 7, INK_DARK);
+      p.px(20, hy + 6, '#ffffff');
       if (isFemale) p.px(22, hy + 6, INK_DARK);
-    }
-
-    // Optional Witcher/Veteran Face Scar across left brow & cheek
-    if (appearance.faceScar) {
-      p.px(11, hy + 4, '#b56161');
-      p.px(10, hy + 9, '#b56161');
-      p.px(11, hy + 10, '#8c4246');
     }
 
     // Subtle tiny nose highlight + gentle warm 2px smile
@@ -553,15 +533,12 @@ function drawCharacterFrame(
       p.hline(ex, hy + 8, 3, INK_DARK);
     } else {
       p.rect(ex, hy + 6, 3, 3, '#fff9f2');
-      const px = dir === 'left' ? ex : ex + 1;
-      p.rect(px, hy + 6, 2, 3, INK_DARK);
-      p.px(px, hy + 8, resolvedEye.iris);
-      p.px(px, hy + 6, eyeStyle === 'hunter' ? '#fff4a6' : '#ffffff');
+      const ix = dir === 'left' ? ex : ex + 1;
+      p.rect(ix, hy + 6, 2, 3, eye.color);
+      p.hline(ix, hy + 8, 2, eye.iris);
+      p.px(dir === 'left' ? ix : ix + 1, hy + 7, INK_DARK);
+      p.px(dir === 'left' ? ix + 1 : ix, hy + 6, '#ffffff');
       if (isFemale) p.px(dir === 'left' ? ex + 3 : ex - 1, hy + 6, INK_DARK);
-    }
-    if (appearance.faceScar && dir === 'left') {
-      p.px(11, hy + 9, '#b56161');
-      p.px(12, hy + 10, '#8c4246');
     }
     const cheekX = dir === 'left' ? ex + 2 : ex - 1;
     p.px(cheekX, hy + 9, skin.shadow);
@@ -787,11 +764,14 @@ function drawAccessory(
       p.hline(8, hy + 11, 16, hRamp.shadow);
     }
   } else if (acc === 'shinobi_mask') {
-    // Sleek assassin cowl + lower cloth face-wrap + crimson neck sash
+    // Sleek assassin cowl + lower cloth face-wrap + crimson neck sash (with clean eye breathing room!)
     p.rect(7, hy - 3, 18, 5, '#272b3d');
     p.hline(9, hy - 3, 14, '#47506e');
-    p.rect(6, hy + 1, 3, 11, '#1e2130');
-    p.rect(23, hy + 1, 3, 11, '#1e2130');
+    // Narrower side cowl frames (2px wide at eye height) so sclera never clips against hood border!
+    p.rect(6, hy + 1, 2, 11, '#1e2130');
+    p.rect(24, hy + 1, 2, 11, '#1e2130');
+    p.rect(8, hy + 1, 1, 3, '#272b3d');
+    p.rect(23, hy + 1, 1, 3, '#272b3d');
     if (dir === 'down') {
       p.rect(8, hy + 9, 16, 4, '#272b3d');
       p.hline(9, hy + 9, 14, '#424966');

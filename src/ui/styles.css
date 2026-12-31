@@ -1668,6 +1668,29 @@ body,
   margin-top: 8px;
 }
 
+.creator-swatch-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px 14px;
+}
+
+@media (max-width: 680px) {
+  .creator-swatch-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+.swatch-row-compact {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.swatch-sm {
+  width: 24px;
+  height: 24px;
+}
+
 .pill-xs {
   padding: 4px 10px;
   font-size: 0.78rem;
