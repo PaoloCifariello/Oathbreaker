@@ -1,6 +1,6 @@
 # Blueprint Spec: `pack-shadow-cellar-shinobi` & Minimal Ability Spine (`feature-levelup-abilities`)
 
-> **Status:** Approved Blueprint — **Pass A In Progress** (Pass B awaits Pass A review)
+> **Status:** Implemented (Pass A + Pass B Complete & Verified)
 > **Scope:** Reusable `src/systems/abilities/` spine (Shadow/Shinobi track only for now) + self-contained 2-map coastal stealth slice (`Saltwood Quay — Back Alley` & `The Shadow Cellar`).
 > **Design Pillars:** *Tenchu 2* × *Metin 2* × *Ghost of Tsushima* tactile stealth and techniques; zero `+2%` filler; zero instant-fail missions; zero daily chores; anti-bloat prose (<= 25 words/box, 1-line inspections); strict stepped pixel lighting; 100% save-safe; `en` + `it` parity with straight ASCII quotes and gender-aware Italian.
 
@@ -184,11 +184,15 @@ All 4 moves start **locked** on normal saves until learned in *The Shadow Cellar
 
 Only enemies with an optional `stealthProfile` on `EnemyDefinition` / `MapEnemySpawn` (Cellar Watch & Quay Lookout) use patrol waypoints and vision cones—existing Alderbrook and Vault I encounters remain untouched.
 
-1. **Stepped Pixel Vision Cone (`depth: 4`):** Drawn in discrete pixel-aligned tile/ray wedges (muted amber `#e6c26e` `0.16` alpha = `unaware`; warm orange `#ff9c38` `0.24` = `suspicious`; sharp crimson `#e64545` `0.28` = `alert`). Blocked cleanly by `int_wall`, solid crates, and pillars using a dedicated **~6–8px vision-ray margin** to eliminate corner jitter.
-2. **State Machine (`unaware` -> `suspicious` -> `alert`):**
-   - **Sight Range:** `88px` standing (`~5.5` tiles), `60px` crouched in lantern light, **`28px` crouched in shadow pocket** (`~1.75` tiles).
-   - **Grace Fill Window:** Even in light, awareness fills over `0.85s` (`?` pip rising above head) before triggering `!` alert—never cheap instant snaps.
-   - **Zero Instant-Fail:** Reaching `alert` (`!`) never resets the level or fails a quest. The guard transitions cleanly into `ActionCombatSystem` duel combat (fast ~20–40s fight). Dropping a **Smoke Bomb** or breaking LOS (`> 150px` for `4s`) resets them back to `suspicious -> unaware`.
+1. **Two-Band Stepped Pixel Vision Cone (`depth: 4`, shared foot-hitbox origin):** Drawn in two discrete bands from the exact same `getFeetCenter` origin and range constants as detection math (blocked by `int_wall`, solid crates, and pillars using a `~7px` vision-ray margin, and hidden while `smoke_blinded`):
+   - **Inner close band (`0 -> 55%`, `~3.0` tiles / `48px` on Watch, `51px` on Captain):** brighter fill + 1px stepped arc edge — always dangerous, even crouched in shadow!
+   - **Outer band (`55% -> 100%`, `3.0 -> 5.5` tiles):** fainter fill — safe to skirt crouched in shadow, risky when standing or lit.
+2. **State Machine (`unaware` -> `suspicious` -> `alert`, `TILE_SIZE = 16`):**
+   - **Standing (`100%` cone, `88px`/`5.5` tiles):** fast `~0.40s` fill (+ `2.0`-tile / `32px` upright rear hearing).
+   - **Crouched in light (`80%` cone, `70px`/`4.4` tiles):** moderate `~0.75s` fill (`~0.30s` face-to-face within `2.25` tiles / `36px`).
+   - **Crouched in shadow (`55%` inner band, `48px`/`3.0` tiles):** outer band safely skirtable; inner rim fills in `~1.05s`; close face-to-face (`<= 2.25` tiles / `36px`) fills fast in `~0.30s`.
+   - **360° Moving Bump Check (`0.875` tiles / `14px`):** brushing into a guard while moving raises `?` cleanly without clipping through them (leaving generous `~24–32px` rear melee reach for `BACKSTAB!`).
+   - **Zero Instant-Fail:** Reaching `alert` (`!`) transitions cleanly into duel combat; **Smoke Bomb** breaks sight even point-blank and drops `alert -> suspicious` (`smoke_blinded` `2.5s`), or breaking LOS (`> 150px` for `4s`) resets patrol.
    - **Non-Respawning by Default:** Defeated guards are recorded in `defeatedSpawns` per our core rule (with an optional repeatable sparring toggle via Kestrel after clearing the trial if the player wants to practice moves).
 
 ### 3.3 Map 1 — `saltwood_quay_alley` (*Saltwood Quay — Back Alley*, `32x22`)

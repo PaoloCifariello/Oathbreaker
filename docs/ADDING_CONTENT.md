@@ -117,6 +117,19 @@ registerDialogueRules('my-pack-id', [{
 - **Max 2–3 unique regional gear pieces per regular village shop** (plus dyes, consumables, and crafting materials)—never dump duplicate full armories in every town.
 - **Target ~20–30 distinct weapon/armor silhouettes across the whole game.** Scale power vertically via Bram's forge upgrades (`+1..+5`), elemental Runes, and boss/Vault relics rather than endless `+1` vendor clones.
 - **Earned classless playstyles:** Keep character creation strictly classless (zero class locks), and gate first access to specialized weapon archetypes (*Bow*, *Focus Staff*, *Dual Daggers / Shinobi*, *Heavy Warrior*, *Monster-Hunter*) behind discovering mentors, factions, or ruins across Aurelia. Tag every item with optional `availability` (`'starter' | 'shadow_mentor' | 'ranger_mentor' | 'arcane_mentor' | 'warrior_mentor' | 'hunter_mentor' | 'region2' | 'region3' | 'vault_reward'`), `unlockTag`, and `regionTier` (`1 | 2 | 3`) so existing saves stay 100% compatible while shops stay lean.
+- **4-Stat Ceiling + Weapon-Native Burst Rule:**
+  - Character and armor/headgear/cloak gear scales on **4 visible stats only**: **`ATK`**, **`DEF`**, **`RUNE`**, and signed **`STEALTH`** (positive = quieter/harder to spot, negative = heavy noisy steel). **Never add a general `CRIT` stat to armor or cloaks.**
+  - **Burst/crit characteristics belong natively on weapons** so weapon choice changes how you fight rather than chasing spreadsheet crit% on hats:
+    - *Daggers / Tanto* -> backstab & ambush burst
+    - *Longswords* -> riposte counter burst
+    - *Greatswords* -> heavy posture break
+    - *Bows* -> charged-shot burst
+    - *Staves* -> Rune power & reach
+- **Gear Archetype Trade-Off Rule (Zero Strictly-Better Sets):** Every specialized archetype trades real weaknesses for its strengths (surfaced as plain-language `Traits` pills only when non-neutral):
+  - **Shadow / Shinobi:** High ambush & stealth margin, quieter steps (`noiseMult < 1`), **low `DEF`**, and weaker frontal guard-break/brawl.
+  - **Heavy Warrior:** High `DEF` & frontal guard-crush, **louder footsteps (`noiseMult > 1`) and worse stealth (`stealthBonus < 0`)**.
+  - **Ranger / Bow** *(deferred to Region 3 pack)*: Mobility + ranged/outer-cone edge, **moderate-low `DEF`**.
+  - **Arcane / Runesmith** *(deferred to Region 2 pack)*: Rune reach & elemental control, **fragile at melee range**.
 - **Dev Wardrobe Preview:** During local testing, use `window.__OATH_DEBUG__.toggleDebugShopAll()` (opens all silhouettes at Corin's mirror) or `window.__OATH_DEBUG__.unlockAllGear()` (adds all gear + 500g to your satchel) without touching live shop stock.
 
 ### Implementation Steps

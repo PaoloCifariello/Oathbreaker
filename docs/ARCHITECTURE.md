@@ -18,9 +18,10 @@ The engine owns **only reusable mechanics** and never hardcodes region IDs, NPC 
 - **Real-Time Action Combat & Direct Rune Casting** (`ActionCombatSystem.ts`, `HudOverlay.tsx`)
 - **Procedural Web Audio / SFX** (`AudioSystem.ts`)
 - **Modular Multi-Language (`i18n`) Layer** (`src/i18n/`, `registerLocaleSlice()`, gender-agreement `{m|f}` + EN/IT dictionaries, dev warnings on missing keys)
-- **Pack-Scoped PNG/JSON Asset & Palette-Swap Pipeline** (`src/systems/assets/`, `public/assets/packs/{core,alderbrook,region1Vault1}/`, offline baker `scripts/assets/`)
-- **Fact Blackboard & Rule-Scored Dialogue Engine** (`src/systems/narrative/`, `registerDialogueRules()`, live derived `player.equipTags`, composable `NarrativeEffect`s, `window.__OATH_DEBUG__`)
-- **Save / Load & Hydration** (`gameStore.ts`, `schemaVersion: 5`, automatic legacy migration into `facts` blackboard)
+- **Pack-Scoped PNG/JSON Asset & Palette-Swap Pipeline** (`src/systems/assets/`, `public/assets/packs/{core,alderbrook,region1Vault1,shadowCellarShinobi}/`, offline baker `scripts/assets/`)
+- **Reusable Discipline Ability Spine & Vendor Registry** (`src/systems/abilities/` `registerDisciplineTrack()`, `src/data/shops.ts` `registerShop()`)
+- **Fact Blackboard & Rule-Scored Dialogue Engine** (`src/systems/narrative/`, `registerDialogueRules()`, live derived `player.equipTags` & `ability.*`, composable `NarrativeEffect`s, `window.__OATH_DEBUG__`)
+- **Save / Load & Hydration** (`gameStore.ts`, `schemaVersion: 6`, automatic legacy migration into `facts` blackboard & ability defaults)
 - **UI Shell** (`HudOverlay.tsx`, `DialogueOverlay.tsx`, `JournalModal.tsx` People Directory, `VisualShopModal.tsx`)
 
 ### Content & Expansion Packs Layer (Pluggable)
