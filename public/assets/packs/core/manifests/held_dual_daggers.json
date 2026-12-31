@@ -1,0 +1,197 @@
+{
+  "anchors": {
+    "down": {
+      "backSheathPivot": {
+        "x": 22,
+        "y": 18
+      },
+      "handPivot": {
+        "x": 23,
+        "y": 27
+      },
+      "headPivot": {
+        "x": 16,
+        "y": 15
+      },
+      "smearOffset": {
+        "x": 0,
+        "y": 14
+      },
+      "vfxTierAnchor": {
+        "x": 16,
+        "y": 26
+      },
+      "zOrder": 2
+    },
+    "left": {
+      "backSheathPivot": {
+        "x": 20,
+        "y": 18
+      },
+      "handPivot": {
+        "x": 10,
+        "y": 27
+      },
+      "headPivot": {
+        "x": 15,
+        "y": 15
+      },
+      "smearOffset": {
+        "x": -16,
+        "y": -2
+      },
+      "vfxTierAnchor": {
+        "x": 12,
+        "y": 24
+      },
+      "zOrder": 2
+    },
+    "right": {
+      "backSheathPivot": {
+        "x": 12,
+        "y": 18
+      },
+      "handPivot": {
+        "x": 22,
+        "y": 27
+      },
+      "headPivot": {
+        "x": 17,
+        "y": 15
+      },
+      "smearOffset": {
+        "x": 16,
+        "y": -2
+      },
+      "vfxTierAnchor": {
+        "x": 20,
+        "y": 24
+      },
+      "zOrder": 2
+    },
+    "up": {
+      "backSheathPivot": {
+        "x": 16,
+        "y": 23
+      },
+      "handPivot": {
+        "x": 23,
+        "y": 25
+      },
+      "headPivot": {
+        "x": 16,
+        "y": 15
+      },
+      "smearOffset": {
+        "x": 0,
+        "y": -16
+      },
+      "vfxTierAnchor": {
+        "x": 16,
+        "y": 16
+      },
+      "zOrder": -1
+    }
+  },
+  "animations": {
+    "idle_down": {
+      "fps": 2,
+      "frames": [
+        0,
+        0,
+        2
+      ],
+      "loop": true
+    },
+    "idle_left": {
+      "fps": 2,
+      "frames": [
+        4,
+        4,
+        6
+      ],
+      "loop": true
+    },
+    "idle_right": {
+      "fps": 2,
+      "frames": [
+        8,
+        8,
+        10
+      ],
+      "loop": true
+    },
+    "idle_up": {
+      "fps": 2,
+      "frames": [
+        12,
+        12,
+        14
+      ],
+      "loop": true
+    },
+    "walk_down": {
+      "fps": 8,
+      "frames": [
+        1,
+        0,
+        3,
+        0
+      ],
+      "loop": true
+    },
+    "walk_left": {
+      "fps": 8,
+      "frames": [
+        5,
+        4,
+        7,
+        4
+      ],
+      "loop": true
+    },
+    "walk_right": {
+      "fps": 8,
+      "frames": [
+        9,
+        8,
+        11,
+        8
+      ],
+      "loop": true
+    },
+    "walk_up": {
+      "fps": 8,
+      "frames": [
+        13,
+        12,
+        15,
+        12
+      ],
+      "loop": true
+    }
+  },
+  "category": "character_layer",
+  "columns": 4,
+  "frameHeight": 40,
+  "frameWidth": 32,
+  "id": "held_dual_daggers",
+  "packId": "core",
+  "paletteKeyMap": {
+    "metal": {
+      "base": "#4c6ef5",
+      "highlight": "#a5b8ff",
+      "outline": "#101854",
+      "shadow": "#283ba3"
+    },
+    "rune": {
+      "core": "#fff500",
+      "glow": "#ff8800",
+      "spark": "#00ffaa",
+      "trail": "#ff00cc"
+    }
+  },
+  "rows": 4,
+  "sheet": "sheets/held_dual_daggers.png",
+  "source": "generated"
+}

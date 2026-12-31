@@ -1,0 +1,238 @@
+{
+  "anchors": {
+    "down": {
+      "backSheathPivot": {
+        "x": 6,
+        "y": -18
+      },
+      "handPivot": {
+        "x": 7,
+        "y": -10
+      },
+      "headPivot": {
+        "x": 0,
+        "y": -22
+      },
+      "smearOffset": {
+        "x": 0,
+        "y": 14
+      },
+      "vfxTierAnchor": {
+        "x": 0,
+        "y": 16
+      },
+      "zOrder": 2
+    },
+    "left": {
+      "backSheathPivot": {
+        "x": 4,
+        "y": -18
+      },
+      "handPivot": {
+        "x": -5,
+        "y": -10
+      },
+      "headPivot": {
+        "x": 0,
+        "y": -22
+      },
+      "smearOffset": {
+        "x": -14,
+        "y": -4
+      },
+      "vfxTierAnchor": {
+        "x": -16,
+        "y": -4
+      },
+      "zOrder": 2
+    },
+    "right": {
+      "backSheathPivot": {
+        "x": -4,
+        "y": -18
+      },
+      "handPivot": {
+        "x": 5,
+        "y": -10
+      },
+      "headPivot": {
+        "x": 0,
+        "y": -22
+      },
+      "smearOffset": {
+        "x": 14,
+        "y": -4
+      },
+      "vfxTierAnchor": {
+        "x": 16,
+        "y": -4
+      },
+      "zOrder": 2
+    },
+    "up": {
+      "backSheathPivot": {
+        "x": 0,
+        "y": -16
+      },
+      "handPivot": {
+        "x": 7,
+        "y": -12
+      },
+      "headPivot": {
+        "x": 0,
+        "y": -22
+      },
+      "smearOffset": {
+        "x": 0,
+        "y": -14
+      },
+      "vfxTierAnchor": {
+        "x": 0,
+        "y": -16
+      },
+      "zOrder": -1
+    }
+  },
+  "animStyle": "daggers_dual",
+  "animations": {
+    "idle_down": {
+      "fps": 4,
+      "frames": [
+        1
+      ],
+      "loop": true
+    },
+    "idle_left": {
+      "fps": 4,
+      "frames": [
+        3
+      ],
+      "loop": true
+    },
+    "idle_right": {
+      "fps": 4,
+      "frames": [
+        7
+      ],
+      "loop": true
+    },
+    "idle_up": {
+      "fps": 4,
+      "frames": [
+        5
+      ],
+      "loop": true
+    },
+    "swing_down": {
+      "fps": 16,
+      "frames": [
+        0,
+        3,
+        4
+      ],
+      "hitFrame": 1,
+      "loop": false
+    },
+    "swing_left": {
+      "fps": 16,
+      "frames": [
+        2,
+        5,
+        6
+      ],
+      "hitFrame": 1,
+      "loop": false
+    },
+    "swing_right": {
+      "fps": 16,
+      "frames": [
+        6,
+        1,
+        2
+      ],
+      "hitFrame": 1,
+      "loop": false
+    },
+    "swing_up": {
+      "fps": 16,
+      "frames": [
+        4,
+        7,
+        0
+      ],
+      "hitFrame": 1,
+      "loop": false
+    }
+  },
+  "category": "weapon",
+  "columns": 8,
+  "frameHeight": 40,
+  "frameWidth": 40,
+  "id": "wpn_twin_tanto",
+  "packId": "core",
+  "paletteKeyMap": {
+    "metal": {
+      "base": "#4c6ef5",
+      "highlight": "#a5b8ff",
+      "outline": "#101854",
+      "shadow": "#283ba3"
+    },
+    "rune": {
+      "core": "#fff500",
+      "glow": "#ff8800",
+      "spark": "#00ffaa",
+      "trail": "#ff00cc"
+    }
+  },
+  "rows": 1,
+  "sheet": "sheets/wpn_twin_tanto.png",
+  "source": "generated",
+  "swingPhases": {
+    "active": {
+      "hitFrame": 1,
+      "sweepForward": 9,
+      "thrustForward": 11
+    },
+    "follow": {
+      "followSteps": 2
+    },
+    "idle": {
+      "down": {
+        "mainAngle": 1,
+        "offAngle": 3,
+        "offOffsetX": -7,
+        "offOffsetY": -10,
+        "offsetX": 7,
+        "offsetY": -10
+      },
+      "left": {
+        "mainAngle": 5,
+        "offAngle": 3,
+        "offOffsetX": -2,
+        "offOffsetY": -9,
+        "offsetX": -5,
+        "offsetY": -10
+      },
+      "right": {
+        "mainAngle": 7,
+        "offAngle": 1,
+        "offOffsetX": 2,
+        "offOffsetY": -9,
+        "offsetX": 5,
+        "offsetY": -10
+      },
+      "up": {
+        "mainAngle": 7,
+        "offAngle": 5,
+        "offOffsetX": -7,
+        "offOffsetY": -12,
+        "offsetX": 7,
+        "offsetY": -12
+      }
+    },
+    "windup": {
+      "hitFrame": 0,
+      "pullSteps": 2
+    }
+  }
+}
