@@ -97,4 +97,5 @@ npm run build              # Typecheck + production bundle
 - **No Skill Vending Machines:** Never unlock 2+ techniques inside a single conversation or use meta labels like `(Lesson 1)` / `(Lezione 2)`; gate each tier behind a short in-world proof (Entry Proof -> Live Drill -> Field/Reagent Proof -> Vault Capstone).
 - **4-Stat & Combat Discipline:** Strictly `ATK`, `DEF`, `RUNE`, signed `STEALTH` (+ weapon-native burst)—zero `TRAITS` pill rows; enforce sane cooldown floors so abilities/Runes cannot be spammed unconditionally.
 - **Visual Affordances & Styled UI:** Every interactive prop/state change (crouch, shadow, snuffable light, target dummy) must read visually on the canvas; every button must use shared game UI styles (never raw default browser buttons).
+- **Response Brevity:** Keep all chat replies and final reports under 6 short bullets (concise, scannable, no walls of text).
 - **Mandatory Report Self-Check:** When a task adds or edits maps, encounters, NPCs, combat, or UI, include a brief 3–5 line **Adversarial Playtest Check** in the final summary confirming chokepoint cross-sections, cooldowns, stranger intros, and UI styling.
