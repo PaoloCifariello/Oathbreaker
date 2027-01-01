@@ -2,9 +2,10 @@ import type { DialogueRule } from '@/systems/narrative/types';
 
 /**
  * Pure declarative Fact-Blackboard dialogue rules for `pack-region2-saltwood-coast`.
- * Covers Magister Orla (with Post-Vault I + early-visitor branches & Arcane Lessons 1-3),
- * Toma (Harbor Outfitter honoring `world_map.harborDyeDiscount`), Bess (Innkeeper + hearth rest),
- * and Maren Kael's Saltwood Harbor Chapter 2 Scholar Enclave arrival!
+ * Enforces grounded world-building:
+ * - Cliff road corsairs challenge with a toll shakedown before fighting.
+ * - Zero psychic strangers: Orla, Toma, and Bess never use `{playerName}` or grant instant
+ *   confidant trust before first-contact introductions (`metOrla`, `metToma`, `metBess`).
  */
 export const SALTWOOD_COAST_DIALOGUE_RULES: DialogueRule[] = [
   // ===========================================================================
@@ -63,20 +64,45 @@ export const SALTWOOD_COAST_DIALOGUE_RULES: DialogueRule[] = [
   },
 
   // ===========================================================================
-  // MAGISTER ORLA — Arcane Runesmith Mentor & Chapter 2 Lead
+  // MAGISTER ORLA — Guarded First Contact, Spark Verification & Arcane Lessons 1-3
   // ===========================================================================
   {
     id: 'orla_intro_post_vault1',
     speaker: 'npc_orla',
     priority: 95,
-    once: true,
-    when: [{ fact: 'vault1.twistWitnessed', op: 'eq', value: true }],
-    textKey: 'dlg.orla.introPostVault1.text',
-    onEnterEffects: [
-      { type: 'set', fact: 'npc.npc_orla.met', value: true },
-      { type: 'startQuest', questId: 'mq_saltwood_tide', stageId: 'meet_orla' },
-      { type: 'advanceQuest', questId: 'mq_saltwood_tide', stageId: 'train_arcane' },
+    when: [
+      { fact: 'saltwood.metOrla', op: 'neq', value: true },
+      { fact: 'vault1.twistWitnessed', op: 'eq', value: true },
     ],
+    textKey: 'dlg.orla.introPostVault1.text',
+    choices: [
+      {
+        id: 'orla_confirm_maren',
+        labelKey: 'dlg.orla.choice.confirmCourier',
+        tag: 'lead',
+        effects: [
+          { type: 'set', fact: 'saltwood.metOrla', value: true },
+          { type: 'set', fact: 'npc.npc_orla.met', value: true },
+          { type: 'set', fact: 'saltwood.orlaTrialDone', value: true },
+          { type: 'startQuest', questId: 'mq_saltwood_tide', stageId: 'meet_orla' },
+          { type: 'advanceQuest', questId: 'mq_saltwood_tide', stageId: 'train_arcane' },
+        ],
+        nextNodeId: 'orla_verified_post_vault1',
+      },
+      {
+        id: 'orla_leave_unmet_v1',
+        labelKey: 'dlg.orla.choice.justLooking',
+        tag: 'leave',
+        nextNodeId: null,
+      },
+    ],
+  },
+  {
+    id: 'orla_verified_post_vault1',
+    speaker: 'npc_orla',
+    priority: 1,
+    isFollowupNode: true,
+    textKey: 'dlg.orla.verifiedPostVault1.text',
     choices: [
       {
         id: 'orla_start_lesson1',
@@ -102,22 +128,93 @@ export const SALTWOOD_COAST_DIALOGUE_RULES: DialogueRule[] = [
     id: 'orla_intro_early',
     speaker: 'npc_orla',
     priority: 90,
-    once: true,
-    when: [{ fact: 'vault1.twistWitnessed', op: 'neq', value: true }],
-    textKey: 'dlg.orla.introEarly.text',
-    onEnterEffects: [
-      { type: 'set', fact: 'npc.npc_orla.met', value: true },
-      { type: 'startQuest', questId: 'mq_saltwood_tide', stageId: 'train_arcane' },
+    when: [
+      { fact: 'saltwood.metOrla', op: 'neq', value: true },
+      { fact: 'vault1.twistWitnessed', op: 'neq', value: true },
     ],
+    textKey: 'dlg.orla.introEarly.text',
     choices: [
       {
-        id: 'orla_early_lesson1',
+        id: 'orla_early_introduce',
+        labelKey: 'dlg.orla.choice.stateBusiness',
+        tag: 'action',
+        effects: [
+          { type: 'set', fact: 'saltwood.metOrla', value: true },
+          { type: 'set', fact: 'npc.npc_orla.met', value: true },
+          { type: 'startQuest', questId: 'mq_saltwood_tide', stageId: 'train_arcane' },
+        ],
+        nextNodeId: 'orla_early_spark_challenge',
+      },
+      {
+        id: 'orla_early_leave',
+        labelKey: 'dlg.orla.choice.stepBack',
+        tag: 'leave',
+        nextNodeId: null,
+      },
+    ],
+  },
+  {
+    id: 'orla_early_spark_challenge',
+    speaker: 'npc_orla',
+    priority: 1,
+    isFollowupNode: true,
+    textKey: 'dlg.orla.sparkChallenge.text',
+    choices: [
+      {
+        id: 'orla_early_focus_drill',
+        labelKey: 'dlg.orla.choice.focusDrill',
+        tag: 'action',
+        effects: [{ type: 'set', fact: 'saltwood.orlaTrialDone', value: true }],
+        nextNodeId: 'orla_trial_passed',
+      },
+      {
+        id: 'orla_early_hit_brazier',
+        labelKey: 'dlg.orla.choice.castAtBrazier',
+        tag: 'leave',
+        nextNodeId: null,
+      },
+    ],
+  },
+  {
+    id: 'orla_awaiting_spark',
+    speaker: 'npc_orla',
+    priority: 68,
+    when: [
+      { fact: 'saltwood.metOrla', op: 'eq', value: true },
+      { fact: 'saltwood.orlaTrialDone', op: 'neq', value: true },
+    ],
+    textKey: 'dlg.orla.awaitingSpark.text',
+    choices: [
+      {
+        id: 'orla_await_drill',
+        labelKey: 'dlg.orla.choice.focusDrill',
+        tag: 'action',
+        effects: [{ type: 'set', fact: 'saltwood.orlaTrialDone', value: true }],
+        nextNodeId: 'orla_trial_passed',
+      },
+      {
+        id: 'orla_await_brazier',
+        labelKey: 'dlg.orla.choice.castAtBrazier',
+        tag: 'leave',
+        nextNodeId: null,
+      },
+    ],
+  },
+  {
+    id: 'orla_trial_passed',
+    speaker: 'npc_orla',
+    priority: 1,
+    isFollowupNode: true,
+    textKey: 'dlg.orla.trialPassed.text',
+    choices: [
+      {
+        id: 'orla_trial_to_l1',
         labelKey: 'dlg.orla.choice.beginLesson1',
         tag: 'action',
         nextNodeId: 'orla_lesson1_grant',
       },
       {
-        id: 'orla_early_leave',
+        id: 'orla_trial_later',
         labelKey: 'dlg.common.later',
         tag: 'leave',
         nextNodeId: null,
@@ -224,7 +321,11 @@ export const SALTWOOD_COAST_DIALOGUE_RULES: DialogueRule[] = [
     id: 'orla_hub_lesson1',
     speaker: 'npc_orla',
     priority: 62,
-    when: [{ fact: 'saltwood.lesson1Done', op: 'neq', value: true }],
+    when: [
+      { fact: 'saltwood.metOrla', op: 'eq', value: true },
+      { fact: 'saltwood.orlaTrialDone', op: 'eq', value: true },
+      { fact: 'saltwood.lesson1Done', op: 'neq', value: true },
+    ],
     textKey: 'dlg.orla.hubTraining.text',
     choices: [
       {
@@ -246,6 +347,7 @@ export const SALTWOOD_COAST_DIALOGUE_RULES: DialogueRule[] = [
     speaker: 'npc_orla',
     priority: 61,
     when: [
+      { fact: 'saltwood.metOrla', op: 'eq', value: true },
       { fact: 'saltwood.lesson1Done', op: 'eq', value: true },
       { fact: 'saltwood.lesson2Done', op: 'neq', value: true },
     ],
@@ -270,6 +372,7 @@ export const SALTWOOD_COAST_DIALOGUE_RULES: DialogueRule[] = [
     speaker: 'npc_orla',
     priority: 60,
     when: [
+      { fact: 'saltwood.metOrla', op: 'eq', value: true },
       { fact: 'saltwood.lesson2Done', op: 'eq', value: true },
       { fact: 'saltwood.lesson3Done', op: 'neq', value: true },
     ],
@@ -293,7 +396,10 @@ export const SALTWOOD_COAST_DIALOGUE_RULES: DialogueRule[] = [
     id: 'orla_idle_trained',
     speaker: 'npc_orla',
     priority: 40,
-    when: [{ fact: 'saltwood.lesson3Done', op: 'eq', value: true }],
+    when: [
+      { fact: 'saltwood.metOrla', op: 'eq', value: true },
+      { fact: 'saltwood.lesson3Done', op: 'eq', value: true },
+    ],
     textKey: 'dlg.orla.idleTrained.text',
     choices: [
       {
@@ -312,15 +418,80 @@ export const SALTWOOD_COAST_DIALOGUE_RULES: DialogueRule[] = [
   },
 
   // ===========================================================================
-  // TOMA — Harbor Outfitter (2 Arcane Gear + 2 Supplies + 2 Sunlit Coastal Dyes)
+  // TOMA — Harbor Outfitter (Stranger First Contact -> Warmer Return Visits)
   // ===========================================================================
   {
-    id: 'toma_intro_discount',
+    id: 'toma_first_discount',
     speaker: 'npc_toma',
-    priority: 75,
-    when: [{ fact: 'world_map.harborDyeDiscount', op: 'eq', value: true }],
+    priority: 80,
+    when: [
+      { fact: 'saltwood.metToma', op: 'neq', value: true },
+      { fact: 'world_map.harborDyeDiscount', op: 'eq', value: true },
+    ],
+    textKey: 'dlg.toma.firstDiscount.text',
+    choices: [
+      {
+        id: 'toma_first_shop_disc',
+        labelKey: 'dlg.toma.choice.introAndShop',
+        tag: 'shop',
+        effects: [
+          { type: 'set', fact: 'saltwood.metToma', value: true },
+          { type: 'set', fact: 'npc.npc_toma.met', value: true },
+          { type: 'openShop', shopId: 'saltwood_outfitter' },
+        ],
+        nextNodeId: null,
+      },
+      {
+        id: 'toma_first_leave_disc',
+        labelKey: 'dlg.toma.choice.justLooking',
+        tag: 'leave',
+        effects: [
+          { type: 'set', fact: 'saltwood.metToma', value: true },
+          { type: 'set', fact: 'npc.npc_toma.met', value: true },
+        ],
+        nextNodeId: null,
+      },
+    ],
+  },
+  {
+    id: 'toma_first_stranger',
+    speaker: 'npc_toma',
+    priority: 72,
+    when: [{ fact: 'saltwood.metToma', op: 'neq', value: true }],
+    textKey: 'dlg.toma.firstStranger.text',
+    choices: [
+      {
+        id: 'toma_first_shop',
+        labelKey: 'dlg.toma.choice.introAndShop',
+        tag: 'shop',
+        effects: [
+          { type: 'set', fact: 'saltwood.metToma', value: true },
+          { type: 'set', fact: 'npc.npc_toma.met', value: true },
+          { type: 'openShop', shopId: 'saltwood_outfitter' },
+        ],
+        nextNodeId: null,
+      },
+      {
+        id: 'toma_first_leave',
+        labelKey: 'dlg.toma.choice.justLooking',
+        tag: 'leave',
+        effects: [
+          { type: 'set', fact: 'saltwood.metToma', value: true },
+          { type: 'set', fact: 'npc.npc_toma.met', value: true },
+        ],
+        nextNodeId: null,
+      },
+    ],
+  },
+  {
+    id: 'toma_return_discount',
+    speaker: 'npc_toma',
+    priority: 60,
+    when: [
+      { fact: 'saltwood.metToma', op: 'eq', value: true },
+      { fact: 'world_map.harborDyeDiscount', op: 'eq', value: true },
+    ],
     textKey: 'dlg.toma.discount.text',
-    onEnterEffects: [{ type: 'set', fact: 'npc.npc_toma.met', value: true }],
     choices: [
       {
         id: 'toma_open_shop_disc',
@@ -341,8 +512,8 @@ export const SALTWOOD_COAST_DIALOGUE_RULES: DialogueRule[] = [
     id: 'toma_intro',
     speaker: 'npc_toma',
     priority: 50,
+    when: [{ fact: 'saltwood.metToma', op: 'eq', value: true }],
     textKey: 'dlg.toma.intro.text',
-    onEnterEffects: [{ type: 'set', fact: 'npc.npc_toma.met', value: true }],
     choices: [
       {
         id: 'toma_open_shop',
@@ -361,14 +532,44 @@ export const SALTWOOD_COAST_DIALOGUE_RULES: DialogueRule[] = [
   },
 
   // ===========================================================================
-  // BESS — The Salt & Lantern Innkeeper (Free Hearth Rest + Coastal Rumors)
+  // BESS — The Salt & Lantern Innkeeper (Stranger First Contact -> Earned Rumors)
   // ===========================================================================
+  {
+    id: 'bess_first_stranger',
+    speaker: 'npc_bess',
+    priority: 65,
+    when: [{ fact: 'saltwood.metBess', op: 'neq', value: true }],
+    textKey: 'dlg.bess.firstStranger.text',
+    choices: [
+      {
+        id: 'bess_first_rest',
+        labelKey: 'dlg.bess.choice.introAndRest',
+        tag: 'action',
+        effects: [
+          { type: 'set', fact: 'saltwood.metBess', value: true },
+          { type: 'set', fact: 'npc.npc_bess.met', value: true },
+          { type: 'emitEvent', event: 'inn:hearthRest' },
+        ],
+        nextNodeId: 'bess_rested',
+      },
+      {
+        id: 'bess_first_pass',
+        labelKey: 'dlg.bess.choice.passingThrough',
+        tag: 'leave',
+        effects: [
+          { type: 'set', fact: 'saltwood.metBess', value: true },
+          { type: 'set', fact: 'npc.npc_bess.met', value: true },
+        ],
+        nextNodeId: null,
+      },
+    ],
+  },
   {
     id: 'bess_intro',
     speaker: 'npc_bess',
     priority: 50,
+    when: [{ fact: 'saltwood.metBess', op: 'eq', value: true }],
     textKey: 'dlg.bess.intro.text',
-    onEnterEffects: [{ type: 'set', fact: 'npc.npc_bess.met', value: true }],
     choices: [
       {
         id: 'bess_rest',
@@ -398,6 +599,12 @@ export const SALTWOOD_COAST_DIALOGUE_RULES: DialogueRule[] = [
     isFollowupNode: true,
     textKey: 'dlg.bess.rested.text',
     choices: [
+      {
+        id: 'bess_rested_rumors',
+        labelKey: 'dlg.bess.choice.rumors',
+        tag: 'lead',
+        nextNodeId: 'bess_rumor_reply',
+      },
       {
         id: 'bess_rested_done',
         labelKey: 'dlg.common.thanks',

@@ -367,7 +367,7 @@ export const SALTWOOD_HARBOR_MAP: MapDefinition = {
       examineTitle: 'Saltwood Lighthouse Beacon',
       examineText: 'A tall salt-white sandstone beacon guiding fishing skiffs clear of the Vault II reefs.',
     },
-    // Scholar Enclave Practice Brazier
+    // Scholar Enclave Practice Brazier (casting Q Rune here completes Orla's early spark drill!)
     {
       id: 'harbor_enclave_brazier',
       kind: 'hearth_fire',
@@ -375,6 +375,8 @@ export const SALTWOOD_HARBOR_MAP: MapDefinition = {
       tileY: 12,
       solid: true,
       lightRadius: 56,
+      onRuneHitFact: 'saltwood.orlaTrialDone',
+      onRuneHitToastKey: 'toast.orlaBrazierSpark',
       examineTitle: 'Enclave Resonance Brazier',
       examineText: 'Copper-lined basin crackling with pale turquoise rune embers for Runesmith drills.',
     },

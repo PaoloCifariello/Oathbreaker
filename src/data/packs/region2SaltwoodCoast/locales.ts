@@ -122,29 +122,47 @@ export const SALTWOOD_COAST_LOCALES = {
     'dlg.corsair.toll.backOff': 'Back off quietly',
     'dlg.corsair.paid.text': 'Smart choice. Keep moving east, and we have no quarrel.',
 
-    // Magister Orla Dialogue (<= 25 words per box)
-    'dlg.orla.introPostVault1.text': 'Maren sent word of the snapped Vault-Key clasp. Six rings--never five. Step closer, {playerName}; you will need copper-grounded Runes before that tide drops.',
-    'dlg.orla.introEarly.text': 'An early traveler off the cliff road! I am Magister Orla. If you carry live Runes, I can teach you how to shape them.',
+    // Magister Orla Dialogue (<= 25 words per box; zero {playerName} before metOrla!)
+    'toast.orlaBrazierSpark': 'Orla nods--your spark rings true on the copper basin.',
+    'dlg.orla.introPostVault1.text': 'Inland boots, Alderbrook dust... You the courier Maren wrote about, or just another curious traveler?',
+    'dlg.orla.verifiedPostVault1.text': 'Good. Six rings on that clasp--never five. Step closer, {playerName}; you will need copper-grounded Runes before that tide drops.',
+    'dlg.orla.introEarly.text': 'The Enclave is not an inn, traveler. State your business.',
+    'dlg.orla.sparkChallenge.text': 'Names are cheap, {playerName}. Prove a live spark on the copper brazier outside--then we talk staves.',
+    'dlg.orla.awaitingSpark.text': 'The copper brazier is still quiet, {playerName}. Cast a Rune at the basin, or run a focus drill here.',
+    'dlg.orla.trialPassed.text': 'Clean copper resonance--you have steady hands, {playerName}. Come closer; I will trust you with Enclave craft.',
     'dlg.orla.sixthNote.text': 'The Sixth Oathkeeper built Saltwood\'s tide-vault to outlast crown decrees. Whoever snapped Haldor\'s clasp wanted the sea-sluice left shut.',
     'dlg.orla.lesson1Grant.text': 'Take this Ashwood Focus Staff. Copper wire grounds the surge--every second cast trims your Rune cooldowns and stretches your reach.',
     'dlg.orla.lesson2Grant.text': 'Good stance. Now compress a Rune along the shaft: Rune Lance pierces shields and lights distant braziers across water.',
     'dlg.orla.lesson3Grant.text': 'Last drill for today: Aegis Ward. Weave a stepped hex barrier before a corsair swings--when it breaks, it throws them clear.',
     'dlg.orla.hubTraining.text': 'The salt breeze is steady today, {playerName}. Ready for your next Runesmith drill?',
     'dlg.orla.idleTrained.text': 'Your ward and lance hold true. Rest at Bess\'s hearth or trade with Toma while we watch the cove tide.',
+    'dlg.orla.choice.confirmCourier': 'Give your name and mention Maren\'s letter',
+    'dlg.orla.choice.justLooking': 'Just looking around.',
+    'dlg.orla.choice.stateBusiness': 'Give your name and ask to learn Rune craft',
+    'dlg.orla.choice.stepBack': 'Step back quietly.',
+    'dlg.orla.choice.focusDrill': 'Run a copper focus drill right here',
+    'dlg.orla.choice.castAtBrazier': 'I will strike the brazier outside.',
     'dlg.orla.choice.beginLesson1': 'Teach me Focus Pulse (Lesson 1)',
     'dlg.orla.choice.readyLesson2': 'Teach me Rune Lance (Lesson 2)',
     'dlg.orla.choice.readyLesson3': 'Teach me Aegis Ward (Lesson 3)',
     'dlg.orla.choice.askSixth': 'What do you know of the Sixth Oathkeeper?',
 
-    // Toma Dialogue
-    'dlg.toma.intro.text': 'Welcome to Saltwood Harbor! Need a copper-lined Runesmith coat, a witch hat, or bright Adriatic dye?',
-    'dlg.toma.discount.text': 'Aha--the road peddler\'s wax chit! I honor my brother\'s word: coastal dyes are 8g today, {playerName}.',
+    // Toma Dialogue (zero {playerName} before metToma!)
+    'dlg.toma.firstStranger.text': 'Inland wool on a sunlit pier--you are new to Saltwood. Looking for coastal coats or fresh dye, traveler?',
+    'dlg.toma.firstDiscount.text': 'Hold on--that wax chit is my brother\'s! Welcome to Saltwood, newcomer. Coastal dyes are 8g with that mark.',
+    'dlg.toma.intro.text': 'Good drying sun today, {playerName}. Care to look over the scholar coats or Adriatic dye?',
+    'dlg.toma.discount.text': 'Good to see you back, {playerName}. My brother\'s 8g coastal dye rate still holds.',
+    'dlg.toma.choice.introAndShop': 'Introduce yourself and browse wares',
+    'dlg.toma.choice.justLooking': 'Just taking in the harbor.',
     'dlg.toma.choice.shop': 'Browse outfitter & dye vat',
 
-    // Bess Dialogue
-    'dlg.bess.intro.text': 'Step out of the glare, {playerName}. Rosemary broth is hot on the hearth, and the harbor gossip is free.',
-    'dlg.bess.rested.text': 'Color is back in your cheeks. Come back whenever the cliff road roughs you up.',
-    'dlg.bess.rumor.text': 'Corsairs prowl the old smuggler ruin up the bluff, and hooded couriers slip through the SE under-dock stairs after dusk.',
+    // Bess Dialogue (zero {playerName} before metBess; rumors earned after intro/rest!)
+    'dlg.bess.firstStranger.text': 'Dusty boots off the cliff road. Pull up a stool, traveler--rosemary broth is hot on the hob.',
+    'dlg.bess.intro.text': 'Step out of the glare, {playerName}. Rosemary broth is hot, and the harbor talk is steady.',
+    'dlg.bess.rested.text': 'Color is back in your cheeks, {playerName}. Come back whenever the cliff road roughs you up.',
+    'dlg.bess.rumor.text': 'Corsairs set a rope toll by the cliff arch, and hooded couriers slip down the SE under-dock stairs after dusk.',
+    'dlg.bess.choice.introAndRest': 'Introduce yourself and rest by the hearth (Restore HP)',
+    'dlg.bess.choice.passingThrough': 'Just passing through.',
     'dlg.bess.choice.hearthRest': 'Rest by the hearth (Restore HP)',
     'dlg.bess.choice.rumors': 'Any coastal rumors?',
 
@@ -277,12 +295,20 @@ export const SALTWOOD_COAST_LOCALES = {
       f: 'Scelta saggia. Prosegui verso est e non avremo problemi.',
     },
 
-    // Magister Orla Dialogue
-    'dlg.orla.introPostVault1.text': 'Maren mi ha avvisata del fermaglio spezzato. Sei anelli, mai cinque. Avvicinati, {playerName}: ti serviranno Rune ben salde prima che scenda la marea.',
-    'dlg.orla.introEarly.text': {
-      m: 'Un viaggiatore in anticipo dalle falesie! Sono Magister Orla. Se porti Rune vive, posso insegnarti a plasmarle.',
-      f: 'Una viaggiatrice in anticipo dalle falesie! Sono Magister Orla. Se porti Rune vive, posso insegnarti a plasmarle.',
+    // Magister Orla Dialogue (zero {playerName} before metOrla; gender-aware IT!)
+    'toast.orlaBrazierSpark': 'Orla annuisce: la tua scintilla risuona pulita sul bacino di rame.',
+    'dlg.orla.introPostVault1.text': {
+      m: 'Stivali da strada, polvere di Alderbrook... Sei il corriere di cui mi ha scritto Maren, o un semplice curioso?',
+      f: 'Stivali da strada, polvere di Alderbrook... Sei la corriera di cui mi ha scritto Maren, o una semplice curiosa?',
     },
+    'dlg.orla.verifiedPostVault1.text': 'Bene. Sei anelli su quel fermaglio, mai cinque. Avvicinati, {playerName}: ti serviranno Rune salde prima della bassa marea.',
+    'dlg.orla.introEarly.text': {
+      m: 'L\'Enclave non e una locanda, forestiero. Di\' cosa cerchi.',
+      f: 'L\'Enclave non e una locanda, forestiera. Di\' cosa cerchi.',
+    },
+    'dlg.orla.sparkChallenge.text': 'I nomi costano poco, {playerName}. Dimostra una scintilla viva sul braciere di rame qui fuori, poi parleremo di bastoni.',
+    'dlg.orla.awaitingSpark.text': 'Il braciere di rame e ancora spento, {playerName}. Lancia una Runa nel bacino, o prova un esercizio qui.',
+    'dlg.orla.trialPassed.text': 'Risonanza pulita sul rame: hai mano ferma, {playerName}. Avvicinati, ti affidero la nostra arte.',
     'dlg.orla.sixthNote.text': 'Il Sesto Giurato scolpi il Vault marino per resistere ai decreti reali. Chi ha spezzato il fermaglio di Haldor voleva la chiusa serrata.',
     'dlg.orla.lesson1Grant.text': 'Prendi questo Bastone Focale di Frassino. Il filo di rame scarica la scossa: ogni secondo lancio accorcia le ricariche e allunga le Rune.',
     'dlg.orla.lesson2Grant.text': 'Buona postura. Ora comprimi una Runa lungo l\'asta: la Lancia Runica trapassa gli scudi e accende bracieri oltre l\'acqua.',
@@ -292,23 +318,45 @@ export const SALTWOOD_COAST_LOCALES = {
       f: 'La brezza salmastra e limpida oggi, {playerName}. Pronta per la prossima lezione da Runomante?',
     },
     'dlg.orla.idleTrained.text': 'La tua egida e la tua lancia reggono bene. Riposa da Bess o passa da Toma mentre seguiamo la marea.',
+    'dlg.orla.choice.confirmCourier': 'Presentati e cita la lettera di Maren',
+    'dlg.orla.choice.justLooking': 'Davo solo un\'occhiata.',
+    'dlg.orla.choice.stateBusiness': 'Presentati e chiedi di imparare le Rune',
+    'dlg.orla.choice.stepBack': 'Arretra in silenzio.',
+    'dlg.orla.choice.focusDrill': 'Esegui subito la prova di concentrazione',
+    'dlg.orla.choice.castAtBrazier': 'Colpiro il braciere fuori.',
     'dlg.orla.choice.beginLesson1': 'Insegnami Impulso Focale (Lezione 1)',
     'dlg.orla.choice.readyLesson2': 'Insegnami Lancia Runica (Lezione 2)',
     'dlg.orla.choice.readyLesson3': 'Insegnami Scudo Egida (Lezione 3)',
     'dlg.orla.choice.askSixth': 'Cosa sai del Sesto Giurato?',
 
-    // Toma Dialogue
-    'dlg.toma.intro.text': {
-      m: 'Benvenuto al Porto di Saltwood! Cerchi un soprabito da Runomante, un cappello a tesa larga o tinte adriatiche?',
-      f: 'Benvenuta al Porto di Saltwood! Cerchi un soprabito da Runomante, un cappello a tesa larga o tinte adriatiche?',
+    // Toma Dialogue (zero {playerName} before metToma!)
+    'dlg.toma.firstStranger.text': {
+      m: 'Lana dell\'entroterra su un molo assolato: sei nuovo a Saltwood, forestiero. Cerchi soprabiti o tinte costiere?',
+      f: 'Lana dell\'entroterra su un molo assolato: sei nuova a Saltwood, forestiera. Cerchi soprabiti o tinte costiere?',
     },
-    'dlg.toma.discount.text': 'Ah, il gettone di cera di mio fratello! Parola mantenuta: le tinte costiere oggi vengono solo 8g, {playerName}.',
+    'dlg.toma.firstDiscount.text': {
+      m: 'Aspetta: quel gettone di cera e di mio fratello! Benvenuto, forestiero. Con quello le tinte costiere vengono 8g.',
+      f: 'Aspetta: quel gettone di cera e di mio fratello! Benvenuta, forestiera. Con quello le tinte costiere vengono 8g.',
+    },
+    'dlg.toma.intro.text': 'Buon sole per asciugare l\'indaco oggi, {playerName}. Vuoi vedere soprabiti o tinte adriatiche?',
+    'dlg.toma.discount.text': {
+      m: 'Ben rivisto al banco, {playerName}. Lo sconto di mio fratello a 8g per le tinte vale ancora.',
+      f: 'Ben rivista al banco, {playerName}. Lo sconto di mio fratello a 8g per le tinte vale ancora.',
+    },
+    'dlg.toma.choice.introAndShop': 'Presentati e guarda la merce',
+    'dlg.toma.choice.justLooking': 'Giro solo per il porto.',
     'dlg.toma.choice.shop': 'Guarda bottega e tino delle tinte',
 
-    // Bess Dialogue
-    'dlg.bess.intro.text': 'Riparati dal sole, {playerName}. Il brodo al rosmarino bolle sul focolare, e le voci del porto non costano nulla.',
-    'dlg.bess.rested.text': 'Ti e tornato il colore in viso. Ripassa quando la strada costiera ti mette alla prova.',
-    'dlg.bess.rumor.text': 'I corsari girano fra le rovine sulla falesia, e corrieri incappucciati scendono le scale a sud-est dopo il tramonto.',
+    // Bess Dialogue (zero {playerName} before metBess!)
+    'dlg.bess.firstStranger.text': {
+      m: 'Stivali polverosi dalla falesia. Siediti pure, viaggiatore: il brodo al rosmarino bolle sul fuoco.',
+      f: 'Stivali polverosi dalla falesia. Siediti pure, viaggiatrice: il brodo al rosmarino bolle sul fuoco.',
+    },
+    'dlg.bess.intro.text': 'Riparati dal sole, {playerName}. Il brodo al rosmarino e caldo, e le voci del porto non mancano.',
+    'dlg.bess.rested.text': 'Ti e tornato il colore in viso, {playerName}. Ripassa quando la strada sulle falesie ti stanca.',
+    'dlg.bess.rumor.text': 'I corsari chiedono un pedaggio sotto l\'arco della falesia, e corrieri incappucciati scendono le scale a sud-est di sera.',
+    'dlg.bess.choice.introAndRest': 'Presentati e riposa al focolare (Ripristina PV)',
+    'dlg.bess.choice.passingThrough': 'Sono solo di passaggio.',
     'dlg.bess.choice.hearthRest': 'Riposa al focolare (Ripristina PV)',
     'dlg.bess.choice.rumors': 'Qualche voce lungo la costa?',
 
