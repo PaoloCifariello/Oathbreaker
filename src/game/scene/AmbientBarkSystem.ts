@@ -10,7 +10,6 @@ const BARK_RADIUS_PX = 5.5 * TILE_SIZE; // ~4-6 tiles
 const BARK_FADE_IN_MS = 180;
 const BARK_HOLD_MS = 3100;
 const BARK_FADE_OUT_MS = 220;
-const BARK_TOTAL_MS = BARK_FADE_IN_MS + BARK_HOLD_MS + BARK_FADE_OUT_MS; // ~3.5s
 const NPC_COOLDOWN_MIN_MS = 14000;
 const NPC_COOLDOWN_MAX_MS = 20000;
 const GLOBAL_GAP_MS = 1500;
@@ -24,6 +23,7 @@ interface ActiveBarkBubble {
   bw: number;
   bh: number;
   elapsedMs: number;
+  holdMs: number;
   lastTailOffsetX: number;
 }
 
@@ -42,6 +42,7 @@ function matchesTimePhase(phase: BarkTimePhase | undefined, timeOfDay: TimeOfDay
 export class AmbientBarkSystem {
   private scene: Phaser.Scene;
   private npcCooldowns = new Map<string, number>();
+  private reactionCooldowns = new Map<string, number>();
   private approachDelays = new Map<string, number>();
   private lastBarkKeyByNpc = new Map<string, string>();
   private globalCooldownMs = 450;
@@ -84,18 +85,24 @@ export class AmbientBarkSystem {
         this.npcCooldowns.set(npcId, Math.max(0, cd - delta));
       }
     }
+    for (const [npcId, cd] of this.reactionCooldowns.entries()) {
+      if (cd > 0) {
+        this.reactionCooldowns.set(npcId, Math.max(0, cd - delta));
+      }
+    }
 
     // Animate & anchor active speech pill to its speaker (tracks strolling NPCs cleanly!)
     if (this.active) {
       this.active.elapsedMs += delta;
       this.syncActiveBubblePosition(this.active);
       const t = this.active.elapsedMs;
+      const totalMs = BARK_FADE_IN_MS + this.active.holdMs + BARK_FADE_OUT_MS;
       if (t < BARK_FADE_IN_MS) {
         this.active.container.setAlpha(t / BARK_FADE_IN_MS);
-      } else if (t < BARK_FADE_IN_MS + BARK_HOLD_MS) {
+      } else if (t < BARK_FADE_IN_MS + this.active.holdMs) {
         this.active.container.setAlpha(1);
-      } else if (t < BARK_TOTAL_MS) {
-        const outProgress = (t - BARK_FADE_IN_MS - BARK_HOLD_MS) / BARK_FADE_OUT_MS;
+      } else if (t < totalMs) {
+        const outProgress = (t - BARK_FADE_IN_MS - this.active.holdMs) / BARK_FADE_OUT_MS;
         this.active.container.setAlpha(Math.max(0, 1 - outProgress));
       } else {
         this.clearActiveBubble();
@@ -202,7 +209,31 @@ export class AmbientBarkSystem {
     return text ? { key, text } : null;
   }
 
-  private spawnBubble(npc: ActiveNpc, text: string): void {
+  /**
+   * Triggers a grounded micro-reaction bark (player bump or drawing steel/Runes in town)
+   * using the same pixel-aligned speech pill with a per-NPC reaction cooldown.
+   */
+  triggerReactionBark(
+    npc: ActiveNpc,
+    textKey: string,
+    opts?: { holdMs?: number; cooldownMs?: number; overrideActive?: boolean },
+  ): boolean {
+    const npcId = npc.def.id;
+    const reactCd = this.reactionCooldowns.get(npcId) ?? 0;
+    if (reactCd > 0) return false;
+    if (this.active && !opts?.overrideActive) return false;
+
+    const st = useGameStore.getState();
+    const text = translate(textKey, st.locale, st.bodyFrame, { playerName: st.playerName }, '');
+    if (!text) return false;
+
+    this.reactionCooldowns.set(npcId, opts?.cooldownMs ?? 5200);
+    this.npcCooldowns.set(npcId, Math.max(this.npcCooldowns.get(npcId) ?? 0, 8000));
+    this.spawnBubble(npc, text, opts?.holdMs ?? 2400);
+    return true;
+  }
+
+  private spawnBubble(npc: ActiveNpc, text: string, holdMs = BARK_HOLD_MS): void {
     this.clearActiveBubble();
 
     const label = this.scene.add
@@ -233,6 +264,7 @@ export class AmbientBarkSystem {
       bw,
       bh,
       elapsedMs: 0,
+      holdMs,
       lastTailOffsetX: Number.NaN,
     };
     this.active = active;
@@ -305,6 +337,7 @@ export class AmbientBarkSystem {
   destroy(): void {
     this.clearActiveBubble();
     this.npcCooldowns.clear();
+    this.reactionCooldowns.clear();
     this.approachDelays.clear();
     this.lastBarkKeyByNpc.clear();
   }

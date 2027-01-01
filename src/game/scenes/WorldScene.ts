@@ -94,6 +94,8 @@ export class WorldScene extends Phaser.Scene {
   private unsubEvents: Array<() => void> = [];
   private portalCooldown = 0;
   private triggerCooldownMs = 0;
+  private townWarningCooldownMs = 0;
+  private bumpBarkIndex = 0;
   private wasDialogueOpen = false;
   private isTransitioning = false;
 
@@ -111,6 +113,7 @@ export class WorldScene extends Phaser.Scene {
     this.currentTarget = null;
     this.portalCooldown = 650;
     this.triggerCooldownMs = 450;
+    this.townWarningCooldownMs = 0;
     this.wasDialogueOpen = false;
     this.isTransitioning = false;
 
@@ -158,6 +161,9 @@ export class WorldScene extends Phaser.Scene {
       onAudioEvent: (kind, opts) => {
         audioSystem.playCombatEvent(kind, opts);
       },
+      onTownCombatAction: (kind) => {
+        this.handleTownCombatReaction(kind);
+      },
     });
 
     // Crossfade procedural ambient bed matched to the current map & Vault water state
@@ -197,18 +203,19 @@ export class WorldScene extends Phaser.Scene {
     const puzzleInteractables = this.puzzleSystem.build(map.puzzles, staticColliders);
     this.interactables.push(...puzzleInteractables);
 
-    // 4. Spawn living wildlife (pettable cat, startling birds, butterflies)
+    // 4. Spawn living wildlife (wandering pettable cat, startling birds, butterflies)
     this.ambiance.spawnWildlife(map.wildlife);
     for (const cat of this.ambiance.cats) {
       this.interactables.push({
         id: `cat_${cat.name}`,
         x: cat.x,
         y: cat.y,
+        getPosition: () => ({ x: cat.x, y: cat.y }),
         radius: 26,
         label: cat.name,
         actionHint: 'Pet',
         onInteract: () => {
-          this.ambiance.spawnHeartBurst(cat.x, cat.y);
+          this.ambiance.petCat(cat);
           useGameStore.getState().recordCatPet();
         },
       });
@@ -655,6 +662,10 @@ export class WorldScene extends Phaser.Scene {
           const block = this.add.rectangle(x * TILE_SIZE + 8, y * TILE_SIZE + 8, TILE_SIZE, TILE_SIZE);
           this.physics.add.existing(block, true);
           staticColliders.add(block);
+
+          if (t === 'water' && !map.isInterior && y < map.height - 2) {
+            this.ambiance.registerBrookTile(x, y);
+          }
 
           if (
             t === 'turquoise_sea' &&
@@ -1103,6 +1114,35 @@ export class WorldScene extends Phaser.Scene {
     }
   }
 
+  private handleTownCombatReaction(kind: 'weapon' | 'rune'): void {
+    if (!this.mapDef.isSafeZone || this.townWarningCooldownMs > 0) return;
+    const preferId = kind === 'weapon' ? 'npc_bram' : undefined;
+    const responder =
+      this.npcSystem.findNearestNpc(this.player.x, this.player.y, 155, preferId) ??
+      this.npcSystem.findNearestNpc(this.player.x, this.player.y, 240);
+    if (!responder) return;
+
+    this.townWarningCooldownMs = 4200;
+    this.npcSystem.facePointAndPause(responder, this.player.x, this.player.y, 1450);
+
+    const key =
+      kind === 'weapon'
+        ? responder.def.id === 'npc_bram'
+          ? 'bark.react.steel.bram'
+          : Math.random() < 0.65
+            ? 'bark.react.steel.0'
+            : 'bark.react.steel.1'
+        : Math.random() < 0.5
+          ? 'bark.react.rune.0'
+          : 'bark.react.rune.1';
+
+    this.ambientBarkSystem.triggerReactionBark(responder, key, {
+      holdMs: 2600,
+      cooldownMs: 3800,
+      overrideActive: true,
+    });
+  }
+
   private isEditableElementFocused(): boolean {
     const el = document.activeElement as HTMLElement | null;
     if (!el) return false;
@@ -1179,9 +1219,32 @@ export class WorldScene extends Phaser.Scene {
     if (this.triggerCooldownMs > 0) {
       this.triggerCooldownMs = Math.max(0, this.triggerCooldownMs - delta);
     }
+    if (this.townWarningCooldownMs > 0) {
+      this.townWarningCooldownMs = Math.max(0, this.townWarningCooldownMs - delta);
+    }
+    const pBody = this.player.body as Phaser.Physics.Arcade.Body | null;
+    const pVx = pBody?.velocity.x ?? 0;
+    const pVy = pBody?.velocity.y ?? 0;
     this.lighting.update(time);
     this.ambiance.update(time, delta, this.player.x, this.player.y);
-    this.npcSystem.update(time, delta, this.player.x, this.player.y, locked);
+    this.npcSystem.update(
+      time,
+      delta,
+      this.player.x,
+      this.player.y,
+      locked,
+      pVx,
+      pVy,
+      (bumpedNpc) => {
+        const key = `bark.react.bump.${this.bumpBarkIndex % 4}`;
+        this.bumpBarkIndex += 1;
+        this.ambientBarkSystem.triggerReactionBark(bumpedNpc, key, {
+          holdMs: 2100,
+          cooldownMs: 5200,
+          overrideActive: true,
+        });
+      },
+    );
     this.ambientBarkSystem.update(
       delta,
       this.player.x,

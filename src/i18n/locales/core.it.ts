@@ -422,4 +422,18 @@ export const CORE_IT: LocaleDictionary = {
   'worldMap.needGold': '{cost}g (Oro insuff.)',
   'worldMap.vignetteSkipHint': 'Premi [Esc] o Prosegui per saltare senza attese.',
   'worldMap.continueJourney': 'Prosegui verso {dest}',
+
+  // Town Living-World Micro-Reaction Barks (bump & safe-zone steel/rune warnings)
+  'bark.react.bump.0': 'Guarda dove metti i piedi!',
+  'bark.react.bump.1': 'Ehi! Occhio ai gomiti!',
+  'bark.react.bump.2': {
+    m: 'Piano li, viaggiatore!',
+    f: 'Piano li, viaggiatrice!',
+  },
+  'bark.react.bump.3': 'Ohi, la strada e larga!',
+  'bark.react.steel.0': 'Piano con quell\'acciaio fra la gente!',
+  'bark.react.steel.1': 'Rimetti via quella lama in paese!',
+  'bark.react.steel.bram': 'Piano con quell\'acciaio fra la gente!',
+  'bark.react.rune.0': 'Tieni quelle rune lontano dai tetti!',
+  'bark.react.rune.1': 'Piano con quella magia fra la gente!',
 };

@@ -422,4 +422,15 @@ export const CORE_EN: LocaleDictionary = {
   'worldMap.needGold': '{cost}g (Need gold)',
   'worldMap.vignetteSkipHint': 'Press [Esc] or Keep Riding to skip cleanly.',
   'worldMap.continueJourney': 'Continue to {dest}',
+
+  // Town Living-World Micro-Reaction Barks (bump & safe-zone steel/rune warnings)
+  'bark.react.bump.0': 'Watch where you are going!',
+  'bark.react.bump.1': 'Hey! Mind the elbows!',
+  'bark.react.bump.2': 'Easy there, traveler!',
+  'bark.react.bump.3': 'Whoa, plenty of road here!',
+  'bark.react.steel.0': 'Easy with that steel near people!',
+  'bark.react.steel.1': 'Put that blade away in town!',
+  'bark.react.steel.bram': 'Easy with that steel near people!',
+  'bark.react.rune.0': 'Keep that rune-spark off the thatch!',
+  'bark.react.rune.1': 'Easy with that magic near folk!',
 };

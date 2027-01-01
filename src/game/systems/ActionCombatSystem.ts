@@ -168,6 +168,7 @@ export interface ActionCombatCallbacks {
       comboVariant?: 0 | 1 | 2;
     },
   ) => void;
+  onTownCombatAction?: (kind: 'weapon' | 'rune') => void;
 }
 
 export interface TechniqueExecutionContext {
@@ -662,13 +663,49 @@ export class ActionCombatSystem {
         Phaser.Math.Distance.Between(this.player.x, this.player.y, dummy.x, dummy.y) <= 124,
     );
     if (
-      (this.isSafeZone && !nearPracticeDummy) ||
       this.attackCooldownMs > 0 ||
       this.pendingAttack ||
       this.rollActiveMs > 0 ||
       this.recoveringFromDefeat
     ) {
       return false;
+    }
+
+    // In safe towns (outside a practice dummy), show a brief harmless steel flourish and alert nearby locals
+    if (this.isSafeZone && !nearPracticeDummy) {
+      const stSafe = useGameStore.getState();
+      const statsSafe = stSafe.getCombatStats();
+      const { dx, dy } = this.computeAimVector(aimWorldX, aimWorldY);
+      const dir = vecToCardinalDir(dx, dy);
+      this.setFacing?.(dir);
+      this.attackCooldownMs = 560;
+      this.callbacks.onAudioEvent?.('slash', {
+        animStyle: statsSafe.animStyle,
+        comboVariant: 0,
+      });
+      const smearTex = ensureSmearArcTexture(
+        this.scene,
+        statsSafe.animStyle,
+        0,
+        statsSafe.weaponRune,
+        1,
+        dir,
+        false,
+      );
+      const glint = this.scene.add
+        .image(Math.round(this.player.x + dx * 12), Math.round(this.player.y - 10 + dy * 11), smearTex)
+        .setDepth(dir === 'up' ? this.player.y - 2 : this.player.y + 4)
+        .setAlpha(0.75);
+      this.scene.tweens.add({
+        targets: glint,
+        alpha: 0,
+        duration: 140,
+        ease: 'Stepped',
+        easeParams: [3],
+        onComplete: () => glint.destroy(),
+      });
+      this.callbacks.onTownCombatAction?.('weapon');
+      return true;
     }
 
     const st = useGameStore.getState();
@@ -983,6 +1020,9 @@ export class ActionCombatSystem {
       dx,
       dy,
     });
+    if (this.isSafeZone) {
+      this.callbacks.onTownCombatAction?.('rune');
+    }
 
     if (element === 'shadow') {
       this.castShadowRune(dx, dy, tier, stats.attack, stats.runePower, hasStaffFocus);

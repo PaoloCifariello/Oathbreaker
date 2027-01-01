@@ -31,12 +31,24 @@ interface GullEntity {
   flapTimer: number;
 }
 
+export interface CatWaypoint {
+  x: number;
+  y: number;
+  restMs: number;
+}
+
 export interface CatEntity {
   sprite: Phaser.GameObjects.Image;
   name: string;
   x: number;
   y: number;
   tailTimer: number;
+  waypoints: CatWaypoint[];
+  waypointIdx: number;
+  state: 'resting' | 'walking';
+  restTimerMs: number;
+  awakeTimerMs: number;
+  stepTimerMs: number;
 }
 
 /**
@@ -58,10 +70,12 @@ export class AmbianceSystem {
   private chimneyCoords: Array<{ x: number; y: number; hasEmbers: boolean }> = [];
   private forgeCoords: Array<{ x: number; y: number }> = [];
   private coastalSprayCoords: Array<{ x: number; y: number }> = [];
+  private brookCoords: Array<{ x: number; y: number }> = [];
   private smokeTimer = 0;
   private sparkTimer = 0;
   private moteTimer = 0;
   private sprayTimer = 0;
+  private leafTimer = 0;
   private stepParticleTimer = 0;
 
   constructor(scene: Phaser.Scene) {
@@ -87,20 +101,70 @@ export class AmbianceSystem {
     this.coastalSprayCoords.push({ x, y });
   }
 
+  registerBrookTile(tileX: number, tileY: number): void {
+    this.brookCoords.push({
+      x: tileX * TILE_SIZE + 8,
+      y: tileY * TILE_SIZE + 8,
+    });
+  }
+
+  spawnForgeStrikeBurst(x: number, y: number): void {
+    for (let i = 0; i < 6; i++) {
+      const spark = this.scene.add.image(
+        Math.round(x + (Math.random() * 6 - 3)),
+        Math.round(y + (Math.random() * 4 - 2)),
+        'fx_pixel',
+      );
+      spark.setTint(i % 2 === 0 ? 0xffe480 : 0xff7b29);
+      spark.setDepth(Math.round(y + 28));
+      const angle = -Math.PI * 0.85 + Math.random() * Math.PI * 0.7;
+      const dist = 10 + Math.random() * 12;
+      this.scene.tweens.add({
+        targets: spark,
+        x: Math.round(spark.x + Math.cos(angle) * dist),
+        y: Math.round(spark.y + Math.sin(angle) * dist - 4),
+        alpha: 0,
+        duration: 420 + Math.random() * 220,
+        ease: 'Stepped',
+        easeParams: [4],
+        onComplete: () => spark.destroy(),
+      });
+    }
+  }
+
+  petCat(cat: CatEntity): void {
+    cat.awakeTimerMs = 2400;
+    cat.restTimerMs = Math.max(cat.restTimerMs, 2600);
+    cat.state = 'resting';
+    cat.sprite.setTexture('wildlife_cat_1');
+    this.spawnHeartBurst(cat.x, cat.y);
+  }
+
   spawnWildlife(spawns: WildlifeSpawn[]): void {
     for (const w of spawns) {
       const px = Math.round(w.tileX * TILE_SIZE + 8);
       const py = Math.round(w.tileY * TILE_SIZE + 8);
 
       if (w.kind === 'cat') {
-        const sprite = this.scene.add.image(px, py, 'wildlife_cat_0');
+        const sprite = this.scene.add.image(px, py, 'wildlife_cat_sleep_0');
         sprite.setDepth(py);
+        const waypoints: CatWaypoint[] = (w.waypoints ?? []).map((wp) => ({
+          x: Math.round(wp.tileX * TILE_SIZE + 8),
+          y: Math.round(wp.tileY * TILE_SIZE + 8),
+          restMs: wp.restMs ?? 7200,
+        }));
         this.cats.push({
           sprite,
           name: w.name ?? 'Cat',
           x: px,
           y: py,
           tailTimer: 0,
+          waypoints,
+          waypointIdx: waypoints.length >= 2 ? 1 : 0,
+          state: 'resting',
+          restTimerMs: 3600 + Math.random() * 2400,
+          awakeTimerMs: 0,
+          stepTimerMs: 0,
         });
       } else if (w.kind === 'bird') {
         const sprite = this.scene.add.image(px, py, 'wildlife_bird_0');
@@ -214,22 +278,23 @@ export class AmbianceSystem {
   }
 
   update(time: number, delta: number, playerX: number, playerY: number): void {
-    // 1. Crisp pixel chimney smoke puffs (+ occasional orange hearth ember from smithy/cottage!)
+    // 1. Stepped pixel chimney smoke puffs (+ occasional orange hearth ember from smithy/cottage!)
     this.smokeTimer += delta;
-    if (this.smokeTimer > 560) {
+    if (this.smokeTimer > 580) {
       this.smokeTimer = 0;
       for (const c of this.chimneyCoords) {
         const key = Math.random() > 0.5 ? 'fx_smoke_0' : 'fx_smoke_1';
         const puff = this.scene.add.image(Math.round(c.x), Math.round(c.y), key);
-        puff.setAlpha(0.5);
+        puff.setAlpha(0.56);
         puff.setDepth(1300);
         this.scene.tweens.add({
           targets: puff,
-          x: c.x + 14 + Math.random() * 8,
-          y: c.y - 24 - Math.random() * 10,
+          x: Math.round(c.x + 14 + Math.random() * 8),
+          y: Math.round(c.y - 24 - Math.random() * 10),
           alpha: 0,
           duration: 2400,
-          ease: 'Sine.easeOut',
+          ease: 'Stepped',
+          easeParams: [6],
           onComplete: () => puff.destroy(),
         });
 
@@ -243,11 +308,12 @@ export class AmbianceSystem {
           ember.setDepth(1310);
           this.scene.tweens.add({
             targets: ember,
-            x: c.x + 10 + Math.random() * 8,
-            y: c.y - 18 - Math.random() * 8,
+            x: Math.round(c.x + 10 + Math.random() * 8),
+            y: Math.round(c.y - 18 - Math.random() * 8),
             alpha: 0,
             duration: 1150,
-            ease: 'Sine.easeOut',
+            ease: 'Stepped',
+            easeParams: [5],
             onComplete: () => ember.destroy(),
           });
         }
@@ -362,14 +428,101 @@ export class AmbianceSystem {
       }
     }
 
-    // 6. Cinder the cat's gentle tail-flick
+    // 6. Cinder the orange village cat: wanders between sunny porch spots and curls up to rest
     for (const cat of this.cats) {
-      cat.tailTimer += delta;
-      if (cat.tailTimer > 900) {
-        cat.tailTimer = 0;
-        cat.sprite.setTexture(
-          cat.sprite.texture.key === 'wildlife_cat_0' ? 'wildlife_cat_1' : 'wildlife_cat_0',
-        );
+      if (cat.awakeTimerMs > 0) {
+        cat.awakeTimerMs = Math.max(0, cat.awakeTimerMs - delta);
+      }
+      if (cat.state === 'walking' && cat.waypoints.length >= 2) {
+        const target = cat.waypoints[cat.waypointIdx]!;
+        const dx = target.x - cat.x;
+        const dy = target.y - cat.y;
+        const step = (16 * delta) / 1000;
+        if (Math.abs(dx) > 0.8) {
+          cat.x += Math.sign(dx) * Math.min(Math.abs(dx), step);
+          cat.sprite.setFlipX(dx > 0);
+        } else if (Math.abs(dy) > 0.8) {
+          cat.x = target.x;
+          cat.y += Math.sign(dy) * Math.min(Math.abs(dy), step);
+        }
+        cat.sprite.setPosition(Math.round(cat.x), Math.round(cat.y));
+        cat.sprite.setDepth(Math.round(cat.y));
+        cat.stepTimerMs += delta;
+        if (cat.stepTimerMs > 240) {
+          cat.stepTimerMs = 0;
+          cat.sprite.setTexture(
+            cat.sprite.texture.key === 'wildlife_cat_0' ? 'wildlife_cat_1' : 'wildlife_cat_0',
+          );
+        }
+        if (Math.abs(target.x - cat.x) <= 0.8 && Math.abs(target.y - cat.y) <= 0.8) {
+          cat.x = target.x;
+          cat.y = target.y;
+          cat.sprite.setPosition(Math.round(cat.x), Math.round(cat.y));
+          cat.sprite.setDepth(Math.round(cat.y));
+          cat.state = 'resting';
+          cat.restTimerMs = target.restMs + Math.random() * 2400;
+          cat.waypointIdx = (cat.waypointIdx + 1) % cat.waypoints.length;
+          cat.sprite.setTexture('wildlife_cat_sleep_0');
+        }
+      } else {
+        cat.tailTimer += delta;
+        if (cat.awakeTimerMs > 0) {
+          if (cat.tailTimer > 700) {
+            cat.tailTimer = 0;
+            cat.sprite.setTexture(
+              cat.sprite.texture.key === 'wildlife_cat_0' ? 'wildlife_cat_1' : 'wildlife_cat_0',
+            );
+          }
+        } else if (cat.tailTimer > 1300) {
+          cat.tailTimer = 0;
+          if (cat.waypoints.length >= 2) {
+            cat.sprite.setTexture(
+              cat.sprite.texture.key === 'wildlife_cat_sleep_0'
+                ? 'wildlife_cat_sleep_1'
+                : 'wildlife_cat_sleep_0',
+            );
+          } else {
+            cat.sprite.setTexture(
+              cat.sprite.texture.key === 'wildlife_cat_0' ? 'wildlife_cat_1' : 'wildlife_cat_0',
+            );
+          }
+        }
+        if (cat.waypoints.length >= 2 && cat.awakeTimerMs <= 0) {
+          cat.restTimerMs -= delta;
+          if (cat.restTimerMs <= 0) {
+            cat.state = 'walking';
+            cat.sprite.setTexture('wildlife_cat_0');
+          }
+        }
+      }
+    }
+
+    // 7. Drifting autumn & olive leaves floating gently southward down the brook
+    if (this.brookCoords.length > 0) {
+      this.leafTimer += delta;
+      if (this.leafTimer > 760) {
+        this.leafTimer = 0;
+        const idx = Math.floor(Math.random() * this.brookCoords.length);
+        const pt = this.brookCoords[idx]!;
+        const leafKey = Math.random() > 0.45 ? 'fx_leaf_0' : 'fx_leaf_1';
+        const leaf = this.scene.add
+          .image(
+            Math.round(pt.x + (Math.random() * 8 - 4)),
+            Math.round(pt.y + (Math.random() * 6 - 3)),
+            leafKey,
+          )
+          .setAlpha(0.88)
+          .setDepth(1.5);
+        this.scene.tweens.add({
+          targets: leaf,
+          x: Math.round(leaf.x + (Math.random() * 10 - 5)),
+          y: Math.round(leaf.y + 34 + Math.random() * 18),
+          alpha: 0,
+          duration: 3200,
+          ease: 'Stepped',
+          easeParams: [12],
+          onComplete: () => leaf.destroy(),
+        });
       }
     }
 

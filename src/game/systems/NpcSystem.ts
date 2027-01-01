@@ -14,8 +14,12 @@ import type {
 import type { AmbianceSystem } from './AmbianceSystem';
 
 const STROLL_SPEED_PX = 24;
-const DEFAULT_PAUSE_MIN_MS = 3200;
-const DEFAULT_PAUSE_MAX_MS = 4800;
+const DEFAULT_PAUSE_MIN_MS = 2800;
+const DEFAULT_PAUSE_MAX_MS = 4400;
+const POST_DIALOGUE_RESUME_MS = 1350;
+const BUMP_PAUSE_MS = 1200;
+const BUMP_COOLDOWN_MS = 5500;
+const SIDESTEP_DURATION_MS = 480;
 
 export interface ActiveNpc {
   def: NpcDefinition;
@@ -30,6 +34,15 @@ export interface ActiveNpc {
   waypointIdx: number;
   waypointPauseMs: number;
   haltCooldownMs: number;
+  blockedByPlayerMs: number;
+  bumpCooldownMs: number;
+  lookHoldMs: number;
+  sidestepTimerMs: number;
+  sidestepDx: number;
+  sidestepDy: number;
+  strikeBounceMs: number;
+  baseX: number;
+  baseY: number;
   isMoving: boolean;
   glanceTimer: number;
   behaviorTimer: number;
@@ -51,14 +64,23 @@ function resolveSchedule(
   return { x, y, facing, waypoints };
 }
 
+function dirFromDelta(dx: number, dy: number): Direction {
+  if (Math.abs(dx) > Math.abs(dy)) {
+    return dx < 0 ? 'left' : 'right';
+  }
+  return dy < 0 ? 'up' : 'down';
+}
+
 /**
  * Manages living Y-sorted NPCs with day/dusk repositioning anchors,
- * gentle idle strolls that halt on talk or bump, head-turning on approach,
- * subtle role micro-behaviors (bard notes, smith hammer), and pixel badges.
+ * multi-stop town loops that reliably resume after dialogue or bump pauses,
+ * passing head-turns, sidestep bump reactions, and role micro-behaviors
+ * (strolling bard notes, smith anvil strikes with forge-spark bursts).
  */
 export class NpcSystem {
   private scene: Phaser.Scene;
   private ambiance: AmbianceSystem;
+  private wasLocked = false;
   readonly npcs: ActiveNpc[] = [];
 
   constructor(scene: Phaser.Scene, ambiance: AmbianceSystem) {
@@ -117,11 +139,20 @@ export class NpcSystem {
         isDuskSlot: isDusk,
         waypoints: schedule.waypoints,
         waypointIdx: schedule.waypoints.length >= 2 ? 1 : 0,
-        waypointPauseMs: 2800 + Math.random() * 1800,
+        waypointPauseMs: 1800 + Math.random() * 1800,
         haltCooldownMs: 0,
+        blockedByPlayerMs: 0,
+        bumpCooldownMs: 0,
+        lookHoldMs: 0,
+        sidestepTimerMs: 0,
+        sidestepDx: 0,
+        sidestepDy: 0,
+        strikeBounceMs: 0,
+        baseX: px,
+        baseY: py,
         isMoving: false,
         glanceTimer: 3500 + Math.random() * 5500,
-        behaviorTimer: Math.random() * 1400,
+        behaviorTimer: Math.random() * 1200,
         badge,
       });
     }
@@ -152,13 +183,18 @@ export class NpcSystem {
       }
 
       this.scene.tweens.killTweensOf(npc.sprite);
+      npc.baseX = px;
+      npc.baseY = py;
       npc.sprite.setPosition(px, py);
       npc.facing = schedule.facing;
       npc.homeFacing = schedule.facing;
       npc.waypoints = schedule.waypoints;
       npc.waypointIdx = schedule.waypoints.length >= 2 ? 1 : 0;
-      npc.waypointPauseMs = 2600 + Math.random() * 1600;
+      npc.waypointPauseMs = 1800 + Math.random() * 1400;
       npc.haltCooldownMs = 0;
+      npc.blockedByPlayerMs = 0;
+      npc.sidestepTimerMs = 0;
+      npc.strikeBounceMs = 0;
       npc.isMoving = false;
       npc.sprite.play(`${npc.sheetKey}_idle_${npc.facing}`, true);
       this.syncNpcVisuals(npc, 0);
@@ -167,45 +203,126 @@ export class NpcSystem {
     return phaseChanged;
   }
 
+  /** Finds the nearest active NPC within maxRadius (optionally preferring a specific NPC id in range). */
+  findNearestNpc(
+    x: number,
+    y: number,
+    maxRadius: number,
+    preferNpcId?: string,
+  ): ActiveNpc | null {
+    if (preferNpcId) {
+      const preferred = this.npcs.find((n) => n.def.id === preferNpcId);
+      if (
+        preferred &&
+        Phaser.Math.Distance.Between(x, y, preferred.sprite.x, preferred.sprite.y) <= maxRadius
+      ) {
+        return preferred;
+      }
+    }
+    let best: ActiveNpc | null = null;
+    let bestDist = Infinity;
+    for (const npc of this.npcs) {
+      const d = Phaser.Math.Distance.Between(x, y, npc.sprite.x, npc.sprite.y);
+      if (d <= maxRadius && d < bestDist) {
+        bestDist = d;
+        best = npc;
+      }
+    }
+    return best;
+  }
+
+  /** Turns an NPC toward a point (e.g. player swinging steel) and pauses their stroll briefly. */
+  facePointAndPause(npc: ActiveNpc, targetX: number, targetY: number, pauseMs = 1400): void {
+    npc.haltCooldownMs = Math.max(npc.haltCooldownMs, pauseMs);
+    npc.waypointPauseMs = Math.min(npc.waypointPauseMs, 300);
+    npc.lookHoldMs = Math.max(npc.lookHoldMs, pauseMs);
+    npc.isMoving = false;
+    npc.facing = dirFromDelta(targetX - npc.sprite.x, targetY - npc.sprite.y);
+    npc.sprite.play(`${npc.sheetKey}_idle_${npc.facing}`, true);
+  }
+
   update(
     time: number,
     delta: number,
     playerX: number,
     playerY: number,
     isLocked: boolean,
+    playerVx = 0,
+    playerVy = 0,
+    onBump?: (npc: ActiveNpc) => void,
   ): void {
     const glanceDirs: Direction[] = ['down', 'left', 'right'];
+    const playerSpeed = Math.hypot(playerVx, playerVy);
+    const dialogueJustClosed = this.wasLocked && !isLocked;
+    this.wasLocked = isLocked;
 
     for (const npc of this.npcs) {
-      const dist = Phaser.Math.Distance.Between(playerX, playerY, npc.sprite.x, npc.sprite.y);
-      const bumpedOrTalking = isLocked || dist < 28;
+      const dist = Phaser.Math.Distance.Between(playerX, playerY, npc.baseX, npc.baseY);
 
-      if (bumpedOrTalking) {
-        npc.haltCooldownMs = isLocked ? 900 : 1200;
+      if (npc.bumpCooldownMs > 0) {
+        npc.bumpCooldownMs = Math.max(0, npc.bumpCooldownMs - delta);
+      }
+
+      // Freeze cleanly during active dialogue/modal, then reliably resume 1.35-1.7s after close
+      // (NEVER stay permanently locked just because the player is still standing at talk range!)
+      if (isLocked) {
+        npc.haltCooldownMs = POST_DIALOGUE_RESUME_MS;
+        npc.blockedByPlayerMs = 0;
         if (npc.isMoving) {
           npc.isMoving = false;
           npc.sprite.play(`${npc.sheetKey}_idle_${npc.facing}`, true);
         }
-      } else if (npc.haltCooldownMs > 0) {
-        npc.haltCooldownMs = Math.max(0, npc.haltCooldownMs - delta);
+      } else {
+        if (dialogueJustClosed && dist < 44) {
+          // Ensure a crisp 1.35-1.65s resume beat rather than waiting out a stale 4s waypoint pause
+          npc.haltCooldownMs = POST_DIALOGUE_RESUME_MS;
+          npc.waypointPauseMs = Math.min(npc.waypointPauseMs, 300);
+        }
+
+        // Detect active player bump into villager (moving directly into tight contact)
+        if (npc.bumpCooldownMs <= 0 && dist < 19 && playerSpeed > 45) {
+          const toNpcX = npc.baseX - playerX;
+          const toNpcY = npc.baseY - playerY;
+          const toNpcLen = Math.hypot(toNpcX, toNpcY) || 1;
+          const approachDot = (playerVx * toNpcX + playerVy * toNpcY) / (playerSpeed * toNpcLen);
+          if (approachDot > 0.35) {
+            npc.bumpCooldownMs = BUMP_COOLDOWN_MS;
+            npc.haltCooldownMs = BUMP_PAUSE_MS;
+            npc.waypointPauseMs = Math.min(npc.waypointPauseMs, 300);
+            npc.lookHoldMs = BUMP_PAUSE_MS;
+            npc.isMoving = false;
+            npc.facing = dirFromDelta(playerX - npc.baseX, playerY - npc.baseY);
+            npc.sprite.play(`${npc.sheetKey}_idle_${npc.facing}`, true);
+
+            // Brief perpendicular/away 5px sidestep visual recoil (never pushes into walls)
+            const perpX = -playerVy / playerSpeed;
+            const perpY = playerVx / playerSpeed;
+            const sideSign = Math.random() < 0.5 ? 1 : -1;
+            npc.sidestepDx = Math.round((perpX * sideSign * 4) + (toNpcX / toNpcLen) * 2);
+            npc.sidestepDy = Math.round((perpY * sideSign * 4) + (toNpcY / toNpcLen) * 2);
+            npc.sidestepTimerMs = SIDESTEP_DURATION_MS;
+            onBump?.(npc);
+          }
+        }
+
+        if (npc.haltCooldownMs > 0) {
+          npc.haltCooldownMs = Math.max(0, npc.haltCooldownMs - delta);
+        }
       }
 
-      // 1. Gentle 2-4 tile idle stroll (halts immediately if player talks to or bumps into NPC)
-      if (!bumpedOrTalking && npc.haltCooldownMs <= 0 && npc.waypoints.length >= 2) {
+      // 1. Multi-stop town stroll (resumes automatically once haltCooldownMs expires!)
+      if (!isLocked && npc.haltCooldownMs <= 0 && npc.waypoints.length >= 2) {
         this.stepGentleStroll(npc, delta, playerX, playerY);
       }
 
-      // 2. Natural head-turning when approached + organic periodic glance-around when idling
+      // 2. Natural head-turning toward passing player + smooth hold/return to homeFacing
       if (!npc.isMoving) {
         let desiredFacing: Direction = npc.facing;
-        if (dist < 44) {
-          const dx = playerX - npc.sprite.x;
-          const dy = playerY - npc.sprite.y;
-          if (Math.abs(dx) > Math.abs(dy)) {
-            desiredFacing = dx < 0 ? 'left' : 'right';
-          } else {
-            desiredFacing = dy < 0 ? 'up' : 'down';
-          }
+        if (dist < 50) {
+          desiredFacing = dirFromDelta(playerX - npc.baseX, playerY - npc.baseY);
+          npc.lookHoldMs = Math.max(npc.lookHoldMs, 420);
+        } else if (npc.lookHoldMs > 0) {
+          npc.lookHoldMs = Math.max(0, npc.lookHoldMs - delta);
         } else if (npc.def.behavior === 'idle' || npc.def.behavior === 'watch') {
           npc.glanceTimer -= delta;
           if (npc.glanceTimer <= 0) {
@@ -225,27 +342,44 @@ export class NpcSystem {
         }
       }
 
-      // 3. Role micro-behaviors (Bard strums music notes, Smith hammers softly while at the forge)
+      // 3. Role micro-behaviors:
+      // - Bard emits subtle floating music-note pixels both while strumming AND strolling
+      // - Smith alternates anvil hammer strikes with brief forge-spark bursts during the day
       npc.behaviorTimer += delta;
-      if (!npc.isMoving && npc.def.behavior === 'bard' && npc.behaviorTimer > 1900) {
+      const bardInterval = npc.isMoving ? 2350 : 1850;
+      if (npc.def.behavior === 'bard' && npc.behaviorTimer > bardInterval) {
         npc.behaviorTimer = 0;
-        this.ambiance.spawnMusicNote(npc.sprite.x, npc.sprite.y - 4);
+        this.ambiance.spawnMusicNote(npc.sprite.x, npc.sprite.y - 6);
       } else if (
         !npc.isMoving &&
         !npc.isDuskSlot &&
         npc.def.behavior === 'smith' &&
-        npc.behaviorTimer > 2100
+        npc.behaviorTimer > 1950
       ) {
         npc.behaviorTimer = 0;
-        const baseY = npc.sprite.y;
-        this.scene.tweens.add({
-          targets: npc.sprite,
-          y: baseY - 2,
-          yoyo: true,
-          duration: 120,
-        });
+        npc.strikeBounceMs = 210;
+        // Emit crisp anvil forge-spark burst whenever Bram is at the anvil/forge side
+        if (npc.facing === 'right' || npc.facing === 'up') {
+          this.ambiance.spawnForgeStrikeBurst(npc.baseX + 10, npc.baseY - 12);
+        }
       }
 
+      // Apply temporary bump sidestep & smith hammer-strike visual offsets without drifting off lane
+      let offX = 0;
+      let offY = 0;
+      if (npc.sidestepTimerMs > 0) {
+        npc.sidestepTimerMs = Math.max(0, npc.sidestepTimerMs - delta);
+        const progress = 1 - npc.sidestepTimerMs / SIDESTEP_DURATION_MS;
+        const curve = Math.sin(progress * Math.PI);
+        offX = Math.round(npc.sidestepDx * curve);
+        offY = Math.round(npc.sidestepDy * curve);
+      }
+      if (npc.strikeBounceMs > 0) {
+        npc.strikeBounceMs = Math.max(0, npc.strikeBounceMs - delta);
+        const strikeCurve = Math.sin((1 - npc.strikeBounceMs / 210) * Math.PI);
+        offY -= Math.round(strikeCurve * 2);
+      }
+      npc.sprite.setPosition(Math.round(npc.baseX + offX), Math.round(npc.baseY + offY));
       this.syncNpcVisuals(npc, time);
     }
   }
@@ -270,39 +404,64 @@ export class NpcSystem {
 
     const tx = target.x * TILE_SIZE + 8;
     const ty = target.y * TILE_SIZE + 8;
-    const dx = tx - npc.sprite.x;
-    const dy = ty - npc.sprite.y;
+    const dx = tx - npc.baseX;
+    const dy = ty - npc.baseY;
     const step = (STROLL_SPEED_PX * delta) / 1000;
 
-    let nx = npc.sprite.x;
-    let ny = npc.sprite.y;
+    let nx = npc.baseX;
+    let ny = npc.baseY;
     let moveDir: Direction = npc.facing;
 
     if (Math.abs(dx) > 0.75) {
-      const mx = Math.sign(dx) * Math.min(Math.abs(dx), step);
-      nx += mx;
+      nx += Math.sign(dx) * Math.min(Math.abs(dx), step);
       moveDir = dx < 0 ? 'left' : 'right';
     } else if (Math.abs(dy) > 0.75) {
       nx = tx;
-      const my = Math.sign(dy) * Math.min(Math.abs(dy), step);
-      ny += my;
+      ny += Math.sign(dy) * Math.min(Math.abs(dy), step);
       moveDir = dy < 0 ? 'up' : 'down';
     }
 
-    // Never push into the player if they step into the stroll path
-    if (Phaser.Math.Distance.Between(playerX, playerY, nx, ny) < 22) {
-      npc.haltCooldownMs = 1100;
-      if (npc.isMoving) {
-        npc.isMoving = false;
-        npc.sprite.play(`${npc.sheetKey}_idle_${npc.facing}`, true);
+    const curDist = Phaser.Math.Distance.Between(playerX, playerY, npc.baseX, npc.baseY);
+    const nextDist = Phaser.Math.Distance.Between(playerX, playerY, nx, ny);
+
+    // Allow stepping AWAY from or past the player freely; only yield when stepping directly INTO them
+    if (nextDist < 17 && nextDist < curDist) {
+      // Try alternate orthogonal axis if available before pausing
+      let sidestepped = false;
+      if (Math.abs(dx) > 0.75 && Math.abs(dy) > 0.75) {
+        const altY = npc.baseY + Math.sign(dy) * Math.min(Math.abs(dy), step);
+        const altDist = Phaser.Math.Distance.Between(playerX, playerY, npc.baseX, altY);
+        if (altDist >= 17 || altDist >= curDist) {
+          nx = npc.baseX;
+          ny = altY;
+          moveDir = dy < 0 ? 'up' : 'down';
+          sidestepped = true;
+        }
       }
-      return;
+
+      if (!sidestepped) {
+        npc.blockedByPlayerMs += delta;
+        if (npc.isMoving) {
+          npc.isMoving = false;
+          npc.sprite.play(`${npc.sheetKey}_idle_${npc.facing}`, true);
+        }
+        // If player stays parked right in the NPC's lane, smoothly move on to the next stop
+        if (npc.blockedByPlayerMs >= 850) {
+          npc.blockedByPlayerMs = 0;
+          npc.waypointIdx = (npc.waypointIdx + 1) % npc.waypoints.length;
+        }
+        return;
+      }
     }
 
-    npc.sprite.setPosition(nx, ny);
+    npc.blockedByPlayerMs = 0;
+    npc.baseX = nx;
+    npc.baseY = ny;
+
     const arrived = Math.abs(tx - nx) <= 0.75 && Math.abs(ty - ny) <= 0.75;
     if (arrived) {
-      npc.sprite.setPosition(Math.round(tx), Math.round(ty));
+      npc.baseX = Math.round(tx);
+      npc.baseY = Math.round(ty);
       npc.isMoving = false;
       npc.homeFacing = target.facing ?? moveDir;
       npc.facing = npc.homeFacing;

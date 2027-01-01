@@ -447,6 +447,7 @@ export interface WildlifeSpawn {
   tileX: number;
   tileY: number;
   name?: string;
+  waypoints?: Array<{ tileX: number; tileY: number; restMs?: number }>;
 }
 
 export interface PortalDef {

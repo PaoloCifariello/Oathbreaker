@@ -132,4 +132,47 @@ export function registerHamletProps(register: RegisterPropFn): void {
     p.ellipse(6, 5, 4, 2, W.woodMid);
     p.ellipse(6, 4, 3, 1.5, W.woodTrim);
   });
+
+  // 6. Curled-Up Resting Village Cat (18x14, 2 gentle breathing frames)
+  for (let frame = 0; frame < 2; frame++) {
+    register(`wildlife_cat_sleep_${frame}`, 18, 14, (p, sh) => {
+      sh?.ellipse(9, 10, 6.5, 2.5, W.shadowContact);
+      // Coiled ginger body (subtle 1px breath lift on frame 1)
+      const lift = frame === 1 ? -1 : 0;
+      p.ellipse(9, 8 + lift, 6, 3.5, '#d97a36');
+      p.ellipse(8, 7 + lift, 5, 2.5, '#f09c54');
+      // Tucked head & tiny folded ears
+      p.rect(4, 6 + lift, 4, 3, '#f09c54');
+      p.px(4, 5 + lift, '#d97a36');
+      p.px(7, 5 + lift, '#d97a36');
+      p.hline(5, 8 + lift, 2, '#693c23'); // closed sleepy eyes
+      // Curled tail tucked neatly across front
+      p.hline(10, 10, 4, '#c46325');
+      p.px(14, 9, '#fff0d6');
+    });
+  }
+
+  // 7. Tiny Drifting Brook Leaves (4x3 — sunlit autumn gold & valley olive)
+  register(
+    'fx_leaf_0',
+    4,
+    3,
+    (p) => {
+      p.rect(1, 0, 2, 2, '#d99a3b');
+      p.px(1, 0, '#ffe07d');
+      p.px(3, 1, '#9c6424');
+    },
+    false,
+  );
+  register(
+    'fx_leaf_1',
+    4,
+    3,
+    (p) => {
+      p.rect(1, 0, 2, 2, '#7d9e4d');
+      p.px(1, 0, '#b9d479');
+      p.px(0, 1, '#557335');
+    },
+    false,
+  );
 }
