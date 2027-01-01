@@ -1,7 +1,7 @@
 import type { SceneSequenceDef } from '@/systems/sceneDirector';
 
 /**
- * Pure declarative Alderbrook Prologue sequence (Pass 2A — Beat 1: Dusk Arrival -> Copper Kettle Check-In).
+ * Pure declarative Alderbrook Prologue sequence (Pass 2A.5 — Beat 1: Dusk Arrival -> Living Copper Kettle -> Paid Bed Sleep).
  * Beats 2 (Midnight Pursuit) & 3 (Dawn Aftermath) will extend this sequence in Passes 2B and 2C.
  */
 export const ALDERBROOK_PROLOGUE_SEQUENCE: SceneSequenceDef = {
@@ -11,6 +11,8 @@ export const ALDERBROOK_PROLOGUE_SEQUENCE: SceneSequenceDef = {
   steps: [
     { type: 'lockInput' },
     { type: 'setFact', fact: 'prologue.stage', value: 'dusk_arrival' },
+    { type: 'setFact', fact: 'prologue.slept_dusk', value: false },
+    { type: 'setFact', fact: 'flag.inn_room_paid', value: false },
     { type: 'setTimePhase', timeOfDay: 'dusk' },
     { type: 'fade', direction: 'out', durationMs: 40 },
     { type: 'panCamera', target: { tileX: 21, tileY: 6 }, durationMs: 0, snap: true },
@@ -20,36 +22,27 @@ export const ALDERBROOK_PROLOGUE_SEQUENCE: SceneSequenceDef = {
     { type: 'unlockInput' },
     {
       type: 'awaitTrigger',
-      onMapId: 'alderbrook_inn_int',
+      onFact: { fact: 'flag.inn_room_paid', value: true },
       objectiveKey: 'prologue.obj.dusk',
     },
+    {
+      type: 'awaitTrigger',
+      onFact: { fact: 'prologue.slept_dusk', value: true },
+      objectiveKey: 'prologue.obj.dusk_sleep',
+    },
     { type: 'lockInput' },
-    {
-      type: 'say',
-      speakerId: 'npc_mirella',
-      textKey: 'prologue.mirella.checkin_1',
-      choices: [
-        { labelKey: 'prologue.choice.checkin_pay' },
-        { labelKey: 'prologue.choice.checkin_dry' },
-      ],
-    },
-    { type: 'setFact', fact: 'npc.npc_mirella.met', value: true },
-    { type: 'setFact', fact: 'npc.npc_mirella.spoken', value: true },
-    {
-      type: 'say',
-      speakerId: 'npc_mirella',
-      textKey: 'prologue.mirella.checkin_2',
-    },
-    { type: 'fade', direction: 'out', durationMs: 420 },
+    { type: 'fade', direction: 'out', durationMs: 460 },
     { type: 'setFact', fact: 'prologue.stage', value: 'complete' },
     { type: 'setTimePhase', timeOfDay: 'golden_hour' },
-    { type: 'transitionMap', mapId: 'alderbrook', spawnId: 'from_inn', fadeMs: 0 },
-    { type: 'fade', direction: 'in', durationMs: 420 },
+    { type: 'transitionMap', mapId: 'alderbrook_inn_int', spawnId: 'amber_bed', fadeMs: 0 },
+    { type: 'fade', direction: 'in', durationMs: 460 },
     { type: 'unlockInput' },
   ],
   skipResolution: {
     facts: {
       'prologue.stage': 'complete',
+      'prologue.slept_dusk': true,
+      'flag.inn_room_paid': false,
       'npc.npc_mirella.met': true,
       'npc.npc_mirella.spoken': true,
     },

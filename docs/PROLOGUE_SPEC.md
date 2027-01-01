@@ -1,6 +1,6 @@
 # Prologue Blueprint & `SceneDirector` Specification — *Oath & Vault*
 
-> **Status:** Pass 2A Implementing Now (Core `SceneDirector` + Beat 1); Passes 2B & 2C Queued
+> **Status:** Pass 2A.5 Implemented (Core `SceneDirector` + Living Copper Kettle Beat 1); Passes 2B & 2C Queued
 > **Scope:** Declarative, pack-agnostic `SceneDirector` engine (`src/systems/sceneDirector/`) + 3-beat playable Alderbrook Prologue replacing the frame-1 text spoiler popup.
 > **Design Pillars:** Show, don't tell (*Blood & Wine* x *Zelda* x *RDR2* agency); punchy prose (`<= 25` words/box, `en` + `it` straight ASCII quotes); 100% save-safe checkpointing (`facts['prologue.stage']`, zero schema bump); 1-click `Skip Scene` anytime without soft-locks; zero cross-pack coupling (`npm run check:health` clean).
 
@@ -51,18 +51,19 @@ The `SceneDirector` lives strictly in the core engine layer (`src/systems/sceneD
 
 ---
 
-## 2. Beat 1 — Dusk Arrival -> Copper Kettle Check-In *(Implemented in Pass 2A)*
+## 2. Beat 1 — Dusk Arrival -> The Living Copper Kettle & Paid Bed Sleep *(Implemented in Pass 2A.5)*
 
-**Goal:** Let the player *feel* quiet, lived-in Alderbrook at dusk before the murder happens—no frame-1 spoiler popup (`notice.arrival` is suppressed on New Game).
+**Goal:** Let the player *feel* quiet, lived-in Alderbrook at dusk and enjoy a warm, lively, *RDR2*-style evening inside *The Copper Kettle* with **zero movie railroading**—entering the tavern never locks input or auto-fades to morning.
 
-1. **Setup:** New Game (or `DEV: Play Prologue` in an isolated dev save slot) starts at `alderbrook` (`south_gate`, `timeOfDay: 'dusk'`), sets `prologue.stage = 'dusk_arrival'`, locks input briefly, snaps camera to Sir Haldor's quiet Watchtower `(21, 6)`, and fades in.
-2. **Establishing Pan + Caption:** Smoothly pans down to the player at `south_gate` and displays `prologue.caption.dusk`:
-   - EN: `'Alderbrook at dusk. Apple smoke, wet cobbles, and one quiet watchtower.'`
-   - IT: `'Alderbrook al tramonto. Fumo di melo, ciottoli umidi e una torre silenziosa.'`
-3. **Playable Dusk Stroll (`awaitTrigger`):** Unlocks input with single-line HUD objective `prologue.obj.dusk` (`'Get a room at The Copper Kettle'` / `'Cerca una stanza al Paiolo di Rame'`). Player walks freely through dusk-lit Alderbrook and enters `alderbrook_inn_int`.
-4. **Mirella Check-In:** Inside `alderbrook_inn_int`, Mirella stands by the hearth/counter and greets the player (`prologue.mirella.checkin_1` -> 2 choices: `prologue.choice.checkin_pay` / `prologue.choice.checkin_dry` -> `prologue.mirella.checkin_2`), setting `npc.npc_mirella.met = true` and `npc.npc_mirella.spoken = true` (recording Mirella in `Persone`).
-5. **Pass 2A Handoff Endpoint:** Fades out -> transitions to `alderbrook` (`from_inn`) -> sets `timeOfDay = 'golden_hour'` -> sets `prologue.stage = 'complete'` -> fades in and unlocks controls.
-6. **`skipResolution`:** Sets `prologue.stage = 'complete'`, `npc.npc_mirella.met = true`, `npc.npc_mirella.spoken = true`, moves to `alderbrook` (`from_inn`, `'golden_hour'`), unlocks controls immediately.
+1. **Setup:** New Game (or `DEV: Play Prologue` in an isolated dev save slot) starts at `alderbrook` (`south_gate`, `timeOfDay: 'dusk'`), sets `prologue.stage = 'dusk_arrival'`, `prologue.slept_dusk = false`, and `flag.inn_room_paid = false`, snaps camera to Sir Haldor's quiet Watchtower `(21, 6)`, and fades in.
+2. **Establishing Pan + Caption:** Smoothly pans down to the player at `south_gate`, displays `prologue.caption.dusk`, and immediately unlocks input.
+3. **Playable Dusk Stroll & Living Taproom (`awaitTrigger` on `flag.inn_room_paid === true`):** Single-line HUD objective `prologue.obj.dusk` (`'Get a room at The Copper Kettle'` / `'Cerca una stanza al Paiolo di Rame'`). Player enters the expanded `26x16` `alderbrook_inn_int` with **full control**:
+   - **Taproom:** Crackling hearth, Mirella behind the bar, drinkable `2g` spiced cider tap (`inn_cask`, `+20 HP`, 2nd+ mug triggers subtle ~9s warm camera sway), dusk-only `inn_ledger` entry (no dawn spoiler), Pip strumming with floating `♪` notes + gentle lute plucks, Bram & Sera as evening patrons, plus tavern regulars **Old Barnaby** (`npc_barnaby`, tipsy sway) and **Tamsin** (`npc_tamsin`).
+   - **East Guest Wing (3 Named Rooms):** **The Crow's Alcove** (bolted at dusk with cedar smoke under the sill; unlatched with grey cedar ash after dawn), **The Hearth Bunk** (loud snoring rattling the latch), and **The Amber Room** (player's rentable oak bed).
+4. **Mirella Check-In & Paid Room (`mirella.ts`):** Talking to Mirella during `dusk_arrival` offers two `3g` choices (plus a `0g` tab fallback if `player.gold < 3` so broke players can never soft-lock), setting `flag.inn_room_paid = true`, `npc.npc_mirella.met = true`, and `npc.npc_mirella.spoken = true`. HUD smoothly updates to `prologue.obj.dusk_sleep` (`'Turn in at The Amber Room whenever you\'re ready'`).
+5. **Interactive Paid Bed Sleep (`awaitTrigger` on `prologue.slept_dusk === true`):** Trying `inn_bed` before paying shows `inn.bed.unrented`. Once paid, `[E]` Sleep opens a styled choice prompt (`Sleep until morning` vs `Stay up a little longer`). Choosing **Sleep** consumes `flag.inn_room_paid = false`, restores full HP, clears ale sway, and sets `prologue.slept_dusk = true`.
+6. **Pass 2A.5 Handoff Endpoint:** On `prologue.slept_dusk`, `SceneDirector` locks input -> fades out -> sets `prologue.stage = 'complete'` & `timeOfDay = 'golden_hour'` -> wakes player beside The Amber Room bed (`alderbrook_inn_int`, `amber_bed`) -> fades in and unlocks controls (ready for Pass 2B to wake them at midnight instead!). Post-prologue, Mirella offers `Rent The Amber Room for the night (3g)` whenever `!flag.inn_room_paid`.
+7. **`skipResolution`:** Sets `prologue.stage = 'complete'`, `prologue.slept_dusk = true`, `flag.inn_room_paid = false`, `npc.npc_mirella.met = true`, `npc.npc_mirella.spoken = true`, moves to `alderbrook` (`from_inn`, `'golden_hour'`), unlocks controls immediately.
 
 ---
 
