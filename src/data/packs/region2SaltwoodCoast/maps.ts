@@ -52,19 +52,24 @@ function buildCliffRoadGround(): GroundTileType[][] {
   paintRect(grid, 37, 11, 3, 7, 'sandstone_road');
   paintRect(grid, 34, 5, 9, 7, 'coastal_sand');
   paintRect(grid, 33, 4, 1, 7, 'cliff_rock');
-  paintRect(grid, 43, 4, 1, 7, 'cliff_rock');
+
+  // Sealed Cliff-Cut Toll Chokepoint (x=42..44): impassable cliff rock edge-to-edge north & south
+  // of the 3-tile sandstone highway (y=17..19) so there is zero open-grass bypass!
+  paintRect(grid, 43, 4, 2, 13, 'cliff_rock'); // North bluff wall (y=4..16)
+  paintRect(grid, 42, 14, 1, 3, 'cliff_rock'); // Tight north pier shoulder against arch (y=14..16)
+  paintRect(grid, 42, 20, 3, 8, 'cliff_rock'); // South retaining cliff wall straight into sea bluff (y=20..27)
 
   // Coastal cliff-edge meadow pockets (tall grass & sunlit coastal wildflowers)
   paintRect(grid, 3, 9, 7, 5, 'tall_grass');
   paintRect(grid, 5, 22, 9, 3, 'flowers');
   paintRect(grid, 24, 9, 7, 5, 'flowers');
-  paintRect(grid, 34, 22, 9, 3, 'tall_grass');
-  paintRect(grid, 45, 9, 7, 5, 'tall_grass');
+  paintRect(grid, 34, 22, 8, 3, 'tall_grass');
+  paintRect(grid, 46, 9, 6, 5, 'tall_grass');
   paintRect(grid, 46, 22, 6, 3, 'flowers');
 
-  // Small southern sandy shelf visible below the bluff
+  // Small southern sandy shelf visible below the bluff (strictly west of the retaining wall)
   paintRect(grid, 14, 26, 7, 1, 'coastal_sand');
-  paintRect(grid, 36, 26, 8, 1, 'coastal_sand');
+  paintRect(grid, 36, 26, 5, 1, 'coastal_sand');
 
   return grid;
 }
@@ -142,11 +147,11 @@ export const SALTWOOD_CLIFF_ROAD_MAP: MapDefinition = {
     { id: 'cliff_lantern_w', kind: 'lantern', tileX: 8, tileY: 16, solid: true, lightRadius: 62 },
     { id: 'cliff_lantern_mid', kind: 'lantern', tileX: 26, tileY: 21, solid: true, lightRadius: 62 },
     { id: 'cliff_lantern_cove', kind: 'lantern', tileX: 36, tileY: 16, solid: true, lightRadius: 62 },
-    // Ruined sandstone toll arch straddling the eastern highway (corsair shakedown chokepoint)
+    // Ruined sandstone toll arch framing the cliff-cut chokepoint (x=43, y=17)
     {
       id: 'cliff_toll_arch',
       kind: 'stone_arch',
-      tileX: 42,
+      tileX: 43,
       tileY: 17,
       solid: false,
       examineTitle: 'Ruined Cliff Toll Arch',
@@ -182,24 +187,25 @@ export const SALTWOOD_CLIFF_ROAD_MAP: MapDefinition = {
     },
   ],
   enemies: [
-    // Two wary toll-arch corsairs: never aggro silently on sight — provoke via shakedown or first strike
+    // Two wary toll-arch corsairs placed cleanly east of the 52x40 arch lintel on open sandstone_road
+    // (zero arch-lintel clipping; center lane y=18 opens cleanly once toll is paid!)
     {
       spawnId: 'corsair_toll_north',
       enemyId: 'enemy_salt_corsair',
-      tileX: 43,
-      tileY: 16,
+      tileX: 46,
+      tileY: 17,
       facing: 'left',
-      patrolRadius: 18,
+      patrolRadius: 14,
       hostileWhenFact: 'saltwood.cliffTollHostile',
       peacefulWhenFact: 'saltwood.cliffTollResolved',
     },
     {
       spawnId: 'corsair_toll_south',
       enemyId: 'enemy_salt_corsair',
-      tileX: 44,
-      tileY: 20,
+      tileX: 46,
+      tileY: 19,
       facing: 'left',
-      patrolRadius: 18,
+      patrolRadius: 14,
       hostileWhenFact: 'saltwood.cliffTollHostile',
       peacefulWhenFact: 'saltwood.cliffTollResolved',
     },
@@ -207,12 +213,11 @@ export const SALTWOOD_CLIFF_ROAD_MAP: MapDefinition = {
   triggers: [
     {
       id: 'trig_cliff_toll_shakedown',
-      tileX: 40,
+      tileX: 41,
       tileY: 16,
       tileW: 5,
       tileH: 5,
       speakerId: 'npc_corsair_leader',
-      skipWhenCrouched: true,
       requireLivingHostileFact: 'saltwood.cliffTollHostile',
       when: [
         { fact: 'saltwood.cliffTollResolved', op: 'neq', value: true },

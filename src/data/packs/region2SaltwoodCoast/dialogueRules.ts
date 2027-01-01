@@ -41,7 +41,7 @@ export const SALTWOOD_COAST_DIALOGUE_RULES: DialogueRule[] = [
         labelKey: 'dlg.corsair.toll.backOff',
         tag: 'leave',
         effects: [
-          { type: 'emitEvent', event: 'world:nudgePlayer', payload: { dx: -36, dy: 0 } },
+          { type: 'emitEvent', event: 'world:nudgePlayer', payload: { dx: -44, dy: 0 } },
         ],
         nextNodeId: null,
       },
