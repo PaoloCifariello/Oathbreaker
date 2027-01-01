@@ -363,6 +363,9 @@ export interface PropDef {
   gratePackId?: string;
   /** Optional pack state key patched to true when unlatched */
   gratePackKey?: string;
+  /** Optional pack fact set when hit by a cast Q Rune (e.g. courtyard spark drill) */
+  onRuneHitFact?: string;
+  onRuneHitToastKey?: string;
   examineTitle?: string;
   examineText?: string;
   dialogueId?: string;
@@ -452,6 +455,24 @@ export interface MapEnemySpawn {
   patrolRadius?: number;
   facing?: Direction;
   patrolWaypoints?: Array<{ tileX: number; tileY: number; waitMs?: number; scanFacing?: Direction }>;
+  /** When set, unit stays wary/non-hostile until this fact is true (or player strikes first) */
+  hostileWhenFact?: string;
+  /** When true (and not hostile), unit stands down peacefully */
+  peacefulWhenFact?: string;
+}
+
+export interface MapTriggerDef {
+  id: string;
+  tileX: number;
+  tileY: number;
+  tileW: number;
+  tileH: number;
+  speakerId: string;
+  when?: FactPredicate[];
+  /** Skip firing while player is crouched (allows sneaking/flanking around encounters) */
+  skipWhenCrouched?: boolean;
+  /** Only fire while at least one living enemy on this map carries this hostileWhenFact */
+  requireLivingHostileFact?: string;
 }
 
 export interface MapChestDef {
@@ -552,6 +573,7 @@ export interface MapDefinition {
   enemies?: MapEnemySpawn[];
   chests?: MapChestDef[];
   puzzles?: MapPuzzleConfig;
+  triggers?: MapTriggerDef[];
   wildlife: WildlifeSpawn[];
   portals: PortalDef[];
 }

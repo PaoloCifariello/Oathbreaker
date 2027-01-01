@@ -142,6 +142,16 @@ export const SALTWOOD_CLIFF_ROAD_MAP: MapDefinition = {
     { id: 'cliff_lantern_w', kind: 'lantern', tileX: 8, tileY: 16, solid: true, lightRadius: 62 },
     { id: 'cliff_lantern_mid', kind: 'lantern', tileX: 26, tileY: 21, solid: true, lightRadius: 62 },
     { id: 'cliff_lantern_cove', kind: 'lantern', tileX: 36, tileY: 16, solid: true, lightRadius: 62 },
+    // Ruined sandstone toll arch straddling the eastern highway (corsair shakedown chokepoint)
+    {
+      id: 'cliff_toll_arch',
+      kind: 'stone_arch',
+      tileX: 42,
+      tileY: 17,
+      solid: false,
+      examineTitle: 'Ruined Cliff Toll Arch',
+      examineText: 'Old harbor customs stones--corsairs have strung rope across the sandstone pillars.',
+    },
     { id: 'cliff_lantern_e', kind: 'lantern', tileX: 50, tileY: 16, solid: true, lightRadius: 64 },
     { id: 'cliff_bench', kind: 'bench', tileX: 24, tileY: 24, solid: true },
     // Mediterranean coastal cypress & pine framing
@@ -172,20 +182,42 @@ export const SALTWOOD_CLIFF_ROAD_MAP: MapDefinition = {
     },
   ],
   enemies: [
-    // Two sparse, non-respawning coastal corsair encounters (zero hallway grinding)
+    // Two wary toll-arch corsairs: never aggro silently on sight — provoke via shakedown or first strike
     {
-      spawnId: 'corsair_ruin',
+      spawnId: 'corsair_toll_north',
       enemyId: 'enemy_salt_corsair',
-      tileX: 18,
-      tileY: 10,
-      patrolRadius: 24,
+      tileX: 43,
+      tileY: 16,
+      facing: 'left',
+      patrolRadius: 18,
+      hostileWhenFact: 'saltwood.cliffTollHostile',
+      peacefulWhenFact: 'saltwood.cliffTollResolved',
     },
     {
-      spawnId: 'corsair_ridge',
+      spawnId: 'corsair_toll_south',
       enemyId: 'enemy_salt_corsair',
       tileX: 44,
-      tileY: 18,
-      patrolRadius: 34,
+      tileY: 20,
+      facing: 'left',
+      patrolRadius: 18,
+      hostileWhenFact: 'saltwood.cliffTollHostile',
+      peacefulWhenFact: 'saltwood.cliffTollResolved',
+    },
+  ],
+  triggers: [
+    {
+      id: 'trig_cliff_toll_shakedown',
+      tileX: 40,
+      tileY: 16,
+      tileW: 5,
+      tileH: 5,
+      speakerId: 'npc_corsair_leader',
+      skipWhenCrouched: true,
+      requireLivingHostileFact: 'saltwood.cliffTollHostile',
+      when: [
+        { fact: 'saltwood.cliffTollResolved', op: 'neq', value: true },
+        { fact: 'saltwood.cliffTollHostile', op: 'neq', value: true },
+      ],
     },
   ],
   wildlife: [

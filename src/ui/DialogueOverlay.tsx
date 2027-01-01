@@ -25,6 +25,7 @@ export function DialogueOverlay() {
   const assetsReady = useAssetsReady();
   const activeDialogue = useGameStore((s) => s.activeDialogue);
   const playerName = useGameStore((s) => s.playerName);
+  const gold = useGameStore((s) => s.gold);
   const getLiveFacts = useGameStore((s) => s.getLiveFacts);
   const selectChoice = useGameStore((s) => s.selectDialogueChoice);
   const closeDialogue = useGameStore((s) => s.closeDialogue);
@@ -55,6 +56,8 @@ export function DialogueOverlay() {
       }
       const num = Number(e.key);
       if (num >= 1 && num <= visibleChoices.length) {
+        const chosen = visibleChoices[num - 1];
+        if (chosen?.goldCost && gold < chosen.goldCost) return;
         e.preventDefault();
         audioSystem.playUiBlip();
         selectChoice(num - 1);
@@ -62,7 +65,7 @@ export function DialogueOverlay() {
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [rule, visibleChoices.length, selectChoice, closeDialogue]);
+  }, [rule, visibleChoices, gold, selectChoice, closeDialogue]);
 
   if (!rule || !npc) return null;
 
@@ -90,19 +93,29 @@ export function DialogueOverlay() {
         <div className="dialogue-choices">
           {visibleChoices.map((choice, idx) => {
             const tagCls = choice.tag ? TAG_CLASSES[choice.tag] : null;
+            const cantAfford = Boolean(choice.goldCost && gold < choice.goldCost);
             return (
               <button
                 key={`${rule.id}_${idx}`}
                 type="button"
                 className="dialogue-choice-btn"
-                onMouseEnter={() => audioSystem.playUiHover()}
+                disabled={cantAfford}
+                onMouseEnter={() => {
+                  if (!cantAfford) audioSystem.playUiHover();
+                }}
                 onClick={() => {
+                  if (cantAfford) return;
                   audioSystem.playUiBlip();
                   selectChoice(idx);
                 }}
               >
                 <span className="choice-num">{idx + 1}</span>
                 <span className="choice-text">{t(choice.labelKey, { playerName })}</span>
+                {choice.goldCost && (
+                  <span className={`choice-cost ${cantAfford ? 'unaffordable' : ''}`}>
+                    {choice.goldCost}g
+                  </span>
+                )}
                 {choice.tag && tagCls && (
                   <span className={`choice-tag ${tagCls}`}>{t(`dlg.tag.${choice.tag}`)}</span>
                 )}

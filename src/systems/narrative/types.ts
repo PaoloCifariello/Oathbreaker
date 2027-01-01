@@ -58,6 +58,8 @@ export interface DialogueRuleChoice {
   /** Required i18n key (never raw prose) */
   labelKey: string;
   tag?: SemanticChoiceTag;
+  /** Optional gold cost — cleanly disables choice if player gold < goldCost */
+  goldCost?: number;
   when?: FactPredicate[];
   nextNodeId?: string | null;
   effects?: NarrativeEffect[];

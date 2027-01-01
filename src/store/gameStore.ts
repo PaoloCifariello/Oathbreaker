@@ -1286,6 +1286,12 @@ export const useGameStore = create<GameState>((set, get) => {
       const visibleChoices = rule.choices.filter((c) => evaluateWhen(c.when, liveFacts));
       const chosen = visibleChoices[choiceIndex];
       if (!chosen) return;
+      if (chosen.goldCost && chosen.goldCost > 0) {
+        if (s.gold < chosen.goldCost) return;
+        set((prev) => ({ gold: Math.max(0, prev.gold - chosen.goldCost!) }));
+        audioSystem.playCoin();
+        get().pushToast(tr('toast.goldLoss', { amount: chosen.goldCost }), 'gold');
+      }
 
       if (chosen.effects?.length) {
         get().applyEffects(chosen.effects);
@@ -2209,6 +2215,10 @@ export const useGameStore = create<GameState>((set, get) => {
             cur.healPlayer(cur.maxHp);
             audioSystem.playLootChime();
             cur.pushToast(tr('toast.hearthRest'), 'affinity');
+          } else if (event === 'world:nudgePlayer' && payload) {
+            const dx = typeof payload.dx === 'number' ? payload.dx : 0;
+            const dy = typeof payload.dy === 'number' ? payload.dy : 0;
+            gameEvents.emit('world:nudgePlayer', { dx, dy });
           }
         },
       });

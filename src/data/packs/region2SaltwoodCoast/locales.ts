@@ -71,6 +71,11 @@ export const SALTWOOD_COAST_LOCALES = {
     'npc.npc_bess.bark.0': 'Broth is on the hob--step out of the salt wind.',
     'npc.npc_bess.bark.1': 'Watch the under-dock steps past sundown.',
 
+    'npc.npc_corsair_leader.title': 'Cliff Toll Reaver',
+    'npc.npc_corsair_leader.bio': 'Opportunistic coastal brigand collecting silver tolls beneath the ruined sandstone arch.',
+    'npc.npc_corsair_leader.loc': 'Saltwood Cliff Road - Ruined Toll Arch',
+    'npc.npc_corsair_leader.bark.0': 'Toll road now. Pay silver or turn around.',
+
     // Quest
     'quest.mq_saltwood_tide.title': 'Salt and the Sixth Seal',
     'quest.mq_saltwood_tide.summary': 'Follow the sandstone cliff road to Saltwood Harbor and seek Magister Orla at the Scholar Enclave.',
@@ -91,6 +96,8 @@ export const SALTWOOD_COAST_LOCALES = {
     'prop.cliff_sea_cave_arch.text': 'High surf foams across six carved Oath rings. The sea-sluice holds the vault sealed until low tide.',
     'prop.cliff_cove_skiff.title': 'Beached Scholar Skiff',
     'prop.cliff_cove_skiff.text': 'Chalk tally marks line the gunwale--someone measured the cove tide hours ago.',
+    'prop.cliff_toll_arch.title': 'Ruined Cliff Toll Arch',
+    'prop.cliff_toll_arch.text': 'Old harbor customs stones--corsairs have strung rope across the sandstone pillars.',
     'prop.harbor_pier_sign.title': 'Saltwood Harbor Signpost',
     'prop.harbor_pier_sign.text': 'WEST: Saltwood Cliff Road • SOUTH: Beacon Pier • SE ARCH: Under-Dock Quay Alley.',
     'prop.harbor_beacon.title': 'Saltwood Lighthouse Beacon',
@@ -107,6 +114,13 @@ export const SALTWOOD_COAST_LOCALES = {
     'dlg.common.understood': 'Understood.',
     'dlg.common.thanks': 'Thank you.',
     'dlg.common.testFirst': 'I will test this first.',
+
+    // Saltwood Corsair Toll Shakedown (<= 22 words)
+    'dlg.corsair.toll.text': 'Toll road now, traveler. Fifteen silver to pass the arch--or drop your pack.',
+    'dlg.corsair.toll.pay': 'Pay the toll',
+    'dlg.corsair.toll.refuse': 'Refuse and draw your weapon',
+    'dlg.corsair.toll.backOff': 'Back off quietly',
+    'dlg.corsair.paid.text': 'Smart choice. Keep moving east, and we have no quarrel.',
 
     // Magister Orla Dialogue (<= 25 words per box)
     'dlg.orla.introPostVault1.text': 'Maren sent word of the snapped Vault-Key clasp. Six rings--never five. Step closer, {playerName}; you will need copper-grounded Runes before that tide drops.',
@@ -206,6 +220,11 @@ export const SALTWOOD_COAST_LOCALES = {
     'npc.npc_bess.bark.0': 'Il brodo bolle sul fuoco: riparati dal vento salmastro.',
     'npc.npc_bess.bark.1': 'Occhio alle scale sotto i moli dopo il tramonto.',
 
+    'npc.npc_corsair_leader.title': 'Predone del Pedaggio',
+    'npc.npc_corsair_leader.bio': 'Brigante costiero che riscuote pedaggi d\'argento sotto il vecchio arco di arenaria.',
+    'npc.npc_corsair_leader.loc': 'Strada sulle Falesie - Arco del Pedaggio',
+    'npc.npc_corsair_leader.bark.0': 'Strada a pedaggio. Paga o torna indietro.',
+
     // Quest
     'quest.mq_saltwood_tide.title': 'Il Sale e il Sesto Sigillo',
     'quest.mq_saltwood_tide.summary': 'Segui la strada sulle falesie verso il Porto di Saltwood e cerca Magister Orla all\'Enclave.',
@@ -226,6 +245,8 @@ export const SALTWOOD_COAST_LOCALES = {
     'prop.cliff_sea_cave_arch.text': 'La risacca schiuma su sei anelli del Giuramento. La chiusa tiene sigillato il Vault fino alla bassa marea.',
     'prop.cliff_cove_skiff.title': 'Barchetta Arenata',
     'prop.cliff_cove_skiff.text': 'Tacche di gesso segnano la fiancata: qualcuno ha misurato la marea ore fa.',
+    'prop.cliff_toll_arch.title': 'Arco del Pedaggio in Rovina',
+    'prop.cliff_toll_arch.text': 'Antiche pietre doganali del porto: i corsari hanno teso una corda tra i pilastri.',
     'prop.harbor_pier_sign.title': 'Cartello del Porto di Saltwood',
     'prop.harbor_pier_sign.text': 'OVEST: Strada sulle Falesie • SUD: Molo del Faro • ARCO SE: Vicolo sotto i Moli.',
     'prop.harbor_beacon.title': 'Faro di Saltwood',
@@ -242,6 +263,19 @@ export const SALTWOOD_COAST_LOCALES = {
     'dlg.common.understood': 'Capito.',
     'dlg.common.thanks': 'Grazie.',
     'dlg.common.testFirst': 'Lo provo prima.',
+
+    // Saltwood Corsair Toll Shakedown (<= 22 words, gender-aware IT)
+    'dlg.corsair.toll.text': {
+      m: 'Strada a pedaggio, forestiero. Quindici monete per passare l\'arco, o lasci qui lo zaino.',
+      f: 'Strada a pedaggio, forestiera. Quindici monete per passare l\'arco, o lasci qui lo zaino.',
+    },
+    'dlg.corsair.toll.pay': 'Paga il pedaggio',
+    'dlg.corsair.toll.refuse': 'Rifiuta e sguaina l\'arma',
+    'dlg.corsair.toll.backOff': 'Arretra con calma',
+    'dlg.corsair.paid.text': {
+      m: 'Scelta saggia. Prosegui verso est e non avremo problemi.',
+      f: 'Scelta saggia. Prosegui verso est e non avremo problemi.',
+    },
 
     // Magister Orla Dialogue
     'dlg.orla.introPostVault1.text': 'Maren mi ha avvisata del fermaglio spezzato. Sei anelli, mai cinque. Avvicinati, {playerName}: ti serviranno Rune ben salde prima che scenda la marea.',

@@ -774,9 +774,29 @@ body,
   transition: all 0.12s;
 }
 
-.dialogue-choice-btn:hover {
+.dialogue-choice-btn:hover:not(:disabled) {
   background: rgba(217, 167, 74, 0.2);
   border-color: var(--brass-bright);
+}
+
+.dialogue-choice-btn:disabled {
+  opacity: 0.48;
+  cursor: not-allowed;
+  border-color: rgba(217, 167, 74, 0.14);
+}
+
+.choice-cost {
+  font-family: 'Silkscreen', monospace;
+  font-size: 0.65rem;
+  color: var(--brass-bright);
+  padding: 1px 5px;
+  border: 1px solid rgba(217, 167, 74, 0.35);
+  border-radius: 3px;
+}
+
+.choice-cost.unaffordable {
+  color: #e07b7b;
+  border-color: rgba(224, 123, 123, 0.4);
 }
 
 .choice-num {

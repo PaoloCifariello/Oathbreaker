@@ -89,6 +89,12 @@ export const REGION2_SALTWOOD_COAST_PACK: PackDefinition = {
   id: REGION2_SALTWOOD_PACK_ID,
   name: 'Region II: Saltwood Coast & Arcane Enclave',
   defaultSaveState: () => ({
+    cliffTollResolved: false,
+    cliffTollHostile: false,
+    metOrla: false,
+    metToma: false,
+    metBess: false,
+    orlaTrialDone: false,
     lesson1Done: false,
     lesson2Done: false,
     lesson3Done: false,

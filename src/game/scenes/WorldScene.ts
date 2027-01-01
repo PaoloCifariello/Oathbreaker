@@ -13,6 +13,7 @@ import { PuzzleSystem } from '@/game/systems/PuzzleSystem';
 import { translate } from '@/i18n';
 import { useGameStore } from '@/store/gameStore';
 import { getLoadedAsset } from '@/systems/assets';
+import { evaluateWhen } from '@/systems/narrative';
 import {
   getPortalOverride,
   getSignpostBinding,
@@ -89,6 +90,8 @@ export class WorldScene extends Phaser.Scene {
   private stealthOverlay!: WorldStealthOverlay;
   private unsubEvents: Array<() => void> = [];
   private portalCooldown = 0;
+  private triggerCooldownMs = 0;
+  private wasDialogueOpen = false;
   private isTransitioning = false;
 
   constructor() {
@@ -104,6 +107,8 @@ export class WorldScene extends Phaser.Scene {
     this.interactables = [];
     this.currentTarget = null;
     this.portalCooldown = 650;
+    this.triggerCooldownMs = 450;
+    this.wasDialogueOpen = false;
     this.isTransitioning = false;
 
     this.ensurePackFxTextures();
@@ -145,8 +150,12 @@ export class WorldScene extends Phaser.Scene {
       onRuneAttune: () => audioSystem.playChest(),
     });
     this.combatSystem = new ActionCombatSystem(this, {
-      onRuneProjectileStep: (element, x, y) =>
-        this.puzzleSystem.handleRuneProjectileStep(element, x, y),
+      onRuneProjectileStep: (element, x, y) => {
+        if (this.puzzleSystem.handleRuneProjectileStep(element, x, y)) {
+          return true;
+        }
+        return this.checkRuneTargetProps(element, x, y);
+      },
       onAudioEvent: (kind, opts) => {
         audioSystem.playCombatEvent(kind, opts);
       },
@@ -411,6 +420,21 @@ export class WorldScene extends Phaser.Scene {
         if (!this.scene.isActive()) return;
         this.combatSystem.clearTechniqueCooldowns();
       }),
+      gameEvents.on('world:nudgePlayer', ({ dx, dy }) => {
+        if (!this.scene.isActive() || !this.player) return;
+        const maxX = Math.max(TILE_SIZE, (this.mapDef.width - 1) * TILE_SIZE);
+        const maxY = Math.max(TILE_SIZE, (this.mapDef.height - 1) * TILE_SIZE);
+        const nx = Phaser.Math.Clamp(Math.round(this.player.x + dx), TILE_SIZE, maxX);
+        const ny = Phaser.Math.Clamp(Math.round(this.player.y + dy), TILE_SIZE, maxY);
+        this.player.setPosition(nx, ny);
+        this.player.setVelocity(0, 0);
+        if (Math.abs(dx) >= Math.abs(dy) && dx !== 0) {
+          this.facing = dx < 0 ? 'left' : 'right';
+        } else if (dy !== 0) {
+          this.facing = dy < 0 ? 'up' : 'down';
+        }
+        this.triggerCooldownMs = Math.max(this.triggerCooldownMs, 1600);
+      }),
       gameEvents.on('shadow:practiceSpar', () => {
         if (!this.scene.isActive() || this.mapDef.id !== 'shadow_cellar') return;
         const bossSpawn = this.mapDef.enemies?.find((e) => e.enemyId === 'enemy_cellar_captain');
@@ -431,9 +455,15 @@ export class WorldScene extends Phaser.Scene {
     });
   }
 
-  /** Registers baked pack FX spritesheets (smoke cloud, kunai, stealth eye) into Phaser once loaded */
+  /** Registers baked pack FX spritesheets (smoke, kunai, stealth eye, Arcane lance/ward) into Phaser */
   private ensurePackFxTextures(): void {
-    const fxIds = ['fx_smoke_cloud', 'fx_kunai', 'fx_stealth_eye'] as const;
+    const fxIds = [
+      'fx_smoke_cloud',
+      'fx_kunai',
+      'fx_stealth_eye',
+      'fx_rune_lance',
+      'fx_aegis_ward',
+    ] as const;
     for (const id of fxIds) {
       if (this.textures.exists(id)) continue;
       const loaded = getLoadedAsset(id);
@@ -537,6 +567,31 @@ export class WorldScene extends Phaser.Scene {
         },
       });
     }
+  }
+
+  private checkRuneTargetProps(
+    element: 'fire' | 'frost' | 'shadow',
+    x: number,
+    y: number,
+  ): boolean {
+    const store = useGameStore.getState();
+    const liveFacts = store.getLiveFacts();
+    for (const pr of this.mapDef.props) {
+      if (!pr.onRuneHitFact) continue;
+      const px = pr.tileX * TILE_SIZE + 8;
+      const py = pr.tileY * TILE_SIZE + 8;
+      if (Phaser.Math.Distance.Between(x, y, px, py) <= 26) {
+        if (liveFacts[pr.onRuneHitFact] !== true) {
+          store.setFact(pr.onRuneHitFact, true);
+          audioSystem.playRune(element);
+          if (pr.onRuneHitToastKey) {
+            store.pushToast(this.tr(pr.onRuneHitToastKey), 'clue');
+          }
+        }
+        return true;
+      }
+    }
+    return false;
   }
 
   private transitionToMap(mapId: string, spawnId: string): void {
@@ -1076,6 +1131,14 @@ export class WorldScene extends Phaser.Scene {
     }
 
     const locked = store.isWorldInputLocked();
+    const isDialogueOpen = Boolean(store.activeDialogue);
+    if (this.wasDialogueOpen && !isDialogueOpen) {
+      this.triggerCooldownMs = Math.max(this.triggerCooldownMs, 1600);
+    }
+    this.wasDialogueOpen = isDialogueOpen;
+    if (this.triggerCooldownMs > 0) {
+      this.triggerCooldownMs = Math.max(0, this.triggerCooldownMs - delta);
+    }
     this.lighting.update(time);
     this.ambiance.update(time, delta, this.player.x, this.player.y);
     this.npcSystem.update(delta, this.player.x, this.player.y, locked);
@@ -1257,6 +1320,39 @@ export class WorldScene extends Phaser.Scene {
             this.transitionToMap(portal.targetMapId, portal.targetSpawnId);
             return;
           }
+        }
+      }
+    }
+
+    // Check declarative proximity encounter triggers (e.g. roadside toll shakedowns)
+    if (
+      !locked &&
+      !store.examineNotice &&
+      this.triggerCooldownMs <= 0 &&
+      this.mapDef.triggers?.length
+    ) {
+      const ptx = this.player.x / TILE_SIZE;
+      const pty = this.player.y / TILE_SIZE;
+      const liveFacts = store.getLiveFacts();
+      for (const trig of this.mapDef.triggers) {
+        if (trig.skipWhenCrouched && store.isCrouching) continue;
+        if (
+          trig.requireLivingHostileFact &&
+          !this.combatSystem.hasLivingEnemyWithHostileFact(trig.requireLivingHostileFact)
+        ) {
+          continue;
+        }
+        if (
+          ptx >= trig.tileX &&
+          ptx <= trig.tileX + trig.tileW &&
+          pty >= trig.tileY &&
+          pty <= trig.tileY + trig.tileH &&
+          evaluateWhen(trig.when, liveFacts)
+        ) {
+          this.triggerCooldownMs = 1600;
+          this.player.setVelocity(0, 0);
+          store.openDialogue(trig.speakerId);
+          return;
         }
       }
     }

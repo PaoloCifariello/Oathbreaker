@@ -101,6 +101,8 @@ interface ActiveEnemy {
   peripheralTickMs: number;
   visionCone: Phaser.GameObjects.Graphics | null;
   alertPip: Phaser.GameObjects.Text | null;
+  hostileWhenFact?: string;
+  peacefulWhenFact?: string;
   isPracticeSpar: boolean;
   dead: boolean;
 }
@@ -533,9 +535,23 @@ export class ActionCombatSystem {
       peripheralTickMs: 0,
       visionCone,
       alertPip,
+      hostileWhenFact: sp.hostileWhenFact,
+      peacefulWhenFact: sp.peacefulWhenFact,
       isPracticeSpar,
       dead: false,
     });
+  }
+
+  /** Returns true if at least one living enemy on this map is governed by `hostileFact` */
+  hasLivingEnemyWithHostileFact(hostileFact: string): boolean {
+    return this.enemies.some((e) => !e.dead && e.hostileWhenFact === hostileFact);
+  }
+
+  private isEnemyHostile(e: ActiveEnemy, liveFacts: Record<string, unknown>): boolean {
+    if (!e.hostileWhenFact) return true;
+    if (liveFacts[e.hostileWhenFact] === true) return true;
+    if (e.peacefulWhenFact && liveFacts[e.peacefulWhenFact] === true) return false;
+    return false;
   }
 
   /** Returns active dodge-roll OR micro attack step-lunge velocity override for WorldScene */
@@ -1483,6 +1499,13 @@ export class ActionCombatSystem {
     } = {},
   ): { killed: boolean; backstabKill: boolean } {
     const st = useGameStore.getState();
+    // Provoking a wary/neutral human encounter directly turns the group hostile immediately
+    if (enemy.hostileWhenFact) {
+      const live = st.getLiveFacts();
+      if (live[enemy.hostileWhenFact] !== true) {
+        st.setFact(enemy.hostileWhenFact, true);
+      }
+    }
     const isHeavy = Boolean(opts.isHeavy);
     const isRiposte = Boolean(opts.isRiposte);
     const isFromRune = Boolean(opts.fromRune);
@@ -2515,10 +2538,31 @@ export class ActionCombatSystem {
   private updateEnemies(delta: number): void {
     const px = this.player.x;
     const py = this.player.y;
+    const liveFacts = useGameStore.getState().getLiveFacts();
     let bossInRange = false;
 
     for (const e of this.enemies) {
       if (e.dead) continue;
+
+      // Wary / non-hostile human encounters (e.g. toll arch guards) hold post and watch silently
+      // until provoked via dialogue or attacked directly — zero unprovoked road aggro!
+      if (!this.isEnemyHostile(e, liveFacts)) {
+        e.sprite.setVelocity(0, 0);
+        e.sprite.setDepth(e.sprite.y);
+        e.hpBg.setVisible(false);
+        e.hpFill.setVisible(false);
+        e.guardIcon.setVisible(false);
+        e.posturePips.forEach((pip) => pip.setVisible(false));
+        e.telegraphIcon.setVisible(false);
+        e.telegraphZone.setVisible(false);
+        const waryDist = Phaser.Math.Distance.Between(e.sprite.x, e.sprite.y, px, py);
+        if (waryDist < 96) {
+          this.updateEnemyFacing(e, px - e.sprite.x, py - e.sprite.y, false);
+        } else {
+          e.sprite.play(`${e.sheetKey}_idle_${e.facing}`, true);
+        }
+        continue;
+      }
 
       if (e.exposedTimer > 0) e.exposedTimer = Math.max(0, e.exposedTimer - delta);
 

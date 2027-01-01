@@ -4,6 +4,7 @@ type EventMap = {
   'player:appearanceChanged': CharacterAppearance;
   'world:timeChanged': TimeOfDay;
   'world:travel': { mapId: string; spawnId: string };
+  'world:nudgePlayer': { dx: number; dy: number };
   'action:runeCast': { element: Exclude<RuneElement, 'none'>; x: number; y: number; dx: number; dy: number };
   'action:shadowEcho': { x: number; y: number; durationMs: number };
   'ability:triggerSlot': { slotIndex: 0 | 1 | 2 };

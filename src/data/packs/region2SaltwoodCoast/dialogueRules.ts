@@ -8,6 +8,61 @@ import type { DialogueRule } from '@/systems/narrative/types';
  */
 export const SALTWOOD_COAST_DIALOGUE_RULES: DialogueRule[] = [
   // ===========================================================================
+  // SALTWOOD CORSAIR — Motivated Cliff Road Toll Shakedown (Zero Silent Aggro!)
+  // ===========================================================================
+  {
+    id: 'corsair_toll_shakedown',
+    speaker: 'npc_corsair_leader',
+    priority: 80,
+    when: [
+      { fact: 'saltwood.cliffTollResolved', op: 'neq', value: true },
+      { fact: 'saltwood.cliffTollHostile', op: 'neq', value: true },
+    ],
+    textKey: 'dlg.corsair.toll.text',
+    choices: [
+      {
+        id: 'corsair_pay_toll',
+        labelKey: 'dlg.corsair.toll.pay',
+        tag: 'action',
+        goldCost: 15,
+        effects: [{ type: 'set', fact: 'saltwood.cliffTollResolved', value: true }],
+        nextNodeId: 'corsair_toll_paid',
+      },
+      {
+        id: 'corsair_refuse_fight',
+        labelKey: 'dlg.corsair.toll.refuse',
+        tag: 'blunt',
+        effects: [{ type: 'set', fact: 'saltwood.cliffTollHostile', value: true }],
+        nextNodeId: null,
+      },
+      {
+        id: 'corsair_back_off',
+        labelKey: 'dlg.corsair.toll.backOff',
+        tag: 'leave',
+        effects: [
+          { type: 'emitEvent', event: 'world:nudgePlayer', payload: { dx: -36, dy: 0 } },
+        ],
+        nextNodeId: null,
+      },
+    ],
+  },
+  {
+    id: 'corsair_toll_paid',
+    speaker: 'npc_corsair_leader',
+    priority: 1,
+    isFollowupNode: true,
+    textKey: 'dlg.corsair.paid.text',
+    choices: [
+      {
+        id: 'corsair_paid_pass',
+        labelKey: 'dlg.common.understood',
+        tag: 'leave',
+        nextNodeId: null,
+      },
+    ],
+  },
+
+  // ===========================================================================
   // MAGISTER ORLA — Arcane Runesmith Mentor & Chapter 2 Lead
   // ===========================================================================
   {
