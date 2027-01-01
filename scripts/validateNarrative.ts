@@ -229,6 +229,11 @@ for (const npc of Object.values(NPC_REGISTRY)) {
   npc.ambientLines.forEach((_, idx) => {
     checkLocaleKey(`npc.${npc.id}.bark.${idx}`, `${ctx}.bark[${idx}]`);
   });
+  for (const bark of npc.ambientBarks ?? []) {
+    const bCtx = `${ctx}.ambientBarks(${bark.id})`;
+    checkLocaleKey(bark.textKey, `${bCtx}.textKey`);
+    checkPredicates(bark.when, bCtx);
+  }
 }
 
 for (const quest of Object.values(QUEST_REGISTRY)) {
@@ -508,6 +513,16 @@ for (const rule of allRules) {
     warn(msg);
   } else {
     err(msg);
+  }
+}
+
+for (const npc of Object.values(NPC_REGISTRY)) {
+  for (const bark of npc.ambientBarks ?? []) {
+    if (!localeUsesPlayerName(bark.textKey)) continue;
+    if (hasFamiliarityPredicate(bark.when)) continue;
+    err(
+      `[PSYCHIC_STRANGER] NPC "${npc.id}" ambientBark "${bark.id}" interpolates {playerName} without a familiarity condition.`,
+    );
   }
 }
 

@@ -192,6 +192,18 @@ export type InventoryTab = 'all' | 'gear' | 'items' | 'techniques';
 export type NpcRole = 'villager' | 'companion' | 'merchant' | 'romance' | 'guard';
 export type NpcBehavior = 'idle' | 'smith' | 'bard' | 'patrol' | 'watch' | 'cat';
 
+export type BarkTimePhase = 'day' | 'dusk' | TimeOfDay;
+
+export interface AmbientBarkDef {
+  id: string;
+  /** Required i18n key (straight ASCII, <= 12 words, EN + IT parity) */
+  textKey: string;
+  /** Optional time-of-day filter ('day' matches afternoon/golden_hour; 'dusk' matches dusk) */
+  timePhase?: BarkTimePhase;
+  /** Optional Fact Blackboard predicates */
+  when?: FactPredicate[];
+}
+
 export interface NpcDefinition {
   id: string;
   name: string;
@@ -201,6 +213,8 @@ export interface NpcDefinition {
   behavior: NpcBehavior;
   defaultDialogueId: string;
   ambientLines: string[];
+  /** Optional declarative overheard barks supporting timePhase & fact predicates */
+  ambientBarks?: AmbientBarkDef[];
   isCompanion?: boolean;
   isRomanceable?: boolean;
   region?: string;
@@ -393,12 +407,33 @@ export interface PropDef {
   };
 }
 
+export interface NpcWaypoint {
+  x: number;
+  y: number;
+  facing?: Direction;
+  pauseMs?: number;
+}
+
+export interface NpcTimeAnchor {
+  x: number;
+  y: number;
+  facing: Direction;
+  waypoints?: NpcWaypoint[];
+}
+
 export interface MapNpcSpawn {
   npcId: string;
   tileX: number;
   tileY: number;
   facing: Direction;
   patrolPoints?: Array<{ tileX: number; tileY: number }>;
+  /** Optional declarative day/dusk repositioning anchors */
+  timeAnchors?: {
+    day?: NpcTimeAnchor;
+    dusk?: NpcTimeAnchor;
+  };
+  /** Optional gentle 2-4 tile idle stroll waypoints (halts on player talk or bump) */
+  waypoints?: NpcWaypoint[];
   when?: FactPredicate[];
 }
 

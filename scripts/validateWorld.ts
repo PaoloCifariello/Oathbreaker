@@ -112,11 +112,71 @@ export function validateWorldSpatial(
       }
     };
 
+    const checkWaypointPath = (
+      labelPrefix: string,
+      anchorX: number,
+      anchorY: number,
+      waypoints: Array<{ x: number; y: number }> | undefined,
+    ) => {
+      if (!waypoints || waypoints.length === 0) return;
+      const checkedTiles = new Set<string>();
+      const checkUnique = (label: string, tx: number, ty: number) => {
+        const key = `${tx},${ty}`;
+        if (checkedTiles.has(key)) return;
+        checkedTiles.add(key);
+        checkPoint('npc', label, tx, ty);
+      };
+      const checkSegment = (label: string, x0: number, y0: number, x1: number, y1: number) => {
+        // Matches NpcSystem cardinal X-then-Y stroll stepping
+        const stepX = Math.sign(x1 - x0);
+        for (let x = x0; x !== x1; x += stepX) {
+          checkUnique(label, x, y0);
+        }
+        const stepY = Math.sign(y1 - y0);
+        for (let y = y0; y !== y1; y += stepY) {
+          checkUnique(label, x1, y);
+        }
+        checkUnique(label, x1, y1);
+      };
+
+      waypoints.forEach((wp, idx) => {
+        checkUnique(`${labelPrefix}.wp[${idx}]`, wp.x, wp.y);
+      });
+      checkSegment(`${labelPrefix}.path(anchor->0)`, anchorX, anchorY, waypoints[0]!.x, waypoints[0]!.y);
+      for (let i = 0; i < waypoints.length; i++) {
+        const cur = waypoints[i]!;
+        const next = waypoints[(i + 1) % waypoints.length]!;
+        checkSegment(`${labelPrefix}.path(${i}->${(i + 1) % waypoints.length})`, cur.x, cur.y, next.x, next.y);
+      }
+    };
+
     for (const [spawnId, sp] of Object.entries(map.spawnPoints)) {
       checkPoint('spawn', spawnId, sp.tileX, sp.tileY);
     }
     for (const npc of map.npcs) {
       checkPoint('npc', npc.npcId, npc.tileX, npc.tileY);
+      if (npc.timeAnchors?.day) {
+        checkPoint('npc', `${npc.npcId}@day`, npc.timeAnchors.day.x, npc.timeAnchors.day.y);
+        checkWaypointPath(
+          `${npc.npcId}@day`,
+          npc.timeAnchors.day.x,
+          npc.timeAnchors.day.y,
+          npc.timeAnchors.day.waypoints,
+        );
+      }
+      if (npc.timeAnchors?.dusk) {
+        checkPoint('npc', `${npc.npcId}@dusk`, npc.timeAnchors.dusk.x, npc.timeAnchors.dusk.y);
+        checkWaypointPath(
+          `${npc.npcId}@dusk`,
+          npc.timeAnchors.dusk.x,
+          npc.timeAnchors.dusk.y,
+          npc.timeAnchors.dusk.waypoints,
+        );
+      }
+      checkWaypointPath(npc.npcId, npc.tileX, npc.tileY, npc.waypoints);
+      for (const pt of npc.patrolPoints ?? []) {
+        checkPoint('npc', `${npc.npcId}.patrol`, pt.tileX, pt.tileY);
+      }
     }
     for (const enemy of map.enemies ?? []) {
       checkPoint('enemy', enemy.spawnId, enemy.tileX, enemy.tileY);

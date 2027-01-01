@@ -2,35 +2,64 @@ import Phaser from 'phaser';
 import { NPC_REGISTRY } from '@/data/registries';
 import { ensureCharacterSheet } from '@/game/art/characterCompositor';
 import { TILE_SIZE } from '@/game/art/tilesetBuilder';
-import { translate } from '@/i18n';
 import { useGameStore } from '@/store/gameStore';
 import { evaluateWhen } from '@/systems/narrative';
-import type { Direction, MapNpcSpawn, NpcDefinition } from '@/types/game';
+import type {
+  Direction,
+  MapNpcSpawn,
+  NpcDefinition,
+  NpcWaypoint,
+  TimeOfDay,
+} from '@/types/game';
 import type { AmbianceSystem } from './AmbianceSystem';
+
+const STROLL_SPEED_PX = 24;
+const DEFAULT_PAUSE_MIN_MS = 3200;
+const DEFAULT_PAUSE_MAX_MS = 4800;
 
 export interface ActiveNpc {
   def: NpcDefinition;
+  spawn: MapNpcSpawn;
   sprite: Phaser.Physics.Arcade.Sprite;
+  blocker: Phaser.GameObjects.Rectangle;
   sheetKey: string;
   facing: Direction;
   homeFacing: Direction;
+  isDuskSlot: boolean;
+  waypoints: NpcWaypoint[];
+  waypointIdx: number;
+  waypointPauseMs: number;
+  haltCooldownMs: number;
+  isMoving: boolean;
   glanceTimer: number;
-  chatterTimer: number;
   behaviorTimer: number;
-  bubble?: Phaser.GameObjects.Container;
   badge?: Phaser.GameObjects.Image;
 }
 
+function resolveSchedule(
+  spawn: MapNpcSpawn,
+  isDusk: boolean,
+): { x: number; y: number; facing: Direction; waypoints: NpcWaypoint[] } {
+  const anchor = isDusk ? spawn.timeAnchors?.dusk : spawn.timeAnchors?.day;
+  const x = anchor?.x ?? spawn.tileX;
+  const y = anchor?.y ?? spawn.tileY;
+  const facing = anchor?.facing ?? spawn.facing;
+  const waypoints =
+    anchor?.waypoints ??
+    (!isDusk || !spawn.timeAnchors?.dusk ? spawn.waypoints : undefined) ??
+    [];
+  return { x, y, facing, waypoints };
+}
+
 /**
- * Manages living Y-sorted NPCs with idle animations, head-turning when approached,
- * subtle role micro-behaviors (bard notes, smith hammer), differentiated pixel badges,
- * and compact crisp pixel-aligned overhead speech bubbles anchored to the speaker.
+ * Manages living Y-sorted NPCs with day/dusk repositioning anchors,
+ * gentle idle strolls that halt on talk or bump, head-turning on approach,
+ * subtle role micro-behaviors (bard notes, smith hammer), and pixel badges.
  */
 export class NpcSystem {
   private scene: Phaser.Scene;
   private ambiance: AmbianceSystem;
   readonly npcs: ActiveNpc[] = [];
-  private activeBubbleNpcId: string | null = null;
 
   constructor(scene: Phaser.Scene, ambiance: AmbianceSystem) {
     this.scene = scene;
@@ -41,25 +70,29 @@ export class NpcSystem {
     spawns: MapNpcSpawn[],
     staticGroup: Phaser.Physics.Arcade.StaticGroup,
     isSafeZone = true,
+    timeOfDay: TimeOfDay = 'golden_hour',
   ): void {
     const liveFacts = useGameStore.getState().getLiveFacts();
+    const isDusk = timeOfDay === 'dusk';
+
     for (const sp of spawns) {
       if (sp.when && !evaluateWhen(sp.when, liveFacts)) continue;
       const def = NPC_REGISTRY[sp.npcId];
       if (!def) continue;
 
+      const schedule = resolveSchedule(sp, isDusk);
       const sheetKey = ensureCharacterSheet(this.scene, def.appearance, {
         sheathed: isSafeZone,
         assetId: def.id,
       });
-      const px = Math.round(sp.tileX * TILE_SIZE + 8);
-      const py = Math.round(sp.tileY * TILE_SIZE + 8);
+      const px = Math.round(schedule.x * TILE_SIZE + 8);
+      const py = Math.round(schedule.y * TILE_SIZE + 8);
 
       const sprite = this.scene.physics.add.sprite(px, py, sheetKey, 0);
       sprite.setOrigin(0.5, 0.85);
       sprite.setImmovable(true);
       sprite.setDepth(py);
-      sprite.play(`${sheetKey}_idle_${sp.facing}`);
+      sprite.play(`${sheetKey}_idle_${schedule.facing}`);
 
       const blocker = this.scene.add.rectangle(px, py - 2, 12, 8);
       this.scene.physics.add.existing(blocker, true);
@@ -73,186 +106,231 @@ export class NpcSystem {
         badge = this.scene.add.image(px, py - 37, 'fx_badge_shop').setDepth(1460);
       }
 
-      if (badge) {
-        this.scene.tweens.add({
-          targets: badge,
-          y: py - 39,
-          yoyo: true,
-          repeat: -1,
-          duration: 1200,
-          ease: 'Sine.easeInOut',
-        });
-      }
-
       this.npcs.push({
         def,
+        spawn: sp,
         sprite,
+        blocker,
         sheetKey,
-        facing: sp.facing,
-        homeFacing: sp.facing,
+        facing: schedule.facing,
+        homeFacing: schedule.facing,
+        isDuskSlot: isDusk,
+        waypoints: schedule.waypoints,
+        waypointIdx: schedule.waypoints.length >= 2 ? 1 : 0,
+        waypointPauseMs: 2800 + Math.random() * 1800,
+        haltCooldownMs: 0,
+        isMoving: false,
         glanceTimer: 3500 + Math.random() * 5500,
-        chatterTimer: 3200 + Math.random() * 6500,
         behaviorTimer: Math.random() * 1400,
         badge,
       });
     }
   }
 
-  update(delta: number, playerX: number, playerY: number, isLocked: boolean): void {
+  /**
+   * Repositions NPCs with declarative `timeAnchors` cleanly when toggling between Day and Dusk.
+   */
+  applyTimeOfDay(timeOfDay: TimeOfDay, player?: Phaser.Physics.Arcade.Sprite): boolean {
+    const nextIsDusk = timeOfDay === 'dusk';
+    let phaseChanged = false;
+
+    for (const npc of this.npcs) {
+      if (npc.isDuskSlot === nextIsDusk) continue;
+      phaseChanged = true;
+      npc.isDuskSlot = nextIsDusk;
+
+      if (!npc.spawn.timeAnchors) continue;
+
+      const schedule = resolveSchedule(npc.spawn, nextIsDusk);
+      const px = Math.round(schedule.x * TILE_SIZE + 8);
+      const py = Math.round(schedule.y * TILE_SIZE + 8);
+
+      // Keep the player from getting pinned inside a freshly relocated NPC blocker
+      if (player && Phaser.Math.Distance.Between(player.x, player.y, px, py) < 16) {
+        const dy = player.y >= py ? 16 : -16;
+        player.setPosition(Math.round(player.x), Math.round(py + dy));
+      }
+
+      this.scene.tweens.killTweensOf(npc.sprite);
+      npc.sprite.setPosition(px, py);
+      npc.facing = schedule.facing;
+      npc.homeFacing = schedule.facing;
+      npc.waypoints = schedule.waypoints;
+      npc.waypointIdx = schedule.waypoints.length >= 2 ? 1 : 0;
+      npc.waypointPauseMs = 2600 + Math.random() * 1600;
+      npc.haltCooldownMs = 0;
+      npc.isMoving = false;
+      npc.sprite.play(`${npc.sheetKey}_idle_${npc.facing}`, true);
+      this.syncNpcVisuals(npc, 0);
+    }
+
+    return phaseChanged;
+  }
+
+  update(
+    time: number,
+    delta: number,
+    playerX: number,
+    playerY: number,
+    isLocked: boolean,
+  ): void {
     const glanceDirs: Direction[] = ['down', 'left', 'right'];
 
     for (const npc of this.npcs) {
       const dist = Phaser.Math.Distance.Between(playerX, playerY, npc.sprite.x, npc.sprite.y);
+      const bumpedOrTalking = isLocked || dist < 28;
 
-      // 1. Natural head-turning when approached + organic periodic glance-around when idling
-      let desiredFacing: Direction = npc.facing;
-      if (dist < 44) {
-        const dx = playerX - npc.sprite.x;
-        const dy = playerY - npc.sprite.y;
-        if (Math.abs(dx) > Math.abs(dy)) {
-          desiredFacing = dx < 0 ? 'left' : 'right';
+      if (bumpedOrTalking) {
+        npc.haltCooldownMs = isLocked ? 900 : 1200;
+        if (npc.isMoving) {
+          npc.isMoving = false;
+          npc.sprite.play(`${npc.sheetKey}_idle_${npc.facing}`, true);
+        }
+      } else if (npc.haltCooldownMs > 0) {
+        npc.haltCooldownMs = Math.max(0, npc.haltCooldownMs - delta);
+      }
+
+      // 1. Gentle 2-4 tile idle stroll (halts immediately if player talks to or bumps into NPC)
+      if (!bumpedOrTalking && npc.haltCooldownMs <= 0 && npc.waypoints.length >= 2) {
+        this.stepGentleStroll(npc, delta, playerX, playerY);
+      }
+
+      // 2. Natural head-turning when approached + organic periodic glance-around when idling
+      if (!npc.isMoving) {
+        let desiredFacing: Direction = npc.facing;
+        if (dist < 44) {
+          const dx = playerX - npc.sprite.x;
+          const dy = playerY - npc.sprite.y;
+          if (Math.abs(dx) > Math.abs(dy)) {
+            desiredFacing = dx < 0 ? 'left' : 'right';
+          } else {
+            desiredFacing = dy < 0 ? 'up' : 'down';
+          }
+        } else if (npc.def.behavior === 'idle' || npc.def.behavior === 'watch') {
+          npc.glanceTimer -= delta;
+          if (npc.glanceTimer <= 0) {
+            npc.glanceTimer = 4200 + Math.random() * 5200;
+            desiredFacing =
+              Math.random() < 0.55
+                ? npc.homeFacing
+                : glanceDirs[Math.floor(Math.random() * glanceDirs.length)]!;
+          }
         } else {
-          desiredFacing = dy < 0 ? 'up' : 'down';
+          desiredFacing = npc.homeFacing;
         }
-      } else if (npc.def.behavior === 'idle' || npc.def.behavior === 'watch') {
-        npc.glanceTimer -= delta;
-        if (npc.glanceTimer <= 0) {
-          npc.glanceTimer = 4200 + Math.random() * 5200;
-          desiredFacing =
-            Math.random() < 0.55
-              ? npc.homeFacing
-              : glanceDirs[Math.floor(Math.random() * glanceDirs.length)]!;
+
+        if (desiredFacing !== npc.facing) {
+          npc.facing = desiredFacing;
+          npc.sprite.play(`${npc.sheetKey}_idle_${npc.facing}`, true);
         }
-      } else {
-        desiredFacing = npc.homeFacing;
       }
 
-      if (desiredFacing !== npc.facing) {
-        npc.facing = desiredFacing;
-        npc.sprite.play(`${npc.sheetKey}_idle_${npc.facing}`, true);
-      }
-
-      // 2. Role micro-behaviors (Bard strums music notes, Smith hammers softly)
+      // 3. Role micro-behaviors (Bard strums music notes, Smith hammers softly while at the forge)
       npc.behaviorTimer += delta;
-      if (npc.def.behavior === 'bard' && npc.behaviorTimer > 1900) {
+      if (!npc.isMoving && npc.def.behavior === 'bard' && npc.behaviorTimer > 1900) {
         npc.behaviorTimer = 0;
         this.ambiance.spawnMusicNote(npc.sprite.x, npc.sprite.y - 4);
-      } else if (npc.def.behavior === 'smith' && npc.behaviorTimer > 2100) {
+      } else if (
+        !npc.isMoving &&
+        !npc.isDuskSlot &&
+        npc.def.behavior === 'smith' &&
+        npc.behaviorTimer > 2100
+      ) {
         npc.behaviorTimer = 0;
+        const baseY = npc.sprite.y;
         this.scene.tweens.add({
           targets: npc.sprite,
-          y: npc.sprite.y - 2,
+          y: baseY - 2,
           yoyo: true,
           duration: 120,
         });
       }
 
-      // 3. Anchored compact bark bubble (only 1 active at a time so square stays uncluttered!)
-      if (
-        !isLocked &&
-        !this.activeBubbleNpcId &&
-        npc.def.ambientLines.length > 0 &&
-        dist < 76 &&
-        dist > 18
-      ) {
-        npc.chatterTimer -= delta;
-        if (npc.chatterTimer <= 0 && !npc.bubble) {
-          npc.chatterTimer = 10000 + Math.random() * 7000;
-          const idx = Math.floor(Math.random() * npc.def.ambientLines.length);
-          const fallbackLine = npc.def.ambientLines[idx]!;
-          const st = useGameStore.getState();
-          const localizedLine = translate(
-            `npc.${npc.def.id}.bark.${idx}`,
-            st.locale,
-            st.bodyFrame,
-            { playerName: st.playerName },
-            fallbackLine,
-          );
-          this.showAmbientBubble(npc, localizedLine);
-        }
-      }
+      this.syncNpcVisuals(npc, time);
     }
   }
 
-  /**
-   * Renders a crisp, compact pixel-aligned speech bubble anchored directly above
-   * the speaking NPC's head with a downward pointer tail and clean viewport clamping.
-   */
-  private showAmbientBubble(npc: ActiveNpc, text: string): void {
-    this.activeBubbleNpcId = npc.def.id;
+  private stepGentleStroll(
+    npc: ActiveNpc,
+    delta: number,
+    playerX: number,
+    playerY: number,
+  ): void {
+    if (npc.waypointPauseMs > 0) {
+      npc.waypointPauseMs = Math.max(0, npc.waypointPauseMs - delta);
+      if (npc.isMoving) {
+        npc.isMoving = false;
+        npc.sprite.play(`${npc.sheetKey}_idle_${npc.facing}`, true);
+      }
+      return;
+    }
 
-    // Crisp high-DPI text rendered sharply at 3x internal resolution (zero blur at 2x/3x zoom!)
-    const label = this.scene.add
-      .text(0, 0, text, {
-        fontFamily: 'Crimson Pro, Georgia, serif',
-        fontSize: '7.5px',
-        color: '#faf0da',
-        wordWrap: { width: 92 },
-        align: 'center',
-      })
-      .setResolution(3)
-      .setOrigin(0.5);
+    const target = npc.waypoints[npc.waypointIdx];
+    if (!target) return;
 
-    const padX = 5;
-    const padY = 3;
-    const bw = Math.ceil(label.width + padX * 2);
-    const bh = Math.ceil(label.height + padY * 2);
+    const tx = target.x * TILE_SIZE + 8;
+    const ty = target.y * TILE_SIZE + 8;
+    const dx = tx - npc.sprite.x;
+    const dy = ty - npc.sprite.y;
+    const step = (STROLL_SPEED_PX * delta) / 1000;
 
-    // Clamp bubble X gently inside the camera view while keeping tail pointing at the NPC
-    const cam = this.scene.cameras.main;
-    const halfW = bw / 2;
-    const minX = cam.worldView.x + halfW + 8;
-    const maxX = cam.worldView.right - halfW - 8;
-    const bubbleX = Math.round(Phaser.Math.Clamp(npc.sprite.x, minX, maxX));
-    const bubbleY = Math.round(npc.sprite.y - 42 - bh / 2);
-    const tailOffsetX = Math.round(
-      Phaser.Math.Clamp(npc.sprite.x - bubbleX, -halfW + 6, halfW - 6),
-    );
+    let nx = npc.sprite.x;
+    let ny = npc.sprite.y;
+    let moveDir: Direction = npc.facing;
 
-    const g = this.scene.add.graphics();
-    // Crisp dark ink outer border + warm brass inner rim + dark walnut fill
-    g.fillStyle(0x1a1110, 0.96);
-    g.fillRect(-halfW - 1, -bh / 2 - 1, bw + 2, bh + 2);
-    g.fillStyle(0xd9a74a, 0.9);
-    g.fillRect(-halfW, -bh / 2, bw, bh);
-    g.fillStyle(0x261a18, 0.96);
-    g.fillRect(-halfW + 1, -bh / 2 + 1, bw - 2, bh - 2);
+    if (Math.abs(dx) > 0.75) {
+      const mx = Math.sign(dx) * Math.min(Math.abs(dx), step);
+      nx += mx;
+      moveDir = dx < 0 ? 'left' : 'right';
+    } else if (Math.abs(dy) > 0.75) {
+      nx = tx;
+      const my = Math.sign(dy) * Math.min(Math.abs(dy), step);
+      ny += my;
+      moveDir = dy < 0 ? 'up' : 'down';
+    }
 
-    // Small downward pixel pointer tail aimed right at the speaker's head
-    const tailTop = Math.floor(bh / 2);
-    g.fillStyle(0x1a1110, 0.96);
-    g.fillRect(tailOffsetX - 3, tailTop, 6, 2);
-    g.fillRect(tailOffsetX - 2, tailTop + 2, 4, 2);
-    g.fillRect(tailOffsetX - 1, tailTop + 4, 2, 1);
-    g.fillStyle(0x261a18, 0.96);
-    g.fillRect(tailOffsetX - 2, tailTop - 1, 4, 2);
-    g.fillRect(tailOffsetX - 1, tailTop + 1, 2, 2);
+    // Never push into the player if they step into the stroll path
+    if (Phaser.Math.Distance.Between(playerX, playerY, nx, ny) < 22) {
+      npc.haltCooldownMs = 1100;
+      if (npc.isMoving) {
+        npc.isMoving = false;
+        npc.sprite.play(`${npc.sheetKey}_idle_${npc.facing}`, true);
+      }
+      return;
+    }
 
-    const container = this.scene.add.container(bubbleX, bubbleY + 2, [g, label]);
-    container.setDepth(1700);
-    container.setAlpha(0);
-    npc.bubble = container;
+    npc.sprite.setPosition(nx, ny);
+    const arrived = Math.abs(tx - nx) <= 0.75 && Math.abs(ty - ny) <= 0.75;
+    if (arrived) {
+      npc.sprite.setPosition(Math.round(tx), Math.round(ty));
+      npc.isMoving = false;
+      npc.homeFacing = target.facing ?? moveDir;
+      npc.facing = npc.homeFacing;
+      npc.sprite.play(`${npc.sheetKey}_idle_${npc.facing}`, true);
+      npc.waypointIdx = (npc.waypointIdx + 1) % npc.waypoints.length;
+      npc.waypointPauseMs =
+        target.pauseMs ??
+        DEFAULT_PAUSE_MIN_MS + Math.random() * (DEFAULT_PAUSE_MAX_MS - DEFAULT_PAUSE_MIN_MS);
+      return;
+    }
 
-    this.scene.tweens.add({
-      targets: container,
-      alpha: 1,
-      y: bubbleY,
-      duration: 200,
-      ease: 'Sine.easeOut',
-      onComplete: () => {
-        this.scene.time.delayedCall(2600, () => {
-          this.scene.tweens.add({
-            targets: container,
-            alpha: 0,
-            duration: 320,
-            onComplete: () => {
-              container.destroy();
-              if (npc.bubble === container) npc.bubble = undefined;
-              if (this.activeBubbleNpcId === npc.def.id) this.activeBubbleNpcId = null;
-            },
-          });
-        });
-      },
-    });
+    if (!npc.isMoving || npc.facing !== moveDir) {
+      npc.facing = moveDir;
+      npc.isMoving = true;
+      npc.sprite.play(`${npc.sheetKey}_walk_${npc.facing}`, true);
+    }
+  }
+
+  private syncNpcVisuals(npc: ActiveNpc, time: number): void {
+    const sx = Math.round(npc.sprite.x);
+    const sy = Math.round(npc.sprite.y);
+    npc.sprite.setDepth(sy);
+    npc.blocker.setPosition(sx, sy - 2);
+    const body = npc.blocker.body as Phaser.Physics.Arcade.StaticBody | null;
+    body?.updateFromGameObject();
+    if (npc.badge) {
+      const bob = Math.sin(time * 0.004) * 1.5;
+      npc.badge.setPosition(sx, Math.round(sy - 37 + bob));
+    }
   }
 }

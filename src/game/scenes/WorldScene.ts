@@ -3,6 +3,7 @@ import { MAP_REGISTRY } from '@/data/registries';
 import { ensureCharacterSheet } from '@/game/art/characterCompositor';
 import { bakeAutotiledGround, ensureBuildingTexture, TILE_SIZE } from '@/game/art/tilesetBuilder';
 import { gameEvents } from '@/game/events';
+import { AmbientBarkSystem } from '@/game/scene/AmbientBarkSystem';
 import { WorldStealthOverlay } from '@/game/scene/stealthOverlay';
 import { ActionCombatSystem, type StealthLanternTarget, type StealthOccluderRect, type TrainingDummyTarget } from '@/game/systems/ActionCombatSystem';
 import { AmbianceSystem } from '@/game/systems/AmbianceSystem';
@@ -25,6 +26,7 @@ interface InteractableTarget {
   id: string;
   x: number;
   y: number;
+  getPosition?: () => { x: number; y: number };
   radius: number;
   label: string;
   actionHint: string;
@@ -82,6 +84,7 @@ export class WorldScene extends Phaser.Scene {
   private ambiance!: AmbianceSystem;
   private lighting!: LightingSystem;
   private npcSystem!: NpcSystem;
+  private ambientBarkSystem!: AmbientBarkSystem;
   private combatSystem!: ActionCombatSystem;
   private puzzleSystem!: PuzzleSystem;
   private interactables: InteractableTarget[] = [];
@@ -129,21 +132,17 @@ export class WorldScene extends Phaser.Scene {
 
     const staticColliders = this.physics.add.staticGroup();
     this.ambiance = new AmbianceSystem(this);
+    const effectiveTimeOfDay = this.resolveEffectiveTimeOfDay(map, store.timeOfDay);
     this.lighting = new LightingSystem(
       this,
       worldW,
       worldH,
-      map.isInterior
-        ? 'golden_hour'
-        : map.lightingPreset === 'dusk' ||
-            map.lightingPreset === 'coastal_night' ||
-            map.lightingPreset === 'cellar_undercroft'
-          ? 'dusk'
-          : store.timeOfDay,
+      effectiveTimeOfDay,
       Boolean(map.isInterior),
       map.lightingPreset,
     );
     this.npcSystem = new NpcSystem(this, this.ambiance);
+    this.ambientBarkSystem = new AmbientBarkSystem(this);
     this.puzzleSystem = new PuzzleSystem(this, this.lighting, {
       onPuzzleClick: () => audioSystem.playPuzzleClick(),
       onWaterDrain: () => audioSystem.playWaterDrain(),
@@ -216,12 +215,18 @@ export class WorldScene extends Phaser.Scene {
     }
 
     // 5. Spawn Y-sorted living NPCs (sheathed peaceful stances in safe towns!)
-    this.npcSystem.spawnNpcs(map.npcs, staticColliders, Boolean(map.isSafeZone));
+    this.npcSystem.spawnNpcs(
+      map.npcs,
+      staticColliders,
+      Boolean(map.isSafeZone),
+      effectiveTimeOfDay,
+    );
     for (const npc of this.npcSystem.npcs) {
       this.interactables.push({
         id: npc.def.id,
         x: npc.sprite.x,
         y: npc.sprite.y,
+        getPosition: () => ({ x: npc.sprite.x, y: npc.sprite.y }),
         radius: 28,
         label: npc.def.name,
         actionHint: 'Speak',
@@ -403,7 +408,12 @@ export class WorldScene extends Phaser.Scene {
         this.player.play(`${this.playerSheetKey}_idle_${this.facing}`, true);
       }),
       gameEvents.on('world:timeChanged', (tod) => {
-        this.lighting.setTimeOfDay(tod);
+        const effTod = this.resolveEffectiveTimeOfDay(this.mapDef, tod);
+        this.lighting.setTimeOfDay(effTod);
+        const phaseChanged = this.npcSystem.applyTimeOfDay(effTod, this.player);
+        if (phaseChanged) {
+          this.ambientBarkSystem.onTimeChanged();
+        }
       }),
       gameEvents.on('world:travel', () => {
         if (this.scene.isActive()) {
@@ -451,8 +461,24 @@ export class WorldScene extends Phaser.Scene {
       this.input.off('pointerdown', onPointerDown);
       this.unsubEvents.forEach((fn) => fn());
       this.unsubEvents = [];
+      this.ambientBarkSystem.destroy();
       this.combatSystem.destroy();
     });
+  }
+
+  private resolveEffectiveTimeOfDay(
+    map: MapDefinition,
+    storeTimeOfDay: 'afternoon' | 'golden_hour' | 'dusk',
+  ): 'afternoon' | 'golden_hour' | 'dusk' {
+    if (map.isInterior) return 'golden_hour';
+    if (
+      map.lightingPreset === 'dusk' ||
+      map.lightingPreset === 'coastal_night' ||
+      map.lightingPreset === 'cellar_undercroft'
+    ) {
+      return 'dusk';
+    }
+    return storeTimeOfDay;
   }
 
   /** Registers baked pack FX spritesheets (smoke, kunai, stealth eye, Arcane lance/ward) into Phaser */
@@ -1143,7 +1169,15 @@ export class WorldScene extends Phaser.Scene {
     }
     this.lighting.update(time);
     this.ambiance.update(time, delta, this.player.x, this.player.y);
-    this.npcSystem.update(delta, this.player.x, this.player.y, locked);
+    this.npcSystem.update(time, delta, this.player.x, this.player.y, locked);
+    this.ambientBarkSystem.update(
+      delta,
+      this.player.x,
+      this.player.y,
+      this.npcSystem.npcs,
+      this.resolveEffectiveTimeOfDay(this.mapDef, store.timeOfDay),
+      locked || Boolean(store.examineNotice),
+    );
 
     const isMovingNow =
       !locked &&
@@ -1359,10 +1393,15 @@ export class WorldScene extends Phaser.Scene {
       }
     }
 
-    // Find closest interactable in range
+    // Find closest interactable in range (tracking moving NPCs live!)
     let closest: InteractableTarget | null = null;
     let bestDist = Infinity;
     for (const target of this.interactables) {
+      if (target.getPosition) {
+        const pos = target.getPosition();
+        target.x = pos.x;
+        target.y = pos.y;
+      }
       const d = Phaser.Math.Distance.Between(this.player.x, this.player.y, target.x, target.y);
       if (d <= target.radius && d < bestDist) {
         bestDist = d;
