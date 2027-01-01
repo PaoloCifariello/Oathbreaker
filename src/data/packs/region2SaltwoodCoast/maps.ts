@@ -367,18 +367,36 @@ export const SALTWOOD_HARBOR_MAP: MapDefinition = {
       examineTitle: 'Saltwood Lighthouse Beacon',
       examineText: 'A tall salt-white sandstone beacon guiding fishing skiffs clear of the Vault II reefs.',
     },
-    // Scholar Enclave Practice Brazier (casting Q Rune here completes Orla's early spark drill!)
+    // Scholar Enclave Practice Brazier (casting Fire Rune Q here completes Orla's Tier 1 proof!)
     {
       id: 'harbor_enclave_brazier',
       kind: 'hearth_fire',
-      tileX: 19,
+      tileX: 18,
       tileY: 12,
       solid: true,
       lightRadius: 56,
-      onRuneHitFact: 'saltwood.orlaTrialDone',
-      onRuneHitToastKey: 'toast.orlaBrazierSpark',
+      onRuneHitElement: 'fire',
+      onRuneHitFact: 'saltwood.enclaveBrazierLit',
+      onRuneHitToastKey: 'toast.orlaBrazierLit',
       examineTitle: 'Enclave Resonance Brazier',
-      examineText: 'Copper-lined basin crackling with pale turquoise rune embers for Runesmith drills.',
+      examineText: 'Copper-lined basin ready for a live Fire Rune spark.',
+    },
+    // Scholar Enclave Target Dummy (landing 3 Focus Pulse staff hits completes Orla's Tier 2 drill!)
+    {
+      id: 'harbor_enclave_dummy',
+      kind: 'training_dummy',
+      tileX: 19,
+      tileY: 15,
+      solid: true,
+      dummyDrill: {
+        fact: 'saltwood.staffDummyHits',
+        targetCount: 3,
+        requireAnimStyle: 'staff',
+        requireFocusPulse: true,
+        completeToastKey: 'toast.orlaDummyComplete',
+      },
+      examineTitle: 'Enclave Focus Target',
+      examineText: 'Copper-banded practice post set out in the courtyard for Focus Pulse staff drills.',
     },
     // Covered Under-Dock Tide-Gate descending directly into Saltwood Quay Alley!
     {

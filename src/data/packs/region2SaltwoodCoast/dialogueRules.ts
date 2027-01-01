@@ -64,14 +64,36 @@ export const SALTWOOD_COAST_DIALOGUE_RULES: DialogueRule[] = [
   },
 
   // ===========================================================================
-  // MAGISTER ORLA — Guarded First Contact, Spark Verification & Arcane Lessons 1-3
+  // MAGISTER ORLA — Earned 4-Step Arcane Progression (Zero Click-Menu Chaining!)
   // ===========================================================================
+  {
+    id: 'orla_idle_trained',
+    speaker: 'npc_orla',
+    priority: 96,
+    when: [{ fact: 'saltwood.lesson3Done', op: 'eq', value: true }],
+    textKey: 'dlg.orla.idleTrained.text',
+    choices: [
+      {
+        id: 'orla_idle_ask_sixth',
+        labelKey: 'dlg.orla.choice.askSixth',
+        tag: 'lead',
+        nextNodeId: 'orla_sixth_note',
+      },
+      {
+        id: 'orla_idle_leave',
+        labelKey: 'dlg.common.later',
+        tag: 'leave',
+        nextNodeId: null,
+      },
+    ],
+  },
   {
     id: 'orla_intro_post_vault1',
     speaker: 'npc_orla',
     priority: 95,
     when: [
       { fact: 'saltwood.metOrla', op: 'neq', value: true },
+      { fact: 'saltwood.lesson1Done', op: 'neq', value: true },
       { fact: 'vault1.twistWitnessed', op: 'eq', value: true },
     ],
     textKey: 'dlg.orla.introPostVault1.text',
@@ -83,42 +105,14 @@ export const SALTWOOD_COAST_DIALOGUE_RULES: DialogueRule[] = [
         effects: [
           { type: 'set', fact: 'saltwood.metOrla', value: true },
           { type: 'set', fact: 'npc.npc_orla.met', value: true },
-          { type: 'set', fact: 'saltwood.orlaTrialDone', value: true },
           { type: 'startQuest', questId: 'mq_saltwood_tide', stageId: 'meet_orla' },
           { type: 'advanceQuest', questId: 'mq_saltwood_tide', stageId: 'train_arcane' },
         ],
-        nextNodeId: 'orla_verified_post_vault1',
+        nextNodeId: 'orla_assign_brazier',
       },
       {
         id: 'orla_leave_unmet_v1',
         labelKey: 'dlg.orla.choice.justLooking',
-        tag: 'leave',
-        nextNodeId: null,
-      },
-    ],
-  },
-  {
-    id: 'orla_verified_post_vault1',
-    speaker: 'npc_orla',
-    priority: 1,
-    isFollowupNode: true,
-    textKey: 'dlg.orla.verifiedPostVault1.text',
-    choices: [
-      {
-        id: 'orla_start_lesson1',
-        labelKey: 'dlg.orla.choice.beginLesson1',
-        tag: 'action',
-        nextNodeId: 'orla_lesson1_grant',
-      },
-      {
-        id: 'orla_ask_sixth',
-        labelKey: 'dlg.orla.choice.askSixth',
-        tag: 'lead',
-        nextNodeId: 'orla_sixth_note',
-      },
-      {
-        id: 'orla_leave',
-        labelKey: 'dlg.common.later',
         tag: 'leave',
         nextNodeId: null,
       },
@@ -130,6 +124,7 @@ export const SALTWOOD_COAST_DIALOGUE_RULES: DialogueRule[] = [
     priority: 90,
     when: [
       { fact: 'saltwood.metOrla', op: 'neq', value: true },
+      { fact: 'saltwood.lesson1Done', op: 'neq', value: true },
       { fact: 'vault1.twistWitnessed', op: 'neq', value: true },
     ],
     textKey: 'dlg.orla.introEarly.text',
@@ -143,7 +138,7 @@ export const SALTWOOD_COAST_DIALOGUE_RULES: DialogueRule[] = [
           { type: 'set', fact: 'npc.npc_orla.met', value: true },
           { type: 'startQuest', questId: 'mq_saltwood_tide', stageId: 'train_arcane' },
         ],
-        nextNodeId: 'orla_early_spark_challenge',
+        nextNodeId: 'orla_assign_brazier',
       },
       {
         id: 'orla_early_leave',
@@ -154,67 +149,46 @@ export const SALTWOOD_COAST_DIALOGUE_RULES: DialogueRule[] = [
     ],
   },
   {
-    id: 'orla_early_spark_challenge',
+    id: 'orla_assign_brazier',
     speaker: 'npc_orla',
     priority: 1,
     isFollowupNode: true,
-    textKey: 'dlg.orla.sparkChallenge.text',
+    textKey: 'dlg.orla.assignBrazier.text',
     choices: [
       {
-        id: 'orla_early_focus_drill',
-        labelKey: 'dlg.orla.choice.focusDrill',
+        id: 'orla_assign_brazier_ok',
+        labelKey: 'dlg.orla.choice.willLightBrazier',
         tag: 'action',
-        effects: [{ type: 'set', fact: 'saltwood.orlaTrialDone', value: true }],
-        nextNodeId: 'orla_trial_passed',
+        nextNodeId: null,
       },
       {
-        id: 'orla_early_hit_brazier',
-        labelKey: 'dlg.orla.choice.castAtBrazier',
-        tag: 'leave',
-        nextNodeId: null,
+        id: 'orla_assign_sixth',
+        labelKey: 'dlg.orla.choice.askSixth',
+        tag: 'lead',
+        when: [{ fact: 'vault1.twistWitnessed', op: 'eq', value: true }],
+        nextNodeId: 'orla_sixth_note',
       },
     ],
   },
   {
-    id: 'orla_awaiting_spark',
+    id: 'orla_brazier_proved',
     speaker: 'npc_orla',
-    priority: 68,
+    priority: 74,
     when: [
       { fact: 'saltwood.metOrla', op: 'eq', value: true },
-      { fact: 'saltwood.orlaTrialDone', op: 'neq', value: true },
+      { fact: 'saltwood.lesson1Done', op: 'neq', value: true },
+      { fact: 'saltwood.enclaveBrazierLit', op: 'eq', value: true },
     ],
-    textKey: 'dlg.orla.awaitingSpark.text',
+    textKey: 'dlg.orla.brazierProved.text',
     choices: [
       {
-        id: 'orla_await_drill',
-        labelKey: 'dlg.orla.choice.focusDrill',
-        tag: 'action',
-        effects: [{ type: 'set', fact: 'saltwood.orlaTrialDone', value: true }],
-        nextNodeId: 'orla_trial_passed',
-      },
-      {
-        id: 'orla_await_brazier',
-        labelKey: 'dlg.orla.choice.castAtBrazier',
-        tag: 'leave',
-        nextNodeId: null,
-      },
-    ],
-  },
-  {
-    id: 'orla_trial_passed',
-    speaker: 'npc_orla',
-    priority: 1,
-    isFollowupNode: true,
-    textKey: 'dlg.orla.trialPassed.text',
-    choices: [
-      {
-        id: 'orla_trial_to_l1',
-        labelKey: 'dlg.orla.choice.beginLesson1',
+        id: 'orla_claim_staff',
+        labelKey: 'dlg.orla.choice.claimStaff',
         tag: 'action',
         nextNodeId: 'orla_lesson1_grant',
       },
       {
-        id: 'orla_trial_later',
+        id: 'orla_claim_later',
         labelKey: 'dlg.common.later',
         tag: 'leave',
         nextNodeId: null,
@@ -222,24 +196,28 @@ export const SALTWOOD_COAST_DIALOGUE_RULES: DialogueRule[] = [
     ],
   },
   {
-    id: 'orla_sixth_note',
+    id: 'orla_await_brazier',
     speaker: 'npc_orla',
-    priority: 1,
-    isFollowupNode: true,
-    textKey: 'dlg.orla.sixthNote.text',
+    priority: 72,
+    when: [
+      { fact: 'saltwood.metOrla', op: 'eq', value: true },
+      { fact: 'saltwood.lesson1Done', op: 'neq', value: true },
+      { fact: 'saltwood.enclaveBrazierLit', op: 'neq', value: true },
+    ],
+    textKey: 'dlg.orla.awaitBrazier.text',
     choices: [
       {
-        id: 'orla_sixth_to_lesson',
-        labelKey: 'dlg.orla.choice.beginLesson1',
-        tag: 'action',
-        when: [{ fact: 'saltwood.lesson1Done', op: 'neq', value: true }],
-        nextNodeId: 'orla_lesson1_grant',
-      },
-      {
-        id: 'orla_sixth_done',
-        labelKey: 'dlg.common.understood',
+        id: 'orla_await_brazier_ok',
+        labelKey: 'dlg.orla.choice.willLightBrazier',
         tag: 'leave',
         nextNodeId: null,
+      },
+      {
+        id: 'orla_await_sixth',
+        labelKey: 'dlg.orla.choice.askSixth',
+        tag: 'lead',
+        when: [{ fact: 'vault1.twistWitnessed', op: 'eq', value: true }],
+        nextNodeId: 'orla_sixth_note',
       },
     ],
   },
@@ -257,14 +235,52 @@ export const SALTWOOD_COAST_DIALOGUE_RULES: DialogueRule[] = [
     ],
     choices: [
       {
-        id: 'orla_l1_next',
-        labelKey: 'dlg.orla.choice.readyLesson2',
+        id: 'orla_l1_go_drill',
+        labelKey: 'dlg.orla.choice.goTestDummy',
+        tag: 'action',
+        nextNodeId: null,
+      },
+    ],
+  },
+  {
+    id: 'orla_dummy_proved',
+    speaker: 'npc_orla',
+    priority: 68,
+    when: [
+      { fact: 'saltwood.lesson1Done', op: 'eq', value: true },
+      { fact: 'saltwood.lesson2Done', op: 'neq', value: true },
+      { fact: 'saltwood.staffDummyHits', op: 'gte', value: 3 },
+    ],
+    textKey: 'dlg.orla.dummyProved.text',
+    choices: [
+      {
+        id: 'orla_learn_lance',
+        labelKey: 'dlg.orla.choice.learnRuneLance',
         tag: 'action',
         nextNodeId: 'orla_lesson2_grant',
       },
       {
-        id: 'orla_l1_leave',
-        labelKey: 'dlg.common.testFirst',
+        id: 'orla_lance_later',
+        labelKey: 'dlg.common.later',
+        tag: 'leave',
+        nextNodeId: null,
+      },
+    ],
+  },
+  {
+    id: 'orla_await_dummy',
+    speaker: 'npc_orla',
+    priority: 66,
+    when: [
+      { fact: 'saltwood.lesson1Done', op: 'eq', value: true },
+      { fact: 'saltwood.lesson2Done', op: 'neq', value: true },
+      { fact: 'saltwood.staffDummyHits', op: 'lt', value: 3 },
+    ],
+    textKey: 'dlg.orla.awaitDummy.text',
+    choices: [
+      {
+        id: 'orla_await_dummy_ok',
+        labelKey: 'dlg.orla.choice.goTestDummy',
         tag: 'leave',
         nextNodeId: null,
       },
@@ -283,14 +299,33 @@ export const SALTWOOD_COAST_DIALOGUE_RULES: DialogueRule[] = [
     ],
     choices: [
       {
-        id: 'orla_l2_next',
-        labelKey: 'dlg.orla.choice.readyLesson3',
+        id: 'orla_l2_gather',
+        labelKey: 'dlg.orla.choice.willBringShards',
         tag: 'action',
+        nextNodeId: null,
+      },
+    ],
+  },
+  {
+    id: 'orla_reagent_ward',
+    speaker: 'npc_orla',
+    priority: 62,
+    when: [
+      { fact: 'saltwood.lesson2Done', op: 'eq', value: true },
+      { fact: 'saltwood.lesson3Done', op: 'neq', value: true },
+    ],
+    textKey: 'dlg.orla.reagentWard.text',
+    choices: [
+      {
+        id: 'orla_offer_shards',
+        labelKey: 'dlg.orla.choice.offerShards',
+        tag: 'action',
+        itemCost: { itemId: 'mat_runeshard', qty: 2 },
         nextNodeId: 'orla_lesson3_grant',
       },
       {
-        id: 'orla_l2_leave',
-        labelKey: 'dlg.common.testFirst',
+        id: 'orla_shards_later',
+        labelKey: 'dlg.orla.choice.gatherMoreShards',
         tag: 'leave',
         nextNodeId: null,
       },
@@ -318,99 +353,15 @@ export const SALTWOOD_COAST_DIALOGUE_RULES: DialogueRule[] = [
     ],
   },
   {
-    id: 'orla_hub_lesson1',
+    id: 'orla_sixth_note',
     speaker: 'npc_orla',
-    priority: 62,
-    when: [
-      { fact: 'saltwood.metOrla', op: 'eq', value: true },
-      { fact: 'saltwood.orlaTrialDone', op: 'eq', value: true },
-      { fact: 'saltwood.lesson1Done', op: 'neq', value: true },
-    ],
-    textKey: 'dlg.orla.hubTraining.text',
+    priority: 1,
+    isFollowupNode: true,
+    textKey: 'dlg.orla.sixthNote.text',
     choices: [
       {
-        id: 'orla_hub_l1',
-        labelKey: 'dlg.orla.choice.beginLesson1',
-        tag: 'action',
-        nextNodeId: 'orla_lesson1_grant',
-      },
-      {
-        id: 'orla_hub_l1_leave',
-        labelKey: 'dlg.common.later',
-        tag: 'leave',
-        nextNodeId: null,
-      },
-    ],
-  },
-  {
-    id: 'orla_hub_lesson2',
-    speaker: 'npc_orla',
-    priority: 61,
-    when: [
-      { fact: 'saltwood.metOrla', op: 'eq', value: true },
-      { fact: 'saltwood.lesson1Done', op: 'eq', value: true },
-      { fact: 'saltwood.lesson2Done', op: 'neq', value: true },
-    ],
-    textKey: 'dlg.orla.hubTraining.text',
-    choices: [
-      {
-        id: 'orla_hub_l2',
-        labelKey: 'dlg.orla.choice.readyLesson2',
-        tag: 'action',
-        nextNodeId: 'orla_lesson2_grant',
-      },
-      {
-        id: 'orla_hub_l2_leave',
-        labelKey: 'dlg.common.later',
-        tag: 'leave',
-        nextNodeId: null,
-      },
-    ],
-  },
-  {
-    id: 'orla_hub_lesson3',
-    speaker: 'npc_orla',
-    priority: 60,
-    when: [
-      { fact: 'saltwood.metOrla', op: 'eq', value: true },
-      { fact: 'saltwood.lesson2Done', op: 'eq', value: true },
-      { fact: 'saltwood.lesson3Done', op: 'neq', value: true },
-    ],
-    textKey: 'dlg.orla.hubTraining.text',
-    choices: [
-      {
-        id: 'orla_hub_l3',
-        labelKey: 'dlg.orla.choice.readyLesson3',
-        tag: 'action',
-        nextNodeId: 'orla_lesson3_grant',
-      },
-      {
-        id: 'orla_hub_l3_leave',
-        labelKey: 'dlg.common.later',
-        tag: 'leave',
-        nextNodeId: null,
-      },
-    ],
-  },
-  {
-    id: 'orla_idle_trained',
-    speaker: 'npc_orla',
-    priority: 40,
-    when: [
-      { fact: 'saltwood.metOrla', op: 'eq', value: true },
-      { fact: 'saltwood.lesson3Done', op: 'eq', value: true },
-    ],
-    textKey: 'dlg.orla.idleTrained.text',
-    choices: [
-      {
-        id: 'orla_idle_ask_sixth',
-        labelKey: 'dlg.orla.choice.askSixth',
-        tag: 'lead',
-        nextNodeId: 'orla_sixth_note',
-      },
-      {
-        id: 'orla_idle_leave',
-        labelKey: 'dlg.common.later',
+        id: 'orla_sixth_done',
+        labelKey: 'dlg.common.understood',
         tag: 'leave',
         nextNodeId: null,
       },

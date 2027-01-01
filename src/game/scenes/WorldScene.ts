@@ -578,12 +578,14 @@ export class WorldScene extends Phaser.Scene {
     const liveFacts = store.getLiveFacts();
     for (const pr of this.mapDef.props) {
       if (!pr.onRuneHitFact) continue;
+      if (pr.onRuneHitElement && pr.onRuneHitElement !== element) continue;
       const px = pr.tileX * TILE_SIZE + 8;
       const py = pr.tileY * TILE_SIZE + 8;
       if (Phaser.Math.Distance.Between(x, y, px, py) <= 26) {
         if (liveFacts[pr.onRuneHitFact] !== true) {
           store.setFact(pr.onRuneHitFact, true);
           audioSystem.playRune(element);
+          audioSystem.playLootChime();
           if (pr.onRuneHitToastKey) {
             store.pushToast(this.tr(pr.onRuneHitToastKey), 'clue');
           }
@@ -869,7 +871,7 @@ export class WorldScene extends Phaser.Scene {
       img.setDepth(isFlatFloorProp ? 2 : pr.kind === 'stone_arch' || pr.kind === 'harbor_arch_stub' ? py + 12 : py);
 
       if (pr.kind === 'training_dummy') {
-        this.trainingDummy = { x: px, y: py, sprite: img };
+        this.trainingDummy = { x: px, y: py, sprite: img, drill: pr.dummyDrill };
       }
 
       if (isAnimated) {

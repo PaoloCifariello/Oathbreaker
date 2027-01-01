@@ -368,6 +368,7 @@ export const CORE_IT: LocaleDictionary = {
   'combat.riposte': 'CONTRATTACCO!',
   'combat.aegisWard': 'EGIDA!',
   'combat.warded': 'PARATO!',
+  'combat.equipStaff': 'USA IL BASTONE',
   'combat.backstab': 'ALLE SPALLE!',
   'combat.marked': 'MARCHIATO!',
   'combat.vfxTier': 'VFX Abilità',

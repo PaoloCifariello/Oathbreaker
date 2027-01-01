@@ -365,7 +365,17 @@ export interface PropDef {
   gratePackKey?: string;
   /** Optional pack fact set when hit by a cast Q Rune (e.g. courtyard spark drill) */
   onRuneHitFact?: string;
+  /** Optional elemental filter required to trigger onRuneHitFact (e.g. 'fire') */
+  onRuneHitElement?: Exclude<RuneElement, 'none'>;
   onRuneHitToastKey?: string;
+  /** Optional training-dummy drill progress counter (e.g. 3/3 Focus Pulse hits) */
+  dummyDrill?: {
+    fact: string;
+    targetCount: number;
+    requireAnimStyle?: WeaponAnimStyle;
+    requireFocusPulse?: boolean;
+    completeToastKey?: string;
+  };
   examineTitle?: string;
   examineText?: string;
   dialogueId?: string;

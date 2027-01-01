@@ -26,7 +26,11 @@ export function DialogueOverlay() {
   const activeDialogue = useGameStore((s) => s.activeDialogue);
   const playerName = useGameStore((s) => s.playerName);
   const gold = useGameStore((s) => s.gold);
+  const inventory = useGameStore((s) => s.inventory);
   const getLiveFacts = useGameStore((s) => s.getLiveFacts);
+
+  const getOwnedQty = (itemId: string): number =>
+    inventory.filter((i) => i.itemId === itemId).reduce((sum, i) => sum + i.qty, 0);
   const selectChoice = useGameStore((s) => s.selectDialogueChoice);
   const closeDialogue = useGameStore((s) => s.closeDialogue);
 
@@ -58,6 +62,12 @@ export function DialogueOverlay() {
       if (num >= 1 && num <= visibleChoices.length) {
         const chosen = visibleChoices[num - 1];
         if (chosen?.goldCost && gold < chosen.goldCost) return;
+        if (chosen?.itemCost) {
+          const owned = inventory
+            .filter((i) => i.itemId === chosen.itemCost!.itemId)
+            .reduce((sum, i) => sum + i.qty, 0);
+          if (owned < chosen.itemCost.qty) return;
+        }
         e.preventDefault();
         audioSystem.playUiBlip();
         selectChoice(num - 1);
@@ -65,7 +75,7 @@ export function DialogueOverlay() {
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [rule, visibleChoices, gold, selectChoice, closeDialogue]);
+  }, [rule, visibleChoices, gold, inventory, selectChoice, closeDialogue]);
 
   if (!rule || !npc) return null;
 
@@ -93,7 +103,12 @@ export function DialogueOverlay() {
         <div className="dialogue-choices">
           {visibleChoices.map((choice, idx) => {
             const tagCls = choice.tag ? TAG_CLASSES[choice.tag] : null;
-            const cantAfford = Boolean(choice.goldCost && gold < choice.goldCost);
+            const cantAffordGold = Boolean(choice.goldCost && gold < choice.goldCost);
+            const ownedItemQty = choice.itemCost ? getOwnedQty(choice.itemCost.itemId) : 0;
+            const cantAffordItem = Boolean(
+              choice.itemCost && ownedItemQty < choice.itemCost.qty,
+            );
+            const cantAfford = cantAffordGold || cantAffordItem;
             return (
               <button
                 key={`${rule.id}_${idx}`}
@@ -112,8 +127,13 @@ export function DialogueOverlay() {
                 <span className="choice-num">{idx + 1}</span>
                 <span className="choice-text">{t(choice.labelKey, { playerName })}</span>
                 {choice.goldCost && (
-                  <span className={`choice-cost ${cantAfford ? 'unaffordable' : ''}`}>
+                  <span className={`choice-cost ${cantAffordGold ? 'unaffordable' : ''}`}>
                     {choice.goldCost}g
+                  </span>
+                )}
+                {choice.itemCost && (
+                  <span className={`choice-cost ${cantAffordItem ? 'unaffordable' : ''}`}>
+                    {ownedItemQty}/{choice.itemCost.qty}
                   </span>
                 )}
                 {choice.tag && tagCls && (

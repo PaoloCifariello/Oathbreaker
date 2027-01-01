@@ -42,6 +42,13 @@ export interface TrainingDummyTarget {
   x: number;
   y: number;
   sprite: Phaser.GameObjects.Image;
+  drill?: {
+    fact: string;
+    targetCount: number;
+    requireAnimStyle?: WeaponAnimStyle;
+    requireFocusPulse?: boolean;
+    completeToastKey?: string;
+  };
 }
 
 export interface StealthWorldContext {
@@ -116,6 +123,8 @@ interface ActiveProjectile {
   postureDamage: number;
   element: RuneElement;
   fromRune: boolean;
+  fromStaff?: boolean;
+  isFocusPulse?: boolean;
   tier: AbilityVfxTier;
   piercing: boolean;
   hitEnemyIds: Set<string>;
@@ -647,8 +656,13 @@ export class ActionCombatSystem {
 
   /** Begin a multi-phase animated weapon attack (windup -> active smear -> follow-through) */
   tryPrimaryAttack(aimWorldX?: number, aimWorldY?: number): boolean {
+    const dummy = this.stealthCtx?.trainingDummy;
+    const nearPracticeDummy = Boolean(
+      dummy &&
+        Phaser.Math.Distance.Between(this.player.x, this.player.y, dummy.x, dummy.y) <= 124,
+    );
     if (
-      this.isSafeZone ||
+      (this.isSafeZone && !nearPracticeDummy) ||
       this.attackCooldownMs > 0 ||
       this.pendingAttack ||
       this.rollActiveMs > 0 ||
@@ -798,9 +812,11 @@ export class ActionCombatSystem {
       const spreadAngles = tier === 3 ? [-0.22, 0, 0.22] : tier === 2 ? [-0.1, 0.1] : [0];
       const baseAngle = Math.atan2(atk.dy, atk.dx);
       const staffBaseDmg = stats.attack + Math.round(stats.runePower * 0.9);
+      let isFocusPulse = false;
       if (isStaff) {
         this.staffSwingCount += 1;
-        if (this.staffSwingCount % 2 === 0) {
+        if (this.staffSwingCount % 2 === 0 && st.unlockedTechniques.includes('tech_staff_focus')) {
+          isFocusPulse = true;
           this.arcaneTechniques.triggerFocusPulse();
         }
       }
@@ -813,6 +829,9 @@ export class ActionCombatSystem {
           .image(Math.round(this.player.x + Math.cos(a) * 10), Math.round(this.player.y - 10 + Math.sin(a) * 10), tex)
           .setDepth(atk.dir === 'up' ? this.player.y - 2 : this.player.y + 6)
           .setRotation(a);
+        if (isFocusPulse) {
+          proj.setTint(0x7ce6ff);
+        }
         this.projectiles.push({
           sprite: proj,
           vx,
@@ -824,6 +843,8 @@ export class ActionCombatSystem {
           postureDamage: atk.isRiposte ? 3 : 1,
           element: stats.weaponRune,
           fromRune: false,
+          fromStaff: isStaff,
+          isFocusPulse,
           tier,
           piercing: tier >= 2 || atk.isRiposte,
           hitEnemyIds: new Set(),
@@ -1079,7 +1100,10 @@ export class ActionCombatSystem {
     useGameStore.getState().setTechniqueCooldowns(out);
   }
 
-  private hitTrainingDummy(isBackstabPractice: boolean): void {
+  private hitTrainingDummy(
+    isBackstabPractice: boolean,
+    opts?: { fromStaff?: boolean; isFocusPulse?: boolean },
+  ): void {
     const dummy = this.stealthCtx?.trainingDummy;
     if (!dummy) return;
     this.scene.tweens.add({
@@ -1090,6 +1114,53 @@ export class ActionCombatSystem {
       repeat: 1,
       onComplete: () => dummy.sprite.setAngle(0),
     });
+
+    if (dummy.drill) {
+      const st = useGameStore.getState();
+      const live = st.getLiveFacts();
+      const curRaw = live[dummy.drill.fact];
+      const curCount = typeof curRaw === 'number' ? curRaw : 0;
+      if (curCount < dummy.drill.targetCount) {
+        const styleOk =
+          !dummy.drill.requireAnimStyle ||
+          (dummy.drill.requireAnimStyle === 'staff' && Boolean(opts?.fromStaff));
+        const pulseOk = !dummy.drill.requireFocusPulse || Boolean(opts?.isFocusPulse);
+        if (styleOk && pulseOk) {
+          const next = Math.min(dummy.drill.targetCount, curCount + 1);
+          st.setFact(dummy.drill.fact, next);
+          audioSystem.playRune('frost');
+          this.spawnPixelRingBurst(dummy.x, dummy.y - 12, 22, 0x45b8d4, 0xdffbff, 8);
+          this.spawnFloatingText(
+            dummy.x,
+            dummy.y - 36,
+            `${next}/${dummy.drill.targetCount}`,
+            '#7ce6ff',
+          );
+          if (next >= dummy.drill.targetCount) {
+            audioSystem.playLootChime();
+            if (dummy.drill.completeToastKey) {
+              st.pushToast(
+                translate(dummy.drill.completeToastKey, st.locale, st.bodyFrame),
+                'clue',
+              );
+            }
+          }
+          return;
+        }
+        if (!styleOk && dummy.drill.requireAnimStyle === 'staff' && st.unlockedTechniques.includes('tech_staff_focus')) {
+          this.callbacks.onAudioEvent?.('hit');
+          this.spawnDustBurst(dummy.x, dummy.y - 10, 0xe8d9be, 4);
+          this.spawnFloatingText(
+            dummy.x,
+            dummy.y - 34,
+            this.callout('combat.equipStaff', 'EQUIP STAFF'),
+            '#f2c95c',
+          );
+          return;
+        }
+      }
+    }
+
     if (isBackstabPractice) {
       audioSystem.playEvent('backstab_crit');
       this.spawnPixelRingBurst(dummy.x, dummy.y - 12, 22, 0xa864f5, 0xffe27a, 8);
@@ -1101,7 +1172,7 @@ export class ActionCombatSystem {
       );
     } else {
       this.callbacks.onAudioEvent?.('hit');
-      this.spawnDustBurst(dummy.x, dummy.y - 10, 0xe8d9be, 5);
+      this.spawnDustBurst(dummy.x, dummy.y - 10, opts?.fromStaff ? 0x7ce6ff : 0xe8d9be, 5);
     }
   }
 
@@ -2468,6 +2539,18 @@ export class ActionCombatSystem {
       if (!destroy && p.fromRune && (p.element === 'fire' || p.element === 'frost')) {
         if (this.callbacks.onRuneProjectileStep?.(p.element, p.sprite.x, p.sprite.y)) {
           destroy = true;
+        }
+      }
+
+      if (!destroy && this.stealthCtx?.trainingDummy && !p.hitEnemyIds.has('__training_dummy__')) {
+        const d = this.stealthCtx.trainingDummy;
+        if (Phaser.Math.Distance.Between(p.sprite.x, p.sprite.y, d.x, d.y - 10) <= 18) {
+          p.hitEnemyIds.add('__training_dummy__');
+          this.hitTrainingDummy(false, {
+            fromStaff: p.fromStaff,
+            isFocusPulse: p.isFocusPulse,
+          });
+          if (!p.piercing) destroy = true;
         }
       }
 

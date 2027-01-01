@@ -1292,6 +1292,13 @@ export const useGameStore = create<GameState>((set, get) => {
         audioSystem.playCoin();
         get().pushToast(tr('toast.goldLoss', { amount: chosen.goldCost }), 'gold');
       }
+      if (chosen.itemCost && chosen.itemCost.qty > 0) {
+        const ownedQty = s.inventory
+          .filter((i) => i.itemId === chosen.itemCost!.itemId)
+          .reduce((sum, i) => sum + i.qty, 0);
+        if (ownedQty < chosen.itemCost.qty) return;
+        get().removeItemQty(chosen.itemCost.itemId, chosen.itemCost.qty);
+      }
 
       if (chosen.effects?.length) {
         get().applyEffects(chosen.effects);

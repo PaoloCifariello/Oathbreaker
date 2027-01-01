@@ -60,6 +60,8 @@ export interface DialogueRuleChoice {
   tag?: SemanticChoiceTag;
   /** Optional gold cost — cleanly disables choice if player gold < goldCost */
   goldCost?: number;
+  /** Optional item reagent cost — cleanly disables choice if player owns fewer than qty */
+  itemCost?: { itemId: string; qty: number };
   when?: FactPredicate[];
   nextNodeId?: string | null;
   effects?: NarrativeEffect[];
