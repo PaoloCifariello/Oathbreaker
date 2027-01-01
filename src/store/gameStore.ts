@@ -200,6 +200,7 @@ export interface GameState {
   setAppearance: (patch: Partial<CharacterAppearance>) => void;
   setPlayerName: (name: string) => void;
   beginAdventure: () => void;
+  startDevPlayPrologue: () => void;
   startDevPostVault1: () => void;
   startDevShadowCellar: () => void;
   startDevSaltwoodCoast: () => void;
@@ -630,6 +631,8 @@ export const useGameStore = create<GameState>((set, get) => {
         -1,
       );
       const nextStyle = deriveStyleTag(fresh.inventory, fresh.equipped);
+      pendingSceneStart = null;
+      sceneDirector.stop();
       gameEvents.emit('player:appearanceChanged', synced);
       set({
         screen: 'playing',
@@ -640,6 +643,7 @@ export const useGameStore = create<GameState>((set, get) => {
         maxHp: 60,
         currentMapId: 'alderbrook',
         spawnPointId: 'south_gate',
+        timeOfDay: 'dusk',
         inventory: fresh.inventory,
         equipped: fresh.equipped,
         appearance: synced,
@@ -654,14 +658,27 @@ export const useGameStore = create<GameState>((set, get) => {
         isCrouching: false,
         stealthVisibility: 'standing',
         techniqueCooldowns: {},
+        activeDialogue: null,
+        activeScene: null,
+        activeModal: null,
         activeShopId: null,
         inventoryTab: 'all',
-        facts: {},
+        facts: {
+          'prologue.stage': 'dusk_arrival',
+        },
         dialogueTurn: 0,
         ruleLastPlayedTurn: {},
         lastDialogueMatch: null,
         flags: {},
         clues: [],
+        affinities: {
+          npc_sera: 0,
+          npc_rowan: 0,
+          npc_maren: 0,
+          npc_mirella: 0,
+          npc_bram: 0,
+          npc_corin: 0,
+        },
         packs: buildDefaultPackStates(),
         quests: {
           mq_ironbound_silence: {
@@ -672,11 +689,97 @@ export const useGameStore = create<GameState>((set, get) => {
           },
         },
         trackedQuestId: 'mq_ironbound_silence',
-        examineNotice: {
-          title: tr('notice.arrival.title'),
-          text: tr('notice.arrival.text'),
-        },
+        examineNotice: null,
       });
+      pendingSceneStart = { sequenceId: 'seq_alderbrook_prologue' };
+      gameEvents.emit('world:travel', { mapId: 'alderbrook', spawnId: 'south_gate' });
+    },
+
+    startDevPlayPrologue: () => {
+      const state = get();
+      const cleanName = state.playerName.trim() || 'Traveler';
+      const fresh = makeStarterInventory();
+      const starterTunicTint = state.appearance.outfitColorIndex ?? 0;
+      const synced = computeSyncedAppearance(
+        {
+          ...DEFAULT_APPEARANCE,
+          bodyFrame: state.bodyFrame,
+          skinIndex: state.appearance.skinIndex,
+          hairStyle: state.appearance.hairStyle,
+          hairColorIndex: state.appearance.hairColorIndex,
+          eyeColorIndex: state.appearance.eyeColorIndex,
+          outfitColorIndex: starterTunicTint,
+        },
+        fresh.inventory,
+        fresh.equipped,
+        starterTunicTint,
+        -1,
+      );
+      pendingSceneStart = null;
+      sceneDirector.stop();
+      gameEvents.emit('player:appearanceChanged', synced);
+      set({
+        screen: 'playing',
+        devSaveMode: true,
+        playerName: cleanName,
+        gold: 65,
+        hp: 60,
+        maxHp: 60,
+        currentMapId: 'alderbrook',
+        spawnPointId: 'south_gate',
+        timeOfDay: 'dusk',
+        inventory: fresh.inventory,
+        equipped: fresh.equipped,
+        appearance: synced,
+        styleTag: deriveStyleTag(fresh.inventory, fresh.equipped),
+        tunicDyeIndex: starterTunicTint,
+        cloakDyeIndex: -1,
+        unlockedRunes: [],
+        activeRune: 'none',
+        unlockedTechniques: [],
+        equippedTechniques: [null, null, null],
+        techniqueTiers: {},
+        isCrouching: false,
+        stealthVisibility: 'standing',
+        techniqueCooldowns: {},
+        activeDialogue: null,
+        activeScene: null,
+        activeModal: null,
+        activeShopId: null,
+        inventoryTab: 'all',
+        bossHud: null,
+        examineNotice: null,
+        facts: {
+          'prologue.stage': 'dusk_arrival',
+        },
+        dialogueTurn: 0,
+        ruleLastPlayedTurn: {},
+        lastDialogueMatch: null,
+        flags: {},
+        clues: [],
+        affinities: {
+          npc_sera: 0,
+          npc_rowan: 0,
+          npc_maren: 0,
+          npc_mirella: 0,
+          npc_bram: 0,
+          npc_corin: 0,
+        },
+        defeatedSpawns: {},
+        packs: buildDefaultPackStates(),
+        quests: {
+          mq_ironbound_silence: {
+            questId: 'mq_ironbound_silence',
+            currentStageId: 'gather_threads',
+            completed: false,
+            completedStageIds: [],
+          },
+        },
+        trackedQuestId: 'mq_ironbound_silence',
+      });
+      pendingSceneStart = { sequenceId: 'seq_alderbrook_prologue' };
+      gameEvents.emit('world:travel', { mapId: 'alderbrook', spawnId: 'south_gate' });
+      get().pushToast(tr('toast.devPlayPrologue'), 'clue');
     },
 
     startDevPostVault1: () => {
@@ -796,6 +899,7 @@ export const useGameStore = create<GameState>((set, get) => {
         'npc.npc_corin.met': true,
         'npc.npc_maren.met': true,
         'npc.npc_sera.met': true,
+        'prologue.stage': 'complete',
       };
 
       const devClueIds = [
@@ -811,6 +915,8 @@ export const useGameStore = create<GameState>((set, get) => {
         discoveredAt: id === 'clue_vault1_twist' ? 'Vault I' : 'Alderbrook',
       }));
 
+      pendingSceneStart = null;
+      sceneDirector.stop();
       gameEvents.emit('player:appearanceChanged', synced);
       set({
         screen: 'playing',
@@ -936,6 +1042,8 @@ export const useGameStore = create<GameState>((set, get) => {
         -1,
       );
 
+      pendingSceneStart = null;
+      sceneDirector.stop();
       gameEvents.emit('player:appearanceChanged', synced);
       set({
         screen: 'playing',
@@ -961,7 +1069,9 @@ export const useGameStore = create<GameState>((set, get) => {
         isCrouching: false,
         stealthVisibility: 'standing',
         techniqueCooldowns: {},
-        facts: {},
+        facts: {
+          'prologue.stage': 'complete',
+        },
         dialogueTurn: 0,
         ruleLastPlayedTurn: {},
         lastDialogueMatch: null,
@@ -1049,6 +1159,8 @@ export const useGameStore = create<GameState>((set, get) => {
         -1,
       );
 
+      pendingSceneStart = null;
+      sceneDirector.stop();
       gameEvents.emit('player:appearanceChanged', synced);
       set({
         screen: 'playing',
@@ -1078,6 +1190,7 @@ export const useGameStore = create<GameState>((set, get) => {
           'vault1.twistWitnessed': true,
           'flag.vault1_twist_witnessed': true,
           'npc.npc_maren.met': true,
+          'prologue.stage': 'complete',
         },
         dialogueTurn: 0,
         ruleLastPlayedTurn: {},
@@ -1206,6 +1319,7 @@ export const useGameStore = create<GameState>((set, get) => {
 
     skipActiveScene: () => {
       pendingSceneStart = null;
+      set({ activeDialogue: null, activeModal: null, examineNotice: null });
       sceneDirector.skip();
     },
 

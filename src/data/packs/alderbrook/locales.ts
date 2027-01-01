@@ -76,6 +76,14 @@ export const ALDERBROOK_LOCALES = {
       'bark.maren.alderbrook_hum': 'Brook\'s louder today. Like iron humming under mud.',
       'bark.maren.harbor_salt': 'Salt in my ink, salt in my boots. Lovely.',
 
+      // Prologue Beat 1 (Dusk Arrival -> Copper Kettle Check-In)
+      'prologue.caption.dusk': 'Alderbrook at dusk. Apple smoke, wet cobbles, and one quiet watchtower.',
+      'prologue.obj.dusk': 'Get a room at The Copper Kettle',
+      'prologue.mirella.checkin_1': 'Dusty boots and a tight purse. I\'m Mirella--last loft\'s yours for three copper.',
+      'prologue.choice.checkin_pay': '"Fair enough. Busy night?"',
+      'prologue.choice.checkin_dry': '"Three copper for straw? Bold."',
+      'prologue.mirella.checkin_2': 'Packed since the north tremor. Room Two went to a hooded quiet sort--paid in copper. Sleep while it\'s calm.',
+
       // -----------------------------------------------------------------------
       // DIALOGUES — ROWAN HALE
       // -----------------------------------------------------------------------
@@ -448,6 +456,14 @@ export const ALDERBROOK_LOCALES = {
       'bark.mirella.dusk_gossip': 'Lanterne accese, lingue sciolte. L\'ora migliore per le voci.',
       'bark.maren.alderbrook_hum': 'Il ruscello oggi romba. Sembra ferro sotto il fango.',
       'bark.maren.harbor_salt': 'Sale nell\'inchiostro, sale negli stivali. Meraviglia.',
+
+      // Prologue Beat 1 (Dusk Arrival -> Copper Kettle Check-In)
+      'prologue.caption.dusk': 'Alderbrook al tramonto. Fumo di melo, ciottoli umidi e una torre silenziosa.',
+      'prologue.obj.dusk': 'Cerca una stanza al Paiolo di Rame',
+      'prologue.mirella.checkin_1': 'Stivali impolverati e borsa leggera. Sono Mirella: l\'ultima soffitta è tua per tre rami.',
+      'prologue.choice.checkin_pay': '"Affare fatto. Serata piena?"',
+      'prologue.choice.checkin_dry': '"Tre rami per la paglia? Coraggiosa."',
+      'prologue.mirella.checkin_2': 'Pieno dalla scossa a nord. La Stanza Due è di un tipo incappucciato, pagata in rame. Dormi finché c\'è quiete.',
 
       // -----------------------------------------------------------------------
       // DIALOGUES — ROWAN HALE

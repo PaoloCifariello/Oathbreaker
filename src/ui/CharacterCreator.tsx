@@ -33,6 +33,7 @@ export function CharacterCreator() {
   const setBodyFrame = useGameStore((s) => s.setBodyFrame);
   const setStarterTunicColor = useGameStore((s) => s.setStarterTunicColor);
   const beginAdventure = useGameStore((s) => s.beginAdventure);
+  const startDevPlayPrologue = useGameStore((s) => s.startDevPlayPrologue);
   const startDevPostVault1 = useGameStore((s) => s.startDevPostVault1);
   const startDevShadowCellar = useGameStore((s) => s.startDevShadowCellar);
   const startDevSaltwoodCoast = useGameStore((s) => s.startDevSaltwoodCoast);
@@ -380,6 +381,14 @@ export function CharacterCreator() {
             <div className="creator-footer">
               {isDev && (
                 <>
+                  <button
+                    type="button"
+                    className="btn-dev-jump"
+                    title="Replay Prologue Beat 1 in an isolated dev session without overwriting your manual save"
+                    onClick={() => startDevPlayPrologue()}
+                  >
+                    ☾ {t('creator.devPlayPrologue')}
+                  </button>
                   <button
                     type="button"
                     className="btn-dev-jump"

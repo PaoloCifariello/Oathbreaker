@@ -566,6 +566,7 @@ export const ALDERBROOK_MAP: MapDefinition = {
       tileX: 9,
       tileY: 10,
       facing: 'down',
+      when: [{ fact: 'prologue.stage', op: 'neq', value: 'dusk_arrival' }],
       timeAnchors: {
         day: {
           x: 9,

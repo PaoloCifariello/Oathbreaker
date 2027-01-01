@@ -101,8 +101,8 @@ export function SceneDirectorOverlay() {
         }}
       />
 
-      {/* Styled 1-click Skip Scene button (always above fade curtain, never overlaps HUD bar) */}
-      {activeScene.canSkip && !activeModal && (
+      {/* Styled 1-click Skip Scene button (always above fade curtain, never overlaps HUD bar or dialogues) */}
+      {activeScene.canSkip && !activeModal && !activeDialogue && (
         <button
           type="button"
           className={`hud-btn scene-skip-btn ${activeScene.inputLocked ? 'is-locked' : 'is-playable'}`}

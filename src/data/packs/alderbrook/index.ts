@@ -1,12 +1,14 @@
 import { registerLocaleSlice } from '@/i18n';
 import { registerAssetPack } from '@/systems/assets';
 import { registerDialogueRules } from '@/systems/narrative';
+import { registerSceneSequence } from '@/systems/sceneDirector';
 import type { PackDefinition } from '@/types/game';
 import { ALDERBROOK_DIALOGUE_RULES } from './dialogues';
 import { ALDERBROOK_ENEMIES } from './enemies';
 import { ALDERBROOK_LOCALES } from './locales';
 import { ALDERBROOK_MAPS } from './maps';
 import { ALDERBROOK_NPCS } from './npcs';
+import { ALDERBROOK_PROLOGUE_SEQUENCE } from './prologueSequence';
 import { REGION1_QUESTS } from './quests';
 
 export const ALDERBROOK_PACK_ID = 'alderbrook';
@@ -16,9 +18,10 @@ export const ALDERBROOK_ASSET_MANIFESTS: string[] = [
   ...ALDERBROOK_ENEMIES.map((e) => `manifests/${e.id}.json`),
 ];
 
-// Register Alderbrook's declarative EN/IT dictionary, dialogue rules, and PNG/JSON sprite pack
+// Register Alderbrook's declarative EN/IT dictionary, dialogue rules, prologue sequence, and PNG/JSON sprite pack
 registerLocaleSlice(ALDERBROOK_PACK_ID, ALDERBROOK_LOCALES);
 registerDialogueRules(ALDERBROOK_PACK_ID, ALDERBROOK_DIALOGUE_RULES);
+registerSceneSequence(ALDERBROOK_PROLOGUE_SEQUENCE);
 registerAssetPack(ALDERBROOK_PACK_ID, ALDERBROOK_ASSET_MANIFESTS, 'alderbrook');
 
 /**

@@ -706,10 +706,14 @@ body,
 
 .scene-skip-btn.is-locked {
   top: 16px;
+  right: 16px;
 }
 
 .scene-skip-btn.is-playable {
-  top: 56px;
+  top: 14px;
+  left: 50%;
+  right: auto;
+  transform: translateX(-50%);
 }
 
 .scene-caption-backdrop {

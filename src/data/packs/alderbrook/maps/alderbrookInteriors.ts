@@ -263,7 +263,15 @@ export const INN_INTERIOR: MapDefinition = {
     { id: 'inn_shelf_2', kind: 'wall_shelf', tileX: 12, tileY: 2, solid: true },
     { id: 'inn_mat', kind: 'door_mat', tileX: 7, tileY: 10, solid: false },
   ],
-  npcs: [],
+  npcs: [
+    {
+      npcId: 'npc_mirella',
+      tileX: 9,
+      tileY: 4,
+      facing: 'down',
+      when: [{ fact: 'prologue.stage', op: 'eq', value: 'dusk_arrival' }],
+    },
+  ],
   wildlife: [],
   portals: [
     {

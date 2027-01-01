@@ -53,6 +53,7 @@ export function HudOverlay() {
   const setAudioSettings = useGameStore((s) => s.setAudioSettings);
   const closeExamine = useGameStore((s) => s.closeExamine);
   const saveToLocal = useGameStore((s) => s.saveToLocal);
+  const startDevPlayPrologue = useGameStore((s) => s.startDevPlayPrologue);
 
   const [trackerTucked, setTrackerTucked] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
@@ -345,25 +346,40 @@ export function HudOverlay() {
                 </label>
               </div>
               {isDev && (
-                <div className="popover-row">
-                  <span className="popover-label">{t('combat.vfxTier')}</span>
-                  <div className="lang-toggle-group">
-                    {([1, 2, 3] as const).map((tier) => (
-                      <button
-                        key={tier}
-                        type="button"
-                        className={`lang-btn ${abilityVfxTier === tier ? 'active' : ''}`}
-                        onMouseDown={keepCanvasFocus}
-                        onClick={() => {
-                          audioSystem.playUiBlip();
-                          setAbilityVfxTier(tier);
-                        }}
-                      >
-                        T{tier}
-                      </button>
-                    ))}
+                <>
+                  <div className="popover-row">
+                    <span className="popover-label">{t('combat.vfxTier')}</span>
+                    <div className="lang-toggle-group">
+                      {([1, 2, 3] as const).map((tier) => (
+                        <button
+                          key={tier}
+                          type="button"
+                          className={`lang-btn ${abilityVfxTier === tier ? 'active' : ''}`}
+                          onMouseDown={keepCanvasFocus}
+                          onClick={() => {
+                            audioSystem.playUiBlip();
+                            setAbilityVfxTier(tier);
+                          }}
+                        >
+                          T{tier}
+                        </button>
+                      ))}
+                    </div>
                   </div>
-                </div>
+                  <button
+                    type="button"
+                    className="popover-save-btn"
+                    onMouseEnter={() => audioSystem.playUiHover()}
+                    onMouseDown={keepCanvasFocus}
+                    onClick={() => {
+                      audioSystem.playUiBlip();
+                      setSettingsOpen(false);
+                      startDevPlayPrologue();
+                    }}
+                  >
+                    ☾ {t('creator.devPlayPrologue')}
+                  </button>
+                </>
               )}
             </div>
           )}
