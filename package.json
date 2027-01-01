@@ -8,6 +8,7 @@
     "build": "tsc --noEmit && vite build",
     "typecheck": "tsc --noEmit",
     "validate:narrative": "node scripts/runValidateNarrative.mjs",
+    "validate:world": "node scripts/runValidateWorld.mjs",
     "assets:export": "node scripts/assets/runExportAssets.mjs",
     "validate:assets": "node scripts/assets/runValidateAssets.mjs",
     "check:health": "node scripts/runCheckCodeHealth.mjs",

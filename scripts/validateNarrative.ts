@@ -27,6 +27,7 @@ import {
   getWorldMapNodeById,
   getWorldMapNodes,
 } from '@/systems/worldMap';
+import { validateWorldSpatial } from './validateWorld';
 
 const KEY_PATTERN = /^[a-z][a-z0-9_.-]+$/i;
 
@@ -176,6 +177,9 @@ for (const rule of allRules) {
     checkLocaleKey(choice.labelKey, `${cCtx}.labelKey`);
     checkPredicates(choice.when, cCtx);
     checkEffects(choice.effects, cCtx);
+    if (choice.itemCost && !ITEM_REGISTRY[choice.itemCost.itemId]) {
+      err(`[BROKEN_ITEM] ${cCtx}.itemCost: item "${choice.itemCost.itemId}" not found in ITEM_REGISTRY.`);
+    }
 
     if (choice.tag) {
       checkLocaleKey(`dlg.tag.${choice.tag}`, `${cCtx}.tag`);
@@ -286,17 +290,45 @@ for (const map of Object.values(MAP_REGISTRY)) {
 }
 
 // =============================================================================
-// 2b. SHOPS & DISCIPLINE TRACKS VALIDATION
+// 2b. SHOPS (ECONOMY CAP & NO DUPLICATE SLOTS) & DISCIPLINE TRACKS VALIDATION
 // =============================================================================
+const GEAR_SLOTS = new Set(['weapon', 'armor', 'headgear', 'cloak']);
+const STARTER_SHOP_ALLOWLIST = new Set(['tailor']);
+
 for (const shop of getAllRegisteredShops()) {
   const ctx = `Shop "${shop.id}" (${shop.packId})`;
   checkLocaleKey(shop.titleKey, `${ctx}.titleKey`);
   if (shop.greetingKey) {
     checkLocaleKey(shop.greetingKey, `${ctx}.greetingKey`);
   }
+  const slotCounts = new Map<string, string[]>();
+  let gearCount = 0;
+
   for (const itemId of shop.stockIds) {
-    if (!ITEM_REGISTRY[itemId]) {
+    const def = ITEM_REGISTRY[itemId];
+    if (!def) {
       err(`[BROKEN_SHOP_ITEM] ${ctx}: item "${itemId}" not found in ITEM_REGISTRY.`);
+      continue;
+    }
+    if (GEAR_SLOTS.has(def.slot)) {
+      gearCount += 1;
+      const list = slotCounts.get(def.slot) ?? [];
+      list.push(itemId);
+      slotCounts.set(def.slot, list);
+    }
+  }
+
+  const reportShopIssue = STARTER_SHOP_ALLOWLIST.has(shop.id) ? warn : err;
+  if (gearCount > 3) {
+    reportShopIssue(
+      `[SHOP_GEAR_CAP] ${ctx}: stocks ${gearCount} gear pieces (anti-bloat cap is <= 3).`,
+    );
+  }
+  for (const [slot, items] of slotCounts.entries()) {
+    if (items.length > 1) {
+      reportShopIssue(
+        `[SHOP_DUPLICATE_SLOT] ${ctx}: stocks ${items.length} competing "${slot}" pieces (${items.join(', ')}).`,
+      );
     }
   }
 }
@@ -410,21 +442,81 @@ for (const k of itKeys) {
 }
 
 // =============================================================================
-// 4. ASCII QUOTE / ENCODING CHECK (prevent curly quote / U+FFFD glyph boxes)
+// 4. ASCII QUOTE / ENCODING & NO DEV JARGON IN LIVE LOCALES
 // =============================================================================
 const BAD_QUOTE_RE = /[\u2018\u2019\u201C\u201D\uFFFD]/;
+const DEV_JARGON_RE = /\b(Pass\s+[A-Z]|Lesson\s+\d+|Lezione\s+\d+|TODO|WIP|placeholder)\b/i;
+const localeLookup = {
+  en: new Map(getAllLocaleEntries('en')),
+  it: new Map(getAllLocaleEntries('it')),
+};
+
 for (const locale of ['en', 'it'] as const) {
-  for (const [key, entry] of getAllLocaleEntries(locale)) {
+  for (const [key, entry] of localeLookup[locale].entries()) {
     const texts = typeof entry === 'string' ? [entry] : [entry.m, entry.f];
+    const isDevOnlyKey = key.startsWith('creator.dev') || key.startsWith('toast.dev');
     for (const txt of texts) {
       if (BAD_QUOTE_RE.test(txt)) {
         err(
           `[TYPOGRAPHIC_QUOTE] Locale "${locale}" key "${key}" contains a curly quote/apostrophe or replacement char — use straight ASCII ' or ".`,
         );
       }
+      if (!isDevOnlyKey) {
+        const jargonMatch = txt.match(DEV_JARGON_RE);
+        if (jargonMatch) {
+          err(
+            `[DEV_JARGON] Locale "${locale}" key "${key}" leaks dev/meta text ("${jargonMatch[0]}").`,
+          );
+        }
+      }
     }
   }
 }
+
+// =============================================================================
+// 5. NO PSYCHIC STRANGERS CHECK (entry rules using {playerName} must verify familiarity)
+// =============================================================================
+function hasFamiliarityPredicate(preds: FactPredicate[] | undefined): boolean {
+  if (!preds || preds.length === 0) return false;
+  return preds.some((p) => {
+    const isNegativeUnmet = p.op === 'neq' && p.value === true;
+    if (isNegativeUnmet) return false;
+    return (
+      /(\.met$|^saltwood\.met|known|^quest\.|^seen\.|^flag\.|^vault1\.|^shadow_cellar\.|^saltwood\.(lesson|enclave|staff|vault2)|\.trust$)/i.test(
+        p.fact,
+      )
+    );
+  });
+}
+
+function localeUsesPlayerName(key: string): boolean {
+  for (const locale of ['en', 'it'] as const) {
+    const entry = localeLookup[locale].get(key);
+    if (!entry) continue;
+    const texts = typeof entry === 'string' ? [entry] : [entry.m, entry.f];
+    if (texts.some((t) => t.includes('{playerName}'))) return true;
+  }
+  return false;
+}
+
+for (const rule of allRules) {
+  if (rule.isFollowupNode) continue;
+  if (!localeUsesPlayerName(rule.textKey)) continue;
+  if (hasFamiliarityPredicate(rule.when)) continue;
+  const msg = `[PSYCHIC_STRANGER] Rule "${rule.id}" (${rule.packId ?? 'unknown'}) interpolates {playerName} without a met/familiarity/quest condition.`;
+  if (rule.packId === 'alderbrook') {
+    warn(msg);
+  } else {
+    err(msg);
+  }
+}
+
+// =============================================================================
+// 6. SPATIAL MAP SANITY CHECK (bounds, impassable tiles, prop/lintel clips, portals)
+// =============================================================================
+const spatial = validateWorldSpatial(MAP_REGISTRY);
+for (const w of spatial.warnings) warn(w);
+for (const e of spatial.errors) err(e);
 
 // =============================================================================
 // REPORT
