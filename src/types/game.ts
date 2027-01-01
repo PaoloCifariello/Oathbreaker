@@ -283,6 +283,10 @@ export interface DoorPortalDef {
   targetSpawnId: string;
   requiredFlag?: string;
   lockedText?: string;
+  /** Optional time phases when this building is closed (also triggers on dusk_arrival when 'dusk' is listed) */
+  closedDuringPhases?: TimeOfDay[];
+  /** Localized examine copy shown when attempting entry during closedDuringPhases */
+  closedTextKey?: string;
 }
 
 export interface BuildingDef {
@@ -448,6 +452,10 @@ export interface PropDef {
   innAction?: PropInnAction;
   dialogueId?: string;
   openModal?: ActiveModal;
+  /** Optional time phases when this modal prop is closed/off-duty */
+  closedDuringPhases?: TimeOfDay[];
+  /** Localized examine copy shown when attempting to use this prop while closed */
+  closedTextKey?: string;
   onExamineFlag?: string;
   onExamineEffects?: NarrativeEffect[];
   clueOnExamine?: { id: string; title: string; text: string };

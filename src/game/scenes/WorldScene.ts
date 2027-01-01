@@ -89,6 +89,7 @@ export class WorldScene extends Phaser.Scene {
   private sceneCameraBridge!: SceneCameraBridge;
   private combatSystem!: ActionCombatSystem;
   private puzzleSystem!: PuzzleSystem;
+  private staticColliders!: Phaser.Physics.Arcade.StaticGroup;
   private interactables: InteractableTarget[] = [];
   private currentTarget: InteractableTarget | null = null;
   private focusMarker!: Phaser.GameObjects.Text;
@@ -150,6 +151,7 @@ export class WorldScene extends Phaser.Scene {
     this.physics.world.setBounds(0, 0, worldW, worldH);
 
     const staticColliders = this.physics.add.staticGroup();
+    this.staticColliders = staticColliders;
     this.ambiance = new AmbianceSystem(this);
     const effectiveTimeOfDay = this.resolveEffectiveTimeOfDay(map, store.timeOfDay);
     this.lighting = new LightingSystem(
@@ -243,8 +245,9 @@ export class WorldScene extends Phaser.Scene {
       map.npcs,
       staticColliders,
       Boolean(map.isSafeZone),
-      effectiveTimeOfDay,
+      store.timeOfDay,
       hideBadges,
+      Boolean(map.isInterior),
     );
     for (const npc of this.npcSystem.npcs) {
       this.interactables.push({
@@ -463,10 +466,42 @@ export class WorldScene extends Phaser.Scene {
         this.player.play(`${this.playerSheetKey}_idle_${this.facing}`, true);
       }),
       gameEvents.on('world:timeChanged', (tod) => {
+        if (!this.scene.isActive()) return;
         const effTod = this.resolveEffectiveTimeOfDay(this.mapDef, tod);
         this.lighting.setTimeOfDay(effTod);
-        const phaseChanged = this.npcSystem.applyTimeOfDay(effTod, this.player);
-        if (phaseChanged) {
+        const hideBadges = this.mapDef.hideNpcBadges ?? Boolean(this.mapDef.isInterior);
+        const { added, removedIds } = this.npcSystem.syncConditionalSpawns(
+          this.mapDef.npcs,
+          this.staticColliders,
+          Boolean(this.mapDef.isSafeZone),
+          tod,
+          hideBadges,
+          this.player,
+        );
+        if (removedIds.length > 0) {
+          const removedSet = new Set(removedIds);
+          this.interactables = this.interactables.filter((t) => !removedSet.has(t.id));
+          if (this.currentTarget && removedSet.has(this.currentTarget.id)) {
+            this.currentTarget = null;
+            useGameStore.getState().setNearbyPrompt(null);
+          }
+        }
+        for (const npc of added) {
+          this.interactables.push({
+            id: npc.def.id,
+            x: npc.sprite.x,
+            y: npc.sprite.y,
+            getPosition: () => ({ x: npc.sprite.x, y: npc.sprite.y }),
+            radius: npc.spawn.interactRadius ?? 28,
+            label: npc.def.name,
+            actionHint: 'Speak',
+            onInteract: () => {
+              useGameStore.getState().openDialogue(npc.def.id);
+            },
+          });
+        }
+        const phaseChanged = this.npcSystem.applyTimeOfDay(tod, this.player);
+        if (phaseChanged || added.length > 0 || removedIds.length > 0) {
           this.ambientBarkSystem.onTimeChanged();
         }
       }),
@@ -739,6 +774,16 @@ export class WorldScene extends Phaser.Scene {
     this.add.image(0, 0, groundKey).setOrigin(0).setDepth(1);
   }
 
+  private isClosedForTimePhase(closedDuringPhases?: Array<'afternoon' | 'golden_hour' | 'dusk'>): boolean {
+    if (!closedDuringPhases?.length) return false;
+    const st = useGameStore.getState();
+    if (closedDuringPhases.includes(st.timeOfDay)) return true;
+    if (closedDuringPhases.includes('dusk') && st.getLiveFacts()['prologue.stage'] === 'dusk_arrival') {
+      return true;
+    }
+    return false;
+  }
+
   private renderBuildings(
     map: MapDefinition,
     staticColliders: Phaser.Physics.Arcade.StaticGroup,
@@ -780,6 +825,11 @@ export class WorldScene extends Phaser.Scene {
           onInteract: () => {
             const st = useGameStore.getState();
             const bName = this.tr(`bldg.${b.id}.name`, b.name);
+            if (this.isClosedForTimePhase(dp.closedDuringPhases)) {
+              audioSystem.playUiBlip();
+              st.showExamine(bName, this.tr(dp.closedTextKey ?? 'door.lockedDefault'));
+              return;
+            }
             if (dp.requiredFlag && !st.flags[dp.requiredFlag]) {
               st.showExamine(
                 bName,
@@ -1098,7 +1148,16 @@ export class WorldScene extends Phaser.Scene {
           label: `prop.${pr.id}.title`,
           actionHint: 'Open',
           onInteract: () => {
-            useGameStore.getState().openModal(pr.openModal!);
+            const st = useGameStore.getState();
+            if (this.isClosedForTimePhase(pr.closedDuringPhases)) {
+              audioSystem.playUiBlip();
+              st.showExamine(
+                this.tr(`prop.${pr.id}.title`, pr.examineTitle ?? 'Closed'),
+                this.tr(pr.closedTextKey ?? 'door.lockedDefault'),
+              );
+              return;
+            }
+            st.openModal(pr.openModal!);
           },
         });
       } else if (effectivePortal) {

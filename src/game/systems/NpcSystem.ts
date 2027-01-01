@@ -81,6 +81,7 @@ function dirFromDelta(dx: number, dy: number): Direction {
 export class NpcSystem {
   private scene: Phaser.Scene;
   private ambiance: AmbianceSystem;
+  private isInteriorMap = false;
   private wasLocked = false;
   readonly npcs: ActiveNpc[] = [];
 
@@ -89,78 +90,146 @@ export class NpcSystem {
     this.ambiance = ambiance;
   }
 
+  private spawnSingleNpc(
+    sp: MapNpcSpawn,
+    staticGroup: Phaser.Physics.Arcade.StaticGroup,
+    isSafeZone: boolean,
+    isDusk: boolean,
+    hideBadges: boolean,
+  ): ActiveNpc | null {
+    const def = NPC_REGISTRY[sp.npcId];
+    if (!def) return null;
+
+    const schedule = resolveSchedule(sp, isDusk);
+    const sheetKey = ensureCharacterSheet(this.scene, def.appearance, {
+      sheathed: isSafeZone,
+      assetId: def.id,
+    });
+    const px = Math.round(schedule.x * TILE_SIZE + 8);
+    const py = Math.round(schedule.y * TILE_SIZE + 8);
+
+    const sprite = this.scene.physics.add.sprite(px, py, sheetKey, 0);
+    sprite.setOrigin(0.5, 0.85);
+    sprite.setImmovable(true);
+    sprite.setDepth(py);
+    sprite.play(`${sheetKey}_idle_${schedule.facing}`);
+
+    const blocker = this.scene.add.rectangle(px, py - 2, 12, 8);
+    this.scene.physics.add.existing(blocker, true);
+    staticGroup.add(blocker);
+
+    // Distinct subtle pixel badges: warm amber diamond for story companions vs. gold pouch for shops
+    let badge: Phaser.GameObjects.Image | undefined;
+    if (!hideBadges && !sp.hideBadge) {
+      if (def.isCompanion) {
+        badge = this.scene.add.image(px, py - 37, 'fx_badge_story').setDepth(1460);
+      } else if (def.role === 'merchant') {
+        badge = this.scene.add.image(px, py - 37, 'fx_badge_shop').setDepth(1460);
+      }
+    }
+
+    const active: ActiveNpc = {
+      def,
+      spawn: sp,
+      sprite,
+      blocker,
+      sheetKey,
+      facing: schedule.facing,
+      homeFacing: schedule.facing,
+      isDuskSlot: isDusk,
+      waypoints: schedule.waypoints,
+      waypointIdx: schedule.waypoints.length >= 2 ? 1 : 0,
+      waypointPauseMs: 1800 + Math.random() * 1800,
+      haltCooldownMs: 0,
+      blockedByPlayerMs: 0,
+      bumpCooldownMs: 0,
+      lookHoldMs: 0,
+      sidestepTimerMs: 0,
+      sidestepDx: 0,
+      sidestepDy: 0,
+      strikeBounceMs: 0,
+      baseX: px,
+      baseY: py,
+      isMoving: false,
+      glanceTimer: 3500 + Math.random() * 5500,
+      behaviorTimer: Math.random() * 1200,
+      badge,
+    };
+    this.npcs.push(active);
+    return active;
+  }
+
+  private matchesSpawnConditions(sp: MapNpcSpawn, liveFacts: ReturnType<typeof useGameStore.getState>['facts']): boolean {
+    if (sp.when && !evaluateWhen(sp.when, liveFacts)) return false;
+    if (sp.whenAny && !sp.whenAny.some((group) => evaluateWhen(group, liveFacts))) return false;
+    return true;
+  }
+
   spawnNpcs(
     spawns: MapNpcSpawn[],
     staticGroup: Phaser.Physics.Arcade.StaticGroup,
     isSafeZone = true,
     timeOfDay: TimeOfDay = 'golden_hour',
     hideBadges = false,
+    isInterior = false,
   ): void {
+    this.isInteriorMap = isInterior;
     const liveFacts = useGameStore.getState().getLiveFacts();
     const isDusk = timeOfDay === 'dusk';
 
     for (const sp of spawns) {
-      if (sp.when && !evaluateWhen(sp.when, liveFacts)) continue;
-      if (sp.whenAny && !sp.whenAny.some((group) => evaluateWhen(group, liveFacts))) continue;
-      const def = NPC_REGISTRY[sp.npcId];
-      if (!def) continue;
-
-      const schedule = resolveSchedule(sp, isDusk);
-      const sheetKey = ensureCharacterSheet(this.scene, def.appearance, {
-        sheathed: isSafeZone,
-        assetId: def.id,
-      });
-      const px = Math.round(schedule.x * TILE_SIZE + 8);
-      const py = Math.round(schedule.y * TILE_SIZE + 8);
-
-      const sprite = this.scene.physics.add.sprite(px, py, sheetKey, 0);
-      sprite.setOrigin(0.5, 0.85);
-      sprite.setImmovable(true);
-      sprite.setDepth(py);
-      sprite.play(`${sheetKey}_idle_${schedule.facing}`);
-
-      const blocker = this.scene.add.rectangle(px, py - 2, 12, 8);
-      this.scene.physics.add.existing(blocker, true);
-      staticGroup.add(blocker);
-
-      // Distinct subtle pixel badges: warm amber diamond for story companions vs. gold pouch for shops
-      let badge: Phaser.GameObjects.Image | undefined;
-      if (!hideBadges && !sp.hideBadge) {
-        if (def.isCompanion) {
-          badge = this.scene.add.image(px, py - 37, 'fx_badge_story').setDepth(1460);
-        } else if (def.role === 'merchant') {
-          badge = this.scene.add.image(px, py - 37, 'fx_badge_shop').setDepth(1460);
-        }
-      }
-
-      this.npcs.push({
-        def,
-        spawn: sp,
-        sprite,
-        blocker,
-        sheetKey,
-        facing: schedule.facing,
-        homeFacing: schedule.facing,
-        isDuskSlot: isDusk,
-        waypoints: schedule.waypoints,
-        waypointIdx: schedule.waypoints.length >= 2 ? 1 : 0,
-        waypointPauseMs: 1800 + Math.random() * 1800,
-        haltCooldownMs: 0,
-        blockedByPlayerMs: 0,
-        bumpCooldownMs: 0,
-        lookHoldMs: 0,
-        sidestepTimerMs: 0,
-        sidestepDx: 0,
-        sidestepDy: 0,
-        strikeBounceMs: 0,
-        baseX: px,
-        baseY: py,
-        isMoving: false,
-        glanceTimer: 3500 + Math.random() * 5500,
-        behaviorTimer: Math.random() * 1200,
-        badge,
-      });
+      if (!this.matchesSpawnConditions(sp, liveFacts)) continue;
+      this.spawnSingleNpc(sp, staticGroup, isSafeZone, isDusk, hideBadges);
     }
+  }
+
+  /**
+   * Live-reconciles conditional NPC spawns (when / whenAny) after a time-of-day toggle:
+   * despawns NPCs who went off-duty/indoors and spawns newly arrived NPCs without map reload.
+   */
+  syncConditionalSpawns(
+    spawns: MapNpcSpawn[],
+    staticGroup: Phaser.Physics.Arcade.StaticGroup,
+    isSafeZone: boolean,
+    timeOfDay: TimeOfDay,
+    hideBadges: boolean,
+    player?: Phaser.Physics.Arcade.Sprite,
+  ): { added: ActiveNpc[]; removedIds: string[] } {
+    const liveFacts = useGameStore.getState().getLiveFacts();
+    const isDusk = timeOfDay === 'dusk';
+    const removedIds: string[] = [];
+    const added: ActiveNpc[] = [];
+
+    // 1. Remove active NPCs whose spawn predicates no longer hold
+    for (let i = this.npcs.length - 1; i >= 0; i--) {
+      const npc = this.npcs[i]!;
+      if (!this.matchesSpawnConditions(npc.spawn, liveFacts)) {
+        this.scene.tweens.killTweensOf(npc.sprite);
+        npc.sprite.destroy();
+        staticGroup.remove(npc.blocker, true, true);
+        npc.badge?.destroy();
+        removedIds.push(npc.def.id);
+        this.npcs.splice(i, 1);
+      }
+    }
+
+    // 2. Spawn newly eligible NPCs not currently active
+    const activeSet = new Set(this.npcs.map((n) => n.def.id));
+    for (const sp of spawns) {
+      if (activeSet.has(sp.npcId)) continue;
+      if (!this.matchesSpawnConditions(sp, liveFacts)) continue;
+      const created = this.spawnSingleNpc(sp, staticGroup, isSafeZone, isDusk, hideBadges);
+      if (created) {
+        if (player && Phaser.Math.Distance.Between(player.x, player.y, created.baseX, created.baseY) < 16) {
+          const dy = player.y >= created.baseY ? 16 : -16;
+          player.setPosition(Math.round(player.x), Math.round(created.baseY + dy));
+        }
+        added.push(created);
+        activeSet.add(sp.npcId);
+      }
+    }
+
+    return { added, removedIds };
   }
 
   /**
@@ -361,6 +430,7 @@ export class NpcSystem {
       } else if (
         !npc.isMoving &&
         !npc.isDuskSlot &&
+        !this.isInteriorMap &&
         npc.def.behavior === 'smith' &&
         npc.behaviorTimer > 1950
       ) {
