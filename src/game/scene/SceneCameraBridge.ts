@@ -100,9 +100,21 @@ export class SceneCameraBridge {
     const cam = this.scene.cameras.main;
     if (!cam) return;
     if (this.isInterior) {
-      cam.removeBounds();
-      cam.stopFollow();
-      cam.centerOn(this.worldW / 2, this.worldH / 2);
+      const zoom = cam.zoom || 3;
+      const viewW = cam.width / zoom;
+      const viewH = cam.height / zoom;
+      if (this.worldW > viewW || this.worldH > viewH) {
+        const bx = this.worldW > viewW ? 0 : -(viewW - this.worldW) / 2;
+        const bw = this.worldW > viewW ? this.worldW : viewW;
+        const by = this.worldH > viewH ? 0 : -(viewH - this.worldH) / 2;
+        const bh = this.worldH > viewH ? this.worldH : viewH;
+        cam.setBounds(bx, by, bw, bh);
+        cam.startFollow(this.player, true, 0.14, 0.14);
+      } else {
+        cam.removeBounds();
+        cam.stopFollow();
+        cam.centerOn(this.worldW / 2, this.worldH / 2);
+      }
     } else {
       cam.setBounds(0, 0, this.worldW, this.worldH);
       cam.startFollow(this.player, true, 0.12, 0.12);

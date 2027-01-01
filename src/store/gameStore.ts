@@ -73,9 +73,16 @@ export interface ActiveDialogueState {
   ruleId: string;
 }
 
+export interface ExamineChoice {
+  label: string;
+  tag?: 'action' | 'leave';
+  onSelect: () => void;
+}
+
 export interface ExamineNotice {
   title: string;
   text: string;
+  choices?: ExamineChoice[];
 }
 
 export interface NearbyPrompt {
@@ -218,7 +225,7 @@ export interface GameState {
   setAudioSettings: (patch: Partial<AudioSettings>) => void;
   setNearbyPrompt: (prompt: NearbyPrompt | null) => void;
   setBossHud: (boss: BossHudState | null) => void;
-  showExamine: (title: string, text: string, flagToSet?: string) => void;
+  showExamine: (title: string, text: string, flagToSet?: string, choices?: ExamineChoice[]) => void;
   closeExamine: () => void;
 
   // Fact Blackboard & Rule-Scored Dialogue Actions
@@ -1355,17 +1362,17 @@ export const useGameStore = create<GameState>((set, get) => {
     setNearbyPrompt: (nearbyPrompt) => set({ nearbyPrompt }),
     setBossHud: (bossHud) => set({ bossHud }),
 
-    showExamine: (title, text, flagToSet) => {
+    showExamine: (title, text, flagToSet, choices) => {
       if (flagToSet) {
         get().setFlag(flagToSet, true);
-        set({ examineNotice: { title, text } });
+        set({ examineNotice: { title, text, choices } });
         if (flagToSet === 'inspected_arch_keystone' && get().quests['sq_whispering_rune']) {
           get().applyEffects([
             { type: 'advanceQuest', questId: 'sq_whispering_rune', stageId: 'share_findings' },
           ]);
         }
       } else {
-        set({ examineNotice: { title, text } });
+        set({ examineNotice: { title, text, choices } });
       }
     },
 
@@ -2442,6 +2449,7 @@ export const useGameStore = create<GameState>((set, get) => {
         s.screen !== 'playing' ||
         Boolean(s.activeDialogue) ||
         Boolean(s.activeModal) ||
+        Boolean(s.examineNotice?.choices?.length) ||
         Boolean(s.activeScene?.inputLocked)
       );
     },

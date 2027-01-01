@@ -587,6 +587,77 @@ export function buildPropTextures(scene: Phaser.Scene): void {
     false,
   );
 
+  // Cozy Oak Guest Bed with Cream Pillow & Burgundy Quilt (22x28)
+  register('prop_inn_bed', 22, 28, (p, sh) => {
+    sh?.ellipse(11, 24, 9, 3, W.shadowCast);
+    // Solid oak bedposts & headboard
+    p.rect(2, 2, 3, 8, W.woodDark);
+    p.rect(17, 2, 3, 8, W.woodDark);
+    p.rect(3, 3, 16, 6, W.woodMid);
+    p.hline(3, 3, 16, W.woodTrim);
+    p.hline(4, 5, 14, W.woodDark);
+    // Oak side rails & footboard
+    p.rect(3, 8, 16, 17, W.woodMid);
+    p.vline(3, 8, 17, W.woodDark);
+    p.vline(18, 8, 17, W.woodDark);
+    p.rect(2, 23, 18, 3, W.woodDark);
+    p.hline(3, 23, 16, W.woodTrim);
+    // Plump cream linen pillow
+    p.rect(5, 8, 12, 5, '#dfd0b2');
+    p.rect(6, 8, 10, 4, '#f5ebd3');
+    p.hline(6, 8, 10, '#fff9eb');
+    // Folded cream sheet turn-down
+    p.rect(4, 13, 14, 2, '#f0e3c7');
+    p.hline(4, 14, 14, '#cfc0a3');
+    // Warm quilted burgundy wool blanket
+    p.rect(4, 15, 14, 8, '#7d2332');
+    p.rect(5, 16, 12, 6, '#9c3242');
+    p.hline(5, 16, 12, '#b84656');
+    p.hline(4, 21, 14, '#591823');
+    p.px(8, 18, '#c78c38');
+    p.px(13, 18, '#c78c38');
+    p.px(10, 20, '#c78c38');
+  });
+
+  // Oak Interior Guest Room Door with Iron Hinges & Brass Latch (22x26)
+  register('prop_inn_door', 22, 26, (p) => {
+    // Timber frame surround
+    p.rect(2, 2, 18, 22, W.woodDark);
+    p.hline(2, 2, 18, W.woodTrim);
+    // Planked oak door slab
+    p.rect(4, 4, 14, 19, W.woodMid);
+    p.vline(8, 4, 19, W.woodDark);
+    p.vline(13, 4, 19, W.woodDark);
+    p.hline(4, 4, 14, W.woodTrim);
+    // Wrought-iron strap hinges
+    p.rect(4, 8, 6, 2, '#3b353c');
+    p.rect(4, 17, 6, 2, '#3b353c');
+    p.px(8, 8, '#665e69');
+    p.px(8, 17, '#665e69');
+    // Brass latch ring & keyhole plate
+    p.rect(14, 12, 3, 4, '#b8832c');
+    p.px(15, 13, '#f2cf66');
+    p.px(15, 15, '#261a1e');
+    // Oak threshold sill
+    p.rect(2, 23, 18, 2, '#694730');
+  });
+
+  // Bedside Oak Candle Stand with Warm Tallow Flame (14x20)
+  register('prop_inn_candle', 14, 20, (p, sh) => {
+    sh?.ellipse(7, 17, 5, 2, W.shadowCast);
+    // Small oak nightstand
+    p.rect(3, 11, 8, 7, W.woodDark);
+    p.rect(4, 11, 6, 6, W.woodMid);
+    p.hline(3, 11, 8, W.woodTrim);
+    p.px(6, 14, '#e3ad42'); // tiny brass drawer pull
+    // Brass candle saucer + cream wax pillar + bright pixel flame
+    p.rect(4, 9, 6, 2, '#c99034');
+    p.rect(6, 5, 2, 4, '#f5ebd3');
+    p.px(6, 6, '#dfd0b2');
+    p.rect(6, 3, 2, 2, '#ff9c38');
+    p.px(6, 2, '#fff5b8');
+  });
+
   // Overturned Relic-Hunter Cart (38x26 — Alderbrook Hills visual storytelling!)
   register('prop_broken_cart', 38, 26, (p, sh) => {
     sh?.ellipse(20, 21, 16, 4, W.shadowCast);

@@ -100,6 +100,11 @@ export class WorldScene extends Phaser.Scene {
   private bumpBarkIndex = 0;
   private wasDialogueOpen = false;
   private isTransitioning = false;
+  private bedSleepFading = false;
+  private innMugsThisVisit = 0;
+  private tipsySwayRemainingMs = 0;
+  private tipsySwayPhase = 0;
+  private baseCameraZoom = 3;
 
   constructor() {
     super('WorldScene');
@@ -118,6 +123,11 @@ export class WorldScene extends Phaser.Scene {
     this.townWarningCooldownMs = 0;
     this.wasDialogueOpen = false;
     this.isTransitioning = false;
+    this.bedSleepFading = false;
+    this.innMugsThisVisit = 0;
+    this.tipsySwayRemainingMs = 0;
+    this.tipsySwayPhase = 0;
+    this.baseCameraZoom = 3;
 
     this.ensurePackFxTextures();
 
@@ -352,15 +362,30 @@ export class WorldScene extends Phaser.Scene {
     );
     const applyCameraLayout = () => {
       if (map.isInterior) {
-        cam.setZoom(3);
+        const zoom = 3;
+        this.baseCameraZoom = zoom;
+        cam.setZoom(zoom);
         if (!this.sceneCameraBridge.isCameraOwned()) {
-          cam.removeBounds();
-          cam.stopFollow();
-          cam.centerOn(worldW / 2, worldH / 2);
+          const viewW = cam.width / zoom;
+          const viewH = cam.height / zoom;
+          if (worldW > viewW || worldH > viewH) {
+            const bx = worldW > viewW ? 0 : -(viewW - worldW) / 2;
+            const bw = worldW > viewW ? worldW : viewW;
+            const by = worldH > viewH ? 0 : -(viewH - worldH) / 2;
+            const bh = worldH > viewH ? worldH : viewH;
+            cam.setBounds(bx, by, bw, bh);
+            cam.startFollow(this.player, true, 0.14, 0.14);
+          } else {
+            cam.removeBounds();
+            cam.stopFollow();
+            cam.centerOn(worldW / 2, worldH / 2);
+          }
         }
       } else {
         const minZoom = map.id === 'alderbrook' ? 3 : 2;
-        cam.setZoom(this.computeCoverZoom(worldW, worldH, minZoom));
+        const zoom = this.computeCoverZoom(worldW, worldH, minZoom);
+        this.baseCameraZoom = zoom;
+        cam.setZoom(zoom);
         cam.setBounds(0, 0, worldW, worldH);
         if (!this.sceneCameraBridge.isCameraOwned()) {
           cam.startFollow(this.player, true, 0.12, 0.12);
@@ -481,6 +506,7 @@ export class WorldScene extends Phaser.Scene {
     );
 
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
+      this.clearTipsySway();
       this.scale.off(Phaser.Scale.Events.RESIZE, onResize);
       this.input.off('pointerdown', onPointerDown);
       this.unsubEvents.forEach((fn) => fn());
@@ -992,14 +1018,23 @@ export class WorldScene extends Phaser.Scene {
                     pr.kind === 'inn_table' ||
                     pr.kind === 'tunnel_grille'
                   ? 22
-                  : pr.kind === 'woodpile' || pr.kind === 'weapon_rack'
-                    ? 18
-                    : pr.kind === 'wood_fence' || pr.kind === 'stone_wall_low'
-                      ? 16
-                      : pr.kind === 'wood_stool'
-                        ? 10
-                        : 14;
-        const ch = pr.kind === 'fountain' ? 18 : pr.kind === 'wood_stool' ? 8 : 12;
+                    : pr.kind === 'inn_bed'
+                      ? 20
+                      : pr.kind === 'woodpile' || pr.kind === 'weapon_rack' || pr.kind === 'inn_door'
+                        ? 18
+                        : pr.kind === 'wood_fence' || pr.kind === 'stone_wall_low'
+                          ? 16
+                          : pr.kind === 'wood_stool' || pr.kind === 'inn_candle'
+                            ? 10
+                            : 14;
+        const ch =
+          pr.kind === 'inn_bed'
+            ? 20
+            : pr.kind === 'fountain'
+              ? 18
+              : pr.kind === 'wood_stool' || pr.kind === 'inn_candle'
+                ? 8
+                : 12;
         const col = this.add.rectangle(px, py - 4, cw, ch);
         this.physics.add.existing(col, true);
         staticColliders.add(col);
@@ -1098,7 +1133,106 @@ export class WorldScene extends Phaser.Scene {
             st.openWorldMap('travel');
           },
         });
-      } else if (pr.examineText) {
+      } else if (pr.innAction?.kind === 'drink_tap') {
+        const act = pr.innAction;
+        const titleKey = pr.examineTitleKey ?? `prop.${pr.id}.title`;
+        this.interactables.push({
+          id: pr.id,
+          x: px,
+          y: py,
+          radius: 28,
+          label: titleKey,
+          actionHint: 'Drink',
+          onInteract: () => {
+            const st = useGameStore.getState();
+            const title = this.tr(titleKey, pr.examineTitle ?? 'Cask');
+            if (st.gold < act.goldCost) {
+              audioSystem.playUiBlip();
+              st.showExamine(title, this.tr(act.brokeKey));
+              return;
+            }
+            st.applyEffects([{ type: 'adjustGold', delta: -act.goldCost }]);
+            audioSystem.playEvent('cider_pour');
+            st.healPlayer(act.healHp);
+            if (act.flagToSet) {
+              st.setFact(act.flagToSet, true);
+            }
+            this.innMugsThisVisit += 1;
+            if (this.innMugsThisVisit >= 2) {
+              this.tipsySwayRemainingMs = 9000;
+              st.showExamine(title, this.tr(act.tipsyKey));
+            } else {
+              st.showExamine(title, this.tr(act.toastKey));
+            }
+          },
+        });
+      } else if (pr.innAction?.kind === 'paid_bed') {
+        const act = pr.innAction;
+        this.interactables.push({
+          id: pr.id,
+          x: px,
+          y: py,
+          radius: 30,
+          label: act.titleKey,
+          actionHint: 'Sleep',
+          onInteract: () => {
+            const st = useGameStore.getState();
+            const liveFacts = st.getLiveFacts();
+            const title = this.tr(act.titleKey, pr.examineTitle ?? 'Bed');
+            if (liveFacts[act.paidFact] !== true) {
+              audioSystem.playUiBlip();
+              st.showExamine(title, this.tr(act.unrentedKey));
+              return;
+            }
+            st.showExamine(title, '', undefined, [
+              {
+                label: this.tr(act.sleepLabelKey),
+                tag: 'action',
+                onSelect: () => {
+                  const cur = useGameStore.getState();
+                  cur.closeExamine();
+                  cur.setFact(act.paidFact, false);
+                  cur.healPlayer(cur.maxHp);
+                  this.clearTipsySway();
+                  this.innMugsThisVisit = 0;
+                  audioSystem.playEvent('floor_bed_creak');
+                  audioSystem.playEvent('candle_puff');
+
+                  const curFacts = cur.getLiveFacts();
+                  if (
+                    act.prologueStageFact &&
+                    act.prologueSleepFact &&
+                    curFacts[act.prologueStageFact] === act.prologueStageValue
+                  ) {
+                    cur.setFact(act.prologueSleepFact, true);
+                    return;
+                  }
+
+                  if (this.bedSleepFading) return;
+                  this.bedSleepFading = true;
+                  this.cameras.main.fadeOut(400, 20, 14, 13);
+                  this.cameras.main.once(Phaser.Cameras.Scene2D.Events.FADE_OUT_COMPLETE, () => {
+                    const next = useGameStore.getState();
+                    next.setTimeOfDay('golden_hour');
+                    audioSystem.playEvent('dawn_chime');
+                    next.pushToast(this.tr('toast.hearthRest'), 'affinity');
+                    next.travelToMap(act.wakeMapId, act.wakeSpawnId);
+                  });
+                },
+              },
+              {
+                label: this.tr(act.stayLabelKey),
+                tag: 'leave',
+                onSelect: () => {
+                  useGameStore.getState().closeExamine();
+                },
+              },
+            ]);
+          },
+        });
+      } else if (pr.examineText || pr.examineTextKey) {
+        const titleKey = pr.examineTitleKey ?? `prop.${pr.id}.title`;
+        const defaultTextKey = pr.examineTextKey ?? `prop.${pr.id}.text`;
         this.interactables.push({
           id: pr.id,
           x: px,
@@ -1112,25 +1246,44 @@ export class WorldScene extends Phaser.Scene {
             pr.kind === 'tunnel_grille'
               ? 36
               : 26,
-          label: `prop.${pr.id}.title`,
+          label: titleKey,
           actionHint: 'Examine',
           onInteract: () => {
             const st = useGameStore.getState();
-            if (pr.id === 'inn_cask' && !st.flags['sipped_inn_cider']) {
-              st.healPlayer(15);
-              st.pushToast(this.tr('toast.innCider'), 'affinity');
+            const title = this.tr(titleKey, pr.examineTitle ?? 'Notice');
+            if (pr.conditionalExamine && evaluateWhen(pr.conditionalExamine.when, st.getLiveFacts())) {
+              const condText = this.tr(pr.conditionalExamine.textKey);
+              if (!pr.conditionalExamine.skipEffects) {
+                if (pr.onExamineEffects && (!pr.onExamineFlag || !st.flags[pr.onExamineFlag])) {
+                  st.applyEffects(pr.onExamineEffects);
+                }
+                st.showExamine(title, condText, pr.onExamineFlag);
+              } else {
+                st.showExamine(title, condText);
+              }
+              return;
             }
             if (pr.onExamineEffects && (!pr.onExamineFlag || !st.flags[pr.onExamineFlag])) {
               st.applyEffects(pr.onExamineEffects);
             }
             st.showExamine(
-              this.tr(`prop.${pr.id}.title`, pr.examineTitle ?? 'Notice'),
-              this.tr(`prop.${pr.id}.text`, pr.examineText!),
+              title,
+              this.tr(defaultTextKey, pr.examineText ?? ''),
               pr.onExamineFlag,
             );
           },
         });
       }
+    }
+  }
+
+  private clearTipsySway(): void {
+    this.tipsySwayRemainingMs = 0;
+    this.tipsySwayPhase = 0;
+    const cam = this.cameras?.main;
+    if (cam) {
+      cam.setRotation(0);
+      cam.setZoom(this.baseCameraZoom);
     }
   }
 
@@ -1205,6 +1358,7 @@ export class WorldScene extends Phaser.Scene {
       store.screen === 'playing' &&
       !store.activeDialogue &&
       !sceneLocked &&
+      !this.bedSleepFading &&
       !this.isEditableElementFocused()
     ) {
       if (Phaser.Input.Keyboard.JustDown(this.keys.i)) {
@@ -1236,7 +1390,19 @@ export class WorldScene extends Phaser.Scene {
       }
     }
 
-    const locked = store.isWorldInputLocked();
+    const locked = store.isWorldInputLocked() || this.bedSleepFading;
+    if (this.tipsySwayRemainingMs > 0) {
+      this.tipsySwayRemainingMs = Math.max(0, this.tipsySwayRemainingMs - delta);
+      this.tipsySwayPhase += delta * 0.0026;
+      const cam = this.cameras.main;
+      if (this.tipsySwayRemainingMs <= 0) {
+        this.clearTipsySway();
+      } else if (cam && !this.sceneCameraBridge.isCameraOwned()) {
+        const easeOut = Math.min(1, this.tipsySwayRemainingMs / 1800);
+        cam.setRotation(Math.sin(this.tipsySwayPhase) * 0.015 * easeOut);
+        cam.setZoom(this.baseCameraZoom * (1 + Math.sin(this.tipsySwayPhase * 1.35) * 0.012 * easeOut));
+      }
+    }
     const isDialogueOpen = Boolean(store.activeDialogue);
     if (this.wasDialogueOpen && !isDialogueOpen) {
       this.triggerCooldownMs = Math.max(this.triggerCooldownMs, 1600);

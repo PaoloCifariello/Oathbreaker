@@ -56,6 +56,8 @@ export const CORE_EN: LocaleDictionary = {
   'hud.prompt.Relight': 'Relight',
   'hud.prompt.Exit': 'Exit',
   'hud.prompt.Travel': 'Travel',
+  'hud.prompt.Drink': 'Drink',
+  'hud.prompt.Sleep': 'Sleep',
 
   // World Notices, Chests, Cat & Toasts
   'notice.arrival.title': 'Arrival at Alderbrook',

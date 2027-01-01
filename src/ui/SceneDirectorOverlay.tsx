@@ -19,6 +19,7 @@ export function SceneDirectorOverlay() {
   const activeScene = useGameStore((s) => s.activeScene);
   const activeModal = useGameStore((s) => s.activeModal);
   const activeDialogue = useGameStore((s) => s.activeDialogue);
+  const examineNotice = useGameStore((s) => s.examineNotice);
   const playerName = useGameStore((s) => s.playerName);
   const advanceSceneStep = useGameStore((s) => s.advanceSceneStep);
   const chooseSceneOption = useGameStore((s) => s.chooseSceneOption);
@@ -45,7 +46,13 @@ export function SceneDirectorOverlay() {
         return;
       }
 
-      if (e.key === 'Escape' && activeScene.canSkip && !activeModal && !activeDialogue) {
+      if (
+        e.key === 'Escape' &&
+        activeScene.canSkip &&
+        !activeModal &&
+        !activeDialogue &&
+        !examineNotice
+      ) {
         e.preventDefault();
         audioSystem.playUiBlip();
         skipActiveScene();
@@ -81,6 +88,7 @@ export function SceneDirectorOverlay() {
     activeScene,
     activeModal,
     activeDialogue,
+    examineNotice,
     advanceSceneStep,
     chooseSceneOption,
     skipActiveScene,

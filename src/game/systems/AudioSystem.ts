@@ -40,7 +40,9 @@ export type NamedAudioEvent =
   | 'kunai_clink'
   | 'lantern_snuff'
   | 'guard_suspicious'
-  | 'guard_alert';
+  | 'guard_alert'
+  | 'cider_pour'
+  | 'lute_pluck';
 
 export type CombatAudioKind =
   | 'windup_bow'
@@ -1035,6 +1037,22 @@ class ProceduralAudioSystem {
         this.playTone(587.33, 880, 0.09, 'sawtooth', 0.048, 0);
         this.playTone(880, 1174.66, 0.11, 'triangle', 0.052, 0.06);
         break;
+      case 'cider_pour':
+        // Warm tavern cask pour + cozy pewter tankard clink
+        this.playNoise(780, 1.4, 0.24, 0.042, 'bandpass', 0, true, 'sfx', 320);
+        this.playTone(340, 520, 0.14, 'sine', 0.022, 0.04);
+        this.playTone(1180 * this.jitter(0.06), 980, 0.08, 'triangle', 0.032, 0.22);
+        break;
+      case 'lute_pluck': {
+        // Gentle medieval tavern lute 2-note pentatonic pluck (D major / Dorian warmth)
+        const scale = [293.66, 329.63, 369.99, 440.0, 493.88, 587.33];
+        const root = scale[Math.floor(Math.random() * scale.length)] ?? 329.63;
+        const fifth = scale[Math.min(scale.length - 1, Math.floor(Math.random() * scale.length))] ?? 440;
+        this.playTone(root, root * 0.996, 0.26, 'triangle', 0.022, 0, 'ambience');
+        this.playTone(root * 2, root * 1.99, 0.12, 'sine', 0.01, 0, 'ambience');
+        this.playTone(fifth, fifth * 0.996, 0.28, 'triangle', 0.018, 0.22, 'ambience');
+        break;
+      }
     }
   }
 

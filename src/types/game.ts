@@ -361,7 +361,34 @@ export type PropKind =
   | 'stone_wall_low'
   | 'market_stall'
   | 'laundry_line'
-  | 'wood_stool';
+  | 'wood_stool'
+  | 'inn_bed'
+  | 'inn_door'
+  | 'inn_candle';
+
+export type PropInnAction =
+  | {
+      kind: 'drink_tap';
+      goldCost: number;
+      healHp: number;
+      toastKey: string;
+      tipsyKey: string;
+      brokeKey: string;
+      flagToSet?: string;
+    }
+  | {
+      kind: 'paid_bed';
+      paidFact: string;
+      titleKey: string;
+      unrentedKey: string;
+      sleepLabelKey: string;
+      stayLabelKey: string;
+      prologueStageFact?: string;
+      prologueStageValue?: string;
+      prologueSleepFact?: string;
+      wakeMapId: string;
+      wakeSpawnId: string;
+    };
 
 export interface PropDef {
   id: string;
@@ -397,6 +424,17 @@ export interface PropDef {
   };
   examineTitle?: string;
   examineText?: string;
+  /** Optional explicit i18n keys (bypasses default `prop.<id>.title` / `prop.<id>.text` lookup) */
+  examineTitleKey?: string;
+  examineTextKey?: string;
+  /** Optional fact-gated alternate examine copy (can suppress onExamineFlag / onExamineEffects) */
+  conditionalExamine?: {
+    when: FactPredicate[];
+    textKey: string;
+    skipEffects?: boolean;
+  };
+  /** Optional tactile tavern/inn prop interaction (drink tap or paid bed sleep) */
+  innAction?: PropInnAction;
   dialogueId?: string;
   openModal?: ActiveModal;
   onExamineFlag?: string;
@@ -440,6 +478,10 @@ export interface MapNpcSpawn {
   /** Optional gentle 2-4 tile idle stroll waypoints (halts on player talk or bump) */
   waypoints?: NpcWaypoint[];
   when?: FactPredicate[];
+  /** Optional OR-list of predicate groups (spawn matches if any group passes) */
+  whenAny?: FactPredicate[][];
+  /** Optional gentle idle sway animation (e.g. tipsy tavern regular) */
+  tipsySway?: boolean;
 }
 
 export interface WildlifeSpawn {

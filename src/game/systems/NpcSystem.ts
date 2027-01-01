@@ -12,6 +12,7 @@ import type {
   TimeOfDay,
 } from '@/types/game';
 import type { AmbianceSystem } from './AmbianceSystem';
+import { audioSystem } from './AudioSystem';
 
 const STROLL_SPEED_PX = 24;
 const DEFAULT_PAUSE_MIN_MS = 2800;
@@ -99,6 +100,7 @@ export class NpcSystem {
 
     for (const sp of spawns) {
       if (sp.when && !evaluateWhen(sp.when, liveFacts)) continue;
+      if (sp.whenAny && !sp.whenAny.some((group) => evaluateWhen(group, liveFacts))) continue;
       const def = NPC_REGISTRY[sp.npcId];
       if (!def) continue;
 
@@ -343,13 +345,16 @@ export class NpcSystem {
       }
 
       // 3. Role micro-behaviors:
-      // - Bard emits subtle floating music-note pixels both while strumming AND strolling
+      // - Bard emits subtle floating music-note pixels & gentle periodic lute plucks
       // - Smith alternates anvil hammer strikes with brief forge-spark bursts during the day
       npc.behaviorTimer += delta;
       const bardInterval = npc.isMoving ? 2350 : 1850;
       if (npc.def.behavior === 'bard' && npc.behaviorTimer > bardInterval) {
         npc.behaviorTimer = 0;
         this.ambiance.spawnMusicNote(npc.sprite.x, npc.sprite.y - 6);
+        if (!isLocked && dist < 190 && Math.random() < 0.65) {
+          audioSystem.playEvent('lute_pluck');
+        }
       } else if (
         !npc.isMoving &&
         !npc.isDuskSlot &&
@@ -378,6 +383,11 @@ export class NpcSystem {
         npc.strikeBounceMs = Math.max(0, npc.strikeBounceMs - delta);
         const strikeCurve = Math.sin((1 - npc.strikeBounceMs / 210) * Math.PI);
         offY -= Math.round(strikeCurve * 2);
+      }
+      if (npc.spawn.tipsySway && !npc.isMoving) {
+        npc.sprite.setAngle(Math.sin(time * 0.0022) * 2.4);
+      } else if (npc.sprite.angle !== 0) {
+        npc.sprite.setAngle(0);
       }
       npc.sprite.setPosition(Math.round(npc.baseX + offX), Math.round(npc.baseY + offY));
       this.syncNpcVisuals(npc, time);

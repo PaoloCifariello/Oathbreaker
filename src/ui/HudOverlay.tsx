@@ -107,6 +107,34 @@ export function HudOverlay() {
   const sceneObjectiveKey = activeScene?.objectiveKey ?? null;
   const hpPct = Math.max(0, Math.min(100, (hp / maxHp) * 100));
 
+  useEffect(() => {
+    if (!examineNotice || activeDialogue || sceneLocked) return;
+    const choices = examineNotice.choices;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.defaultPrevented || e.repeat) return;
+      const el = document.activeElement as HTMLElement | null;
+      if (el && (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA' || el.isContentEditable)) {
+        return;
+      }
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        audioSystem.playUiBlip();
+        closeExamine();
+        return;
+      }
+      if (choices?.length) {
+        const num = Number(e.key);
+        if (num >= 1 && num <= choices.length) {
+          e.preventDefault();
+          audioSystem.playUiBlip();
+          choices[num - 1]?.onSelect();
+        }
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [examineNotice, activeDialogue, sceneLocked, closeExamine]);
+
   const healCount = inventory.reduce((sum, inst) => {
     return ITEM_REGISTRY[inst.itemId]?.slot === 'consumable' ? sum + inst.qty : sum;
   }, 0);
@@ -398,12 +426,44 @@ export function HudOverlay() {
         </div>
       )}
 
-      {/* Atmospheric Examine / World Narration Bar */}
+      {/* Atmospheric Examine / World Narration Bar (or Styled Choice Prompt) */}
       {examineNotice && !activeDialogue && !sceneLocked && (
-        <div className="examine-bar" onClick={() => closeExamine()}>
+        <div
+          className="examine-bar"
+          onClick={() => {
+            if (!examineNotice.choices?.length) closeExamine();
+          }}
+        >
           <div className="examine-title">{examineNotice.title}</div>
-          <p className="examine-text">{examineNotice.text}</p>
-          <div className="examine-hint">{t('hud.examineHint')}</div>
+          {examineNotice.text && <p className="examine-text">{examineNotice.text}</p>}
+          {examineNotice.choices?.length ? (
+            <div className="dialogue-choices" style={{ marginTop: 10 }}>
+              {examineNotice.choices.map((choice, idx) => (
+                <button
+                  key={`${examineNotice.title}_${idx}`}
+                  type="button"
+                  className="dialogue-choice-btn"
+                  onMouseEnter={() => audioSystem.playUiHover()}
+                  onMouseDown={keepCanvasFocus}
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    audioSystem.playUiBlip();
+                    choice.onSelect();
+                  }}
+                >
+                  <span className="choice-num">{idx + 1}</span>
+                  <span className="choice-text">{choice.label}</span>
+                  {choice.tag && (
+                    <span className={`choice-tag tag-${choice.tag}`}>
+                      {t(`dlg.tag.${choice.tag}`)}
+                    </span>
+                  )}
+                </button>
+              ))}
+            </div>
+          ) : (
+            <div className="examine-hint">{t('hud.examineHint')}</div>
+          )}
         </div>
       )}
 
