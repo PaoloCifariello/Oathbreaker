@@ -23,7 +23,8 @@ Read this file first before modifying code. You do **not** need to read the enti
 ```bash
 npm run dev                # Start local dev server (http://localhost:5173)
 npm run typecheck          # Strict TypeScript check (must pass with 0 errors)
-npm run validate:narrative # Validate Fact Blackboard rules, references & EN/IT parity
+npm run validate:narrative # Validate Fact Blackboard rules, references, economy, jargon & spatial sanity
+npm run validate:world     # Validate map bounds, impassable spawns, prop/arch collisions & portals
 npm run assets:export      # Bake deterministic PNG sheets & sorted JSON manifests offline
 npm run validate:assets    # Validate pack PNGs, bounds, anchors, palette keys & registry links
 npm run check:health       # Check pack isolation, core cycles & non-blocking size advisories
@@ -86,3 +87,14 @@ npm run build              # Typecheck + production bundle
 - **Split by distinct responsibility, not arbitrary line counts:** Extract a focused module when adding a genuinely distinct subsystem (e.g., `src/game/combat/arcaneTechniques.ts`, `src/game/scene/stealthOverlay.ts`, `src/store/slices/...`) rather than bolting unrelated features onto a 3k-line orchestrator. **Never** fragment cohesive game code, strip helpful comments, or create junk helper files just to satisfy a line count.
 - **Readability hygiene:** Prefer early returns over deep nesting, avoid silent helper duplication across packs, and avoid untyped `any` casts without an explicit reason.
 - **Never mix large refactors with feature commits:** Splitting a legacy orchestrator must be its own zero-behavior-change pass with small, atomic commits.
+
+---
+
+## 6. Player Sanity & Design Guardrails
+
+- **Spatial Realism:** Chokepoints, tolls, and guarded gates must be sealed edge-to-edge by impassable terrain/walls—never leave open walkable grass around a roadblock, and verify enemy/NPC sprites never clip behind props or wide arch lintels (`npm run validate:world`).
+- **Grounded Humans & Strangers:** No silent unprovoked human aggro on public roads (challenge/extort/warn first via `hostileWhenFact` + `triggers`); never interpolate `{playerName}` or grant instant confidant trust before an introduction.
+- **No Skill Vending Machines:** Never unlock 2+ techniques inside a single conversation or use meta labels like `(Lesson 1)` / `(Lezione 2)`; gate each tier behind a short in-world proof (Entry Proof -> Live Drill -> Field/Reagent Proof -> Vault Capstone).
+- **4-Stat & Combat Discipline:** Strictly `ATK`, `DEF`, `RUNE`, signed `STEALTH` (+ weapon-native burst)—zero `TRAITS` pill rows; enforce sane cooldown floors so abilities/Runes cannot be spammed unconditionally.
+- **Visual Affordances & Styled UI:** Every interactive prop/state change (crouch, shadow, snuffable light, target dummy) must read visually on the canvas; every button must use shared game UI styles (never raw default browser buttons).
+- **Mandatory Report Self-Check:** When a task adds or edits maps, encounters, NPCs, combat, or UI, include a brief 3–5 line **Adversarial Playtest Check** in the final summary confirming chokepoint cross-sections, cooldowns, stranger intros, and UI styling.
