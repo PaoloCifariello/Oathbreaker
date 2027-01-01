@@ -259,6 +259,7 @@ export const INN_INTERIOR: MapDefinition = {
   region: 'Region I — Alderbrook',
   isSafeZone: true,
   isInterior: true,
+  hideNpcBadges: true,
   width: 26,
   height: 16,
   lightingPreset: 'interior_warm',
@@ -269,26 +270,27 @@ export const INN_INTERIOR: MapDefinition = {
   ground: buildCopperKettleGrid(),
   buildings: [],
   props: [
-    // Taproom hearth & wall shelves
+    // Back-bar tall oak casks, stocked bottle shelf, grand hearth & staircase to future 2nd floor
+    { id: 'inn_back_cask_1', kind: 'tall_oak_cask', tileX: 2, tileY: 2, solid: true },
+    { id: 'inn_bottles_1', kind: 'bottle_shelf', tileX: 4, tileY: 2, solid: true },
+    { id: 'inn_back_cask_2', kind: 'tall_oak_cask', tileX: 6, tileY: 2, solid: true },
     {
       id: 'inn_hearth',
       kind: 'hearth_fire',
       tileX: 10,
       tileY: 2,
       solid: true,
-      lightRadius: 88,
+      lightRadius: 92,
       examineTitle: 'The Copper Kettle Hearth',
       examineText: 'Rosemary stew simmers over crackling applewood.',
     },
-    { id: 'inn_shelf_1', kind: 'wall_shelf', tileX: 3, tileY: 2, solid: true },
-    { id: 'inn_shelf_2', kind: 'wall_shelf', tileX: 6, tileY: 2, solid: true },
-    { id: 'inn_shelf_3', kind: 'wall_shelf', tileX: 14, tileY: 2, solid: true },
+    { id: 'inn_stairs_up', kind: 'inn_stairs_up', tileX: 14, tileY: 2, solid: true },
 
-    // Taproom bar: drinkable cider tap (2g) & Mirella's guest ledger
+    // Modular U-shaped oak bar counter framing Mirella + drinkable cider tap (2g) & guest ledger
     {
       id: 'inn_cask',
       kind: 'cider_cask',
-      tileX: 2,
+      tileX: 1,
       tileY: 4,
       solid: true,
       examineTitle: 'Spiced Apple Cider Cask',
@@ -302,10 +304,16 @@ export const INN_INTERIOR: MapDefinition = {
         flagToSet: 'flag.sipped_inn_cider',
       },
     },
+    { id: 'inn_bar_left_v', kind: 'bar_counter_v', tileX: 2, tileY: 3, solid: true },
+    { id: 'inn_bar_corner_bl', kind: 'bar_counter_corner_bl', tileX: 2, tileY: 4, solid: true },
+    { id: 'inn_bar_front_l', kind: 'bar_counter_h', tileX: 3, tileY: 4, solid: true },
+    { id: 'inn_bar_front_mid', kind: 'bar_counter_h', tileX: 4, tileY: 4, solid: true },
+    { id: 'inn_bar_corner_br', kind: 'bar_counter_corner_br', tileX: 5, tileY: 4, solid: true },
+    { id: 'inn_bar_right_v', kind: 'bar_counter_v', tileX: 5, tileY: 3, solid: true },
     {
       id: 'inn_ledger',
       kind: 'ledger_desk',
-      tileX: 6,
+      tileX: 7,
       tileY: 4,
       solid: true,
       examineTitle: 'Mirella\'s Guest Ledger',
@@ -319,11 +327,12 @@ export const INN_INTERIOR: MapDefinition = {
       onExamineFlag: 'mirella_ledger_seen',
       onExamineEffects: [{ type: 'unlockClue', clueId: 'clue_inn_ledger', region: 'Alderbrook' }],
     },
+    { id: 'inn_bar_stool_1', kind: 'wood_stool', tileX: 5, tileY: 5, solid: true },
 
-    // Three warm taproom tables & stools
+    // Three dressed tavern tables (cards, linen cloth & plates, scout maps) with clustered stools
     {
       id: 'inn_table_1',
-      kind: 'inn_table',
+      kind: 'inn_table_cards',
       tileX: 4,
       tileY: 9,
       solid: true,
@@ -331,9 +340,10 @@ export const INN_INTERIOR: MapDefinition = {
       examineText: 'A half-finished game of bone dice sits beside two pewter tankards.',
     },
     { id: 'inn_stool_1', kind: 'wood_stool', tileX: 2, tileY: 9, solid: true },
+    { id: 'inn_stool_1b', kind: 'wood_stool', tileX: 4, tileY: 11, solid: true },
     {
       id: 'inn_table_2',
-      kind: 'inn_table',
+      kind: 'inn_table_cloth',
       tileX: 10,
       tileY: 9,
       solid: true,
@@ -341,9 +351,10 @@ export const INN_INTERIOR: MapDefinition = {
       examineText: 'Warm applewood embers cast long amber shadows across the scarred oak.',
     },
     { id: 'inn_stool_2', kind: 'wood_stool', tileX: 9, tileY: 11, solid: true },
+    { id: 'inn_stool_2b', kind: 'wood_stool', tileX: 11, tileY: 8, solid: true },
     {
       id: 'inn_table_3',
-      kind: 'inn_table',
+      kind: 'inn_table_maps',
       tileX: 12,
       tileY: 12,
       solid: true,
@@ -376,7 +387,7 @@ export const INN_INTERIOR: MapDefinition = {
       examineTextKey: 'inn.hearth_bunk.locked',
     },
 
-    // East Guest Wing — The Amber Room (player's rentable room & paid bed)
+    // East Guest Wing — The Amber Room (player's rentable room & upgraded full-size oak bed)
     {
       id: 'inn_bed',
       kind: 'inn_bed',
@@ -410,12 +421,13 @@ export const INN_INTERIOR: MapDefinition = {
     { id: 'inn_amber_stool', kind: 'wood_stool', tileX: 18, tileY: 12, solid: true },
   ],
   npcs: [
-    // Mirella is always behind the bar inside The Copper Kettle
+    // Mirella is always centered behind the U-shaped bar inside The Copper Kettle
     {
       npcId: 'npc_mirella',
       tileX: 4,
       tileY: 3,
       facing: 'down',
+      interactRadius: 42,
     },
     // Permanent tavern regulars
     {

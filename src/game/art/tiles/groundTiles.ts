@@ -151,12 +151,22 @@ function paintInteriorTile(
   v: number,
 ): void {
   if (type === 'wood_floor') {
-    p.rect(0, 0, 16, 16, '#5c3b28');
+    // Soft, cohesive staggered honey-oak planks (low-contrast grooves so props & rugs pop)
+    p.rect(0, 0, 16, 16, '#825737');
     for (let y = 0; y < 16; y += 4) {
-      p.rect(0, y, 16, 3, y % 8 === 0 ? '#7d5236' : '#70472e');
-      p.hline(0, y, 16, '#946545');
-      const seamX = (y * 3 + v * 5) % 14 + 1;
-      p.vline(seamX, y, 3, '#472c1e');
+      const plankTone = (y / 4 + v) % 2 === 0 ? '#8c603e' : '#805535';
+      p.rect(0, y, 16, 3, plankTone);
+      p.hline(0, y, 16, '#966945');
+      p.hline(0, y + 3, 16, '#6e472c');
+      // Subtle organic woodgrain flecks
+      const grainX = (y * 5 + v * 3 + 2) % 12;
+      p.hline(grainX, y + 1, 3, '#794f31');
+      // Staggered vertical plank butt-joint + tiny pegged nail
+      const seamX = ((y / 4) * 7 + v * 5 + 3) % 14 + 1;
+      p.vline(seamX, y, 3, '#69432a');
+      if ((y / 4 + v) % 2 === 0 && seamX < 14) {
+        p.px(seamX + 1, y + 1, '#5e3b24');
+      }
     }
     return;
   }
@@ -172,23 +182,21 @@ function paintInteriorTile(
   }
 
   if (type === 'rug') {
-    p.rect(0, 0, 16, 16, '#6e232e');
-    p.rect(1, 1, 14, 14, '#94323f');
-    p.hline(1, 1, 14, '#c78c38');
-    p.hline(1, 14, 14, '#c78c38');
-    p.rect(4, 4, 8, 8, '#7d2834');
-    p.rect(6, 6, 4, 4, '#d9a441');
-    p.rect(7, 7, 2, 2, '#94323f');
+    // Seamless woven burgundy wool center (borders & gold trim auto-tiled in tilesetBuilder!)
+    p.rect(0, 0, 16, 16, '#872c39');
+    for (let y = 0; y < 16; y += 2) {
+      for (let x = (y / 2 + v) % 2; x < 16; x += 4) {
+        p.px(x, y, '#943442');
+        if (x + 2 < 16) p.px(x + 2, y + 1, '#782430');
+      }
+    }
     return;
   }
 
-  // Interior timber-and-stone perimeter wall
-  p.rect(0, 0, 16, 16, '#261a1e');
-  p.rect(0, 2, 16, 11, '#4f3a31');
-  p.rect(0, 2, 16, 3, '#6e5244');
-  p.hline(0, 12, 16, '#362621');
-  p.rect(0, 13, 16, 3, '#5c5357');
-  p.hline(1 + (v * 3) % 8, 14, 5, '#73686c');
+  // Clean warm-walnut cutaway wall top-cap base (3/4 elevations auto-tiled in tilesetBuilder!)
+  p.rect(0, 0, 16, 16, '#291d1b');
+  if (v === 1) p.hline(3, 5, 5, '#332421');
+  if (v === 2) p.hline(7, 10, 4, '#332421');
 }
 
 function paintCoastalTile(

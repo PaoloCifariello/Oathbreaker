@@ -3,6 +3,7 @@ import { INK_DARK, WORLD_PALETTE } from '@/data/palettes';
 import { PixelCanvas } from './pixelCanvas';
 import { registerCoastalProps } from './props/coastalProps';
 import { registerHamletProps } from './props/hamletProps';
+import { registerInnProps } from './props/innProps';
 
 /**
  * Generates handcrafted pixel props, 4 distinct organic tree silhouettes,
@@ -535,17 +536,22 @@ export function buildPropTextures(scene: Phaser.Scene): void {
     p.rect(21, 13, 4, 4, '#bf8b60');
   });
 
-  // Cozy Round Tavern Table with Pewter Mugs & Bread (28x24)
-  register('prop_inn_table', 28, 24, (p, sh) => {
-    sh?.ellipse(15, 19, 12, 4, W.shadowCast);
-    p.rect(12, 14, 4, 7, W.woodDark);
-    p.ellipse(14, 11, 11, 6, W.woodMid);
-    p.ellipse(14, 10, 10, 5, W.woodLight);
-    // Loaf & foaming mugs
-    p.ellipse(11, 10, 3, 2, '#d99e4c');
-    p.rect(17, 8, 3, 4, '#8c97ab');
-    p.hline(17, 8, 3, '#fff6e0');
-    p.rect(7, 11, 3, 3, '#8c97ab');
+  // Cozy Round Tavern Table with Pewter Mugs, Loaf & Bone Dice (32x26)
+  register('prop_inn_table', 32, 26, (p, sh) => {
+    sh?.ellipse(16, 21, 13, 4, W.shadowCast);
+    p.rect(13, 15, 6, 7, W.woodDark);
+    p.ellipse(16, 11, 13, 7, W.woodMid);
+    p.ellipse(16, 10, 12, 6, '#a67144');
+    p.ellipse(16, 10, 10, 5, '#b57e4c');
+    // Golden loaf, bone dice & foaming pewter mugs
+    p.ellipse(12, 10, 3, 2, '#d99e4c');
+    p.hline(10, 9, 4, '#f0be6e');
+    p.rect(20, 8, 3, 4, '#8c97ab');
+    p.hline(20, 8, 3, '#fff6e0');
+    p.rect(7, 11, 3, 4, '#8c97ab');
+    p.hline(7, 11, 3, '#fff6e0');
+    p.rect(15, 12, 2, 2, '#f5ebd3');
+    p.rect(18, 13, 2, 2, '#f5ebd3');
   });
 
   // Tapped Spiced Apple Cider Cask (22x22)
@@ -586,38 +592,6 @@ export function buildPropTextures(scene: Phaser.Scene): void {
     },
     false,
   );
-
-  // Cozy Oak Guest Bed with Cream Pillow & Burgundy Quilt (22x28)
-  register('prop_inn_bed', 22, 28, (p, sh) => {
-    sh?.ellipse(11, 24, 9, 3, W.shadowCast);
-    // Solid oak bedposts & headboard
-    p.rect(2, 2, 3, 8, W.woodDark);
-    p.rect(17, 2, 3, 8, W.woodDark);
-    p.rect(3, 3, 16, 6, W.woodMid);
-    p.hline(3, 3, 16, W.woodTrim);
-    p.hline(4, 5, 14, W.woodDark);
-    // Oak side rails & footboard
-    p.rect(3, 8, 16, 17, W.woodMid);
-    p.vline(3, 8, 17, W.woodDark);
-    p.vline(18, 8, 17, W.woodDark);
-    p.rect(2, 23, 18, 3, W.woodDark);
-    p.hline(3, 23, 16, W.woodTrim);
-    // Plump cream linen pillow
-    p.rect(5, 8, 12, 5, '#dfd0b2');
-    p.rect(6, 8, 10, 4, '#f5ebd3');
-    p.hline(6, 8, 10, '#fff9eb');
-    // Folded cream sheet turn-down
-    p.rect(4, 13, 14, 2, '#f0e3c7');
-    p.hline(4, 14, 14, '#cfc0a3');
-    // Warm quilted burgundy wool blanket
-    p.rect(4, 15, 14, 8, '#7d2332');
-    p.rect(5, 16, 12, 6, '#9c3242');
-    p.hline(5, 16, 12, '#b84656');
-    p.hline(4, 21, 14, '#591823');
-    p.px(8, 18, '#c78c38');
-    p.px(13, 18, '#c78c38');
-    p.px(10, 20, '#c78c38');
-  });
 
   // Oak Interior Guest Room Door with Iron Hinges & Brass Latch (22x26)
   register('prop_inn_door', 22, 26, (p) => {
@@ -1381,4 +1355,7 @@ export function buildPropTextures(scene: Phaser.Scene): void {
 
   // 12. Cozy hamlet clutter props (fences, low stone walls, market stall, laundry line, stools)
   registerHamletProps(register);
+
+  // 13. Tavern & interior hero props (U-shaped oak bar, tall casks, bottle shelf, dressed tables, 26x34 bed, stairs)
+  registerInnProps(register);
 }

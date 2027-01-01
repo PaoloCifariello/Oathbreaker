@@ -64,7 +64,7 @@ function isPathFamily(t: GroundTileType | undefined): boolean {
  * - Crafted wooden bridge planks, side rail posts, bank abutments & cast water shadow
  */
 export function bakeAutotiledGround(scene: Phaser.Scene, map: MapDefinition): string {
-  const groundKey = `baked_ground_v3_${map.id}_${map.width}x${map.height}`;
+  const groundKey = `baked_ground_v4_${map.id}_${map.width}x${map.height}`;
   if (scene.textures.exists(groundKey)) return groundKey;
 
   const canvasW = map.width * TILE_SIZE;
@@ -334,6 +334,189 @@ export function bakeAutotiledGround(scene: Phaser.Scene, map: MapDefinition): st
       }
       if (!isSea(tileAt(x + 1, y))) {
         p.vline(px + 14, py + 2, 12, '#d9f5f2');
+      }
+    }
+  }
+
+  // Pass 5: Systemic 3/4 Interior Autotiling (auto-tiled int_wall elevations, floor shadows & seamless rugs)
+  const hasInteriorTiles = map.ground.some((row) =>
+    row.some((t) => t === 'int_wall' || t === 'rug'),
+  );
+  if (hasInteriorTiles) {
+    const isStoneInterior = map.ground.some((row) => row.includes('stone_floor'));
+    const isWall = (x: number, y: number): boolean => {
+      if (y < 0 || y >= map.height || x < 0 || x >= map.width) return true;
+      return map.ground[y]?.[x] === 'int_wall';
+    };
+    const isRug = (x: number, y: number): boolean => {
+      if (y < 0 || y >= map.height || x < 0 || x >= map.width) return false;
+      return map.ground[y]?.[x] === 'rug';
+    };
+
+    // 5a. Auto-tiled seamless rugs (ornamental border & gold corners ONLY on exposed outer edges!)
+    for (let y = 0; y < map.height; y++) {
+      for (let x = 0; x < map.width; x++) {
+        if (!isRug(x, y)) continue;
+        const px = x * TILE_SIZE;
+        const py = y * TILE_SIZE;
+        const n = isRug(x, y - 1);
+        const s = isRug(x, y + 1);
+        const w = isRug(x - 1, y);
+        const e = isRug(x + 1, y);
+
+        // Subtle stepped shadow rim under outer rug edge
+        if (!n) {
+          p.hline(px, py, 16, '#591a24');
+          p.hline(px, py + 1, 16, '#cf9c42');
+          for (let i = 1; i < 16; i += 3) p.px(px + i, py + 1, '#b37d2b');
+          p.hline(px, py + 2, 16, '#691f2a');
+        }
+        if (!s) {
+          p.hline(px, py + 15, 16, '#4d151e');
+          p.hline(px, py + 14, 16, '#cf9c42');
+          for (let i = 2; i < 16; i += 3) p.px(px + i, py + 14, '#b37d2b');
+          p.hline(px, py + 13, 16, '#691f2a');
+        }
+        if (!w) {
+          p.vline(px, py, 16, '#591a24');
+          p.vline(px + 1, py, 16, '#cf9c42');
+          for (let i = 1; i < 16; i += 3) p.px(px + 1, py + i, '#b37d2b');
+          p.vline(px + 2, py, 16, '#691f2a');
+        }
+        if (!e) {
+          p.vline(px + 15, py, 16, '#4d151e');
+          p.vline(px + 14, py, 16, '#cf9c42');
+          for (let i = 2; i < 16; i += 3) p.px(px + 14, py + i, '#b37d2b');
+          p.vline(px + 13, py, 16, '#691f2a');
+        }
+
+        // Gold corner medallions where two exposed outer borders meet
+        const drawCornerRosette = (cx: number, cy: number) => {
+          p.rect(cx, cy, 2, 2, '#e6ba5c');
+          p.px(cx, cy, '#fff0b3');
+        };
+        if (!n && !w) drawCornerRosette(px + 1, py + 1);
+        if (!n && !e) drawCornerRosette(px + 13, py + 1);
+        if (!s && !w) drawCornerRosette(px + 1, py + 13);
+        if (!s && !e) drawCornerRosette(px + 13, py + 13);
+
+        // Soft runner fringe ticks on 1-tile-tall hallway runners (exposed N+S + exposed W or E)
+        if (!n && !s && !w) {
+          for (let fy = 4; fy <= 11; fy += 2) p.px(px, py + fy, '#d9b56c');
+        }
+        if (!n && !s && !e) {
+          for (let fy = 4; fy <= 11; fy += 2) p.px(px + 15, py + fy, '#d9b56c');
+        }
+
+        // Subtle diamond motif in full interior tiles (never checkerboard boxes!)
+        if (n && s && w && e && (x + y) % 2 === 0) {
+          p.px(px + 7, py + 6, '#a6434f');
+          p.px(px + 8, py + 6, '#a6434f');
+          p.px(px + 6, py + 7, '#a6434f');
+          p.px(px + 9, py + 7, '#a6434f');
+          p.px(px + 7, py + 8, '#a6434f');
+          p.px(px + 8, py + 8, '#a6434f');
+          p.rect(px + 7, py + 7, 2, 1, '#c9933c');
+        }
+      }
+    }
+
+    // 5b. Auto-tiled 3/4 int_wall elevations, cutaway walnut caps & stepped floor drop shadows
+    for (let y = 0; y < map.height; y++) {
+      for (let x = 0; x < map.width; x++) {
+        if (map.ground[y]?.[x] !== 'int_wall') continue;
+        const px = x * TILE_SIZE;
+        const py = y * TILE_SIZE;
+        const nWall = isWall(x, y - 1);
+        const sWall = isWall(x, y + 1);
+        const wWall = isWall(x - 1, y);
+        const eWall = isWall(x + 1, y);
+
+        if (!sWall) {
+          // South-facing 3/4 vertical wall elevation above a walkable floor tile
+          const capH = nWall ? 2 : 3;
+          // Dark walnut top-cap / crown beam
+          p.rect(px, py, 16, capH, '#2b1d1b');
+          p.hline(px, py + capH - 1, 16, '#4d3529');
+          if (!nWall) {
+            p.hline(px, py, 16, '#3d2a25');
+          }
+
+          if (isStoneInterior) {
+            // Dressed stone & oak timber courses (Watchtower / Smithy interiors)
+            p.rect(px, py + capH, 16, 10 - capH, '#6e6463');
+            p.hline(px, py + capH, 16, '#827775');
+            p.hline(px, py + capH + 3, 16, '#574e4e');
+            p.vline(px + ((x % 2) * 8 + 4) % 16, py + capH, 3, '#574e4e');
+            p.vline(px + ((x % 2) * 8 + 11) % 16, py + capH + 4, 3, '#574e4e');
+            // Heavy oak wainscot & stone plinth
+            p.rect(px, py + 10, 16, 4, '#4f3a2e');
+            p.hline(px, py + 10, 16, '#664d3d');
+            p.rect(px, py + 14, 16, 2, '#3d3436');
+            p.hline(px, py + 15, 16, '#261a1e');
+          } else {
+            // Warm tavern lime-plaster upper wall + half-timber posts + dark oak wainscot
+            p.rect(px, py + capH, 16, 9 - capH, '#c4ae8e');
+            p.hline(px, py + capH, 16, '#a89070');
+            if ((x + y) % 2 === 0) {
+              p.rect(px + 3, py + capH + 2, 4, 2, '#ccb899');
+            } else {
+              p.rect(px + 9, py + capH + 3, 4, 2, '#b59d7d');
+            }
+            // Half-timber vertical oak beam posts every 2 tiles & at doorway ends
+            if (x % 2 === 0 || !wWall) {
+              p.rect(px, py + capH, 2, 9 - capH, '#4f3528');
+              p.vline(px + 1, py + capH, 9 - capH, '#664634');
+            }
+            if (!eWall) {
+              p.rect(px + 14, py + capH, 2, 9 - capH, '#4f3528');
+              p.vline(px + 14, py + capH, 9 - capH, '#664634');
+            }
+            // Oak chair-rail molding
+            p.hline(px, py + 9, 16, '#6e4c36');
+            p.hline(px, py + 10, 16, '#38241c');
+            // Shaded oak wainscot paneling
+            p.rect(px, py + 11, 16, 3, '#523829');
+            for (let gx = 3; gx < 16; gx += 4) {
+              p.vline(px + gx, py + 11, 3, '#3d281e');
+            }
+            // Dark baseboard seam
+            p.hline(px, py + 14, 16, '#382620');
+            p.hline(px, py + 15, 16, '#261a1e');
+          }
+
+          // Crisp 3px stepped pixel drop shadow on the walkable floor directly south (x, y+1)
+          if (y + 1 < map.height && map.ground[y + 1]?.[x] !== 'int_wall') {
+            p.rect(px, py + 16, 16, 1, 'rgba(26, 17, 16, 0.42)');
+            p.rect(px, py + 17, 16, 1, 'rgba(26, 17, 16, 0.24)');
+            p.rect(px, py + 18, 16, 1, 'rgba(26, 17, 16, 0.11)');
+          }
+          // Continuous 2px stepped east wall shadow at doorway endcaps
+          if (!eWall && x + 1 < map.width && map.ground[y]?.[x + 1] !== 'int_wall') {
+            p.rect(px + 16, py, 1, 16, 'rgba(26, 17, 16, 0.24)');
+            p.rect(px + 17, py, 1, 16, 'rgba(26, 17, 16, 0.10)');
+          }
+        } else {
+          // Cutaway wall top-cap / roof thickness (warm walnut, crisp edge bevels against floor)
+          p.rect(px, py, 16, 16, '#291d1b');
+          if (!nWall) {
+            p.hline(px, py, 16, '#261a1e');
+            p.hline(px, py + 1, 16, '#4a342a');
+          }
+          if (!wWall) {
+            p.vline(px, py, 16, '#261a1e');
+            p.vline(px + 1, py, 16, '#4a342a');
+          }
+          if (!eWall) {
+            p.vline(px + 15, py, 16, '#261a1e');
+            p.vline(px + 14, py, 16, '#4a342a');
+          }
+          // Subtle 2px stepped vertical wall shadow onto walkable floor directly east (x+1, y)
+          if (!eWall && x + 1 < map.width && map.ground[y]?.[x + 1] !== 'int_wall') {
+            p.rect(px + 16, py, 1, 16, 'rgba(26, 17, 16, 0.24)');
+            p.rect(px + 17, py, 1, 16, 'rgba(26, 17, 16, 0.10)');
+          }
+        }
       }
     }
   }
