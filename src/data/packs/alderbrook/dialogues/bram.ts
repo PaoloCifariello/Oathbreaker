@@ -9,6 +9,14 @@ const OPEN_FORGE_CHOICE: DialogueRuleChoice = {
 
 export const BRAM_DIALOGUE_RULES: DialogueRule[] = [
   {
+    id: 'bram_dusk_tavern',
+    speaker: 'npc_bram',
+    priority: 90,
+    when: [{ fact: 'prologue.stage', op: 'eq', value: 'dusk_arrival' }],
+    textKey: 'bark.inn.bram_pint',
+    choices: [{ labelKey: 'dlg.tamsin.leave', tag: 'leave', nextNodeId: null }],
+  },
+  {
     id: 'bram_return_discount',
     speaker: 'npc_bram',
     priority: 25,

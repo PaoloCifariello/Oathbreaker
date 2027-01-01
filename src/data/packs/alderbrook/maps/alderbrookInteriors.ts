@@ -207,69 +207,260 @@ export const SMITHY_INTERIOR: MapDefinition = {
 };
 
 /**
- * 3. The Copper Kettle Inn Interior — Cozy village tavern with guest ledger clue & spiced cider.
+ * Builds the 26x16 Copper Kettle layout:
+ * - West/Center Taproom (x: 1..15, y: 1..14) with hearthside bard rug & south exit mat
+ * - East Guest Wing (x: 16..24, y: 1..14) with north corridor (The Crow's Alcove & The Hearth Bunk)
+ *   and south open-doorway suite (The Amber Room)
+ */
+function buildCopperKettleGrid(): GroundTileType[][] {
+  const w = 26;
+  const h = 16;
+  return Array.from({ length: h }, (_, y) =>
+    Array.from({ length: w }, (_, x) => {
+      // Outer perimeter walls (2-tile upper wall band + bottom exit doorway at x=7..8)
+      if (x === 0 || x === w - 1 || y <= 1 || y === h - 1) {
+        if (y === h - 1 && (x === 7 || x === 8)) return 'wood_floor';
+        return 'int_wall';
+      }
+      // Interior wall separating taproom (x: 1..15) from east guest wing (x: 17..24),
+      // with a clean 2-tile archway at y=4..5
+      if (x === 16 && y !== 4 && y !== 5) {
+        return 'int_wall';
+      }
+      // Interior wall separating guest corridor (y: 2..5) from The Amber Room (y: 7..14),
+      // with a clean 2-tile open doorway at x=19..20
+      if (y === 6 && x >= 17 && x <= 24 && x !== 19 && x !== 20) {
+        return 'int_wall';
+      }
+      // Hearthside bard rug in taproom
+      if (x >= 8 && x <= 12 && y >= 4 && y <= 6) {
+        return 'rug';
+      }
+      // East guest hallway runner rug
+      if (x >= 17 && x <= 23 && y === 4) {
+        return 'rug';
+      }
+      // Cozy rug inside The Amber Room
+      if (x >= 19 && x <= 22 && y >= 9 && y <= 12) {
+        return 'rug';
+      }
+      return 'wood_floor';
+    }),
+  );
+}
+
+/**
+ * 3. The Copper Kettle Inn Interior — Lively 26x16 taproom + east guest wing with 3 named rooms.
  */
 export const INN_INTERIOR: MapDefinition = {
   id: 'alderbrook_inn_int',
   name: 'The Copper Kettle Inn',
-  subtitle: 'Common Room & Hearth',
+  subtitle: 'Taproom & East Guest Wing',
   region: 'Region I — Alderbrook',
   isSafeZone: true,
   isInterior: true,
-  width: 16,
-  height: 11,
+  width: 26,
+  height: 16,
   lightingPreset: 'interior_warm',
   spawnPoints: {
-    entry: { tileX: 7, tileY: 9, facing: 'up' },
+    entry: { tileX: 7, tileY: 13, facing: 'up' },
+    amber_bed: { tileX: 20, tileY: 10, facing: 'left' },
   },
-  ground: buildRoomGrid(16, 11, 'wood_floor', 7, { x: 5, y: 5, w: 6, h: 3 }),
+  ground: buildCopperKettleGrid(),
   buildings: [],
   props: [
+    // Taproom hearth & wall shelves
     {
       id: 'inn_hearth',
       kind: 'hearth_fire',
-      tileX: 7,
+      tileX: 10,
       tileY: 2,
       solid: true,
-      lightRadius: 72,
+      lightRadius: 88,
       examineTitle: 'The Copper Kettle Hearth',
       examineText: 'Rosemary stew simmers over crackling applewood.',
+    },
+    { id: 'inn_shelf_1', kind: 'wall_shelf', tileX: 3, tileY: 2, solid: true },
+    { id: 'inn_shelf_2', kind: 'wall_shelf', tileX: 6, tileY: 2, solid: true },
+    { id: 'inn_shelf_3', kind: 'wall_shelf', tileX: 14, tileY: 2, solid: true },
+
+    // Taproom bar: drinkable cider tap (2g) & Mirella's guest ledger
+    {
+      id: 'inn_cask',
+      kind: 'cider_cask',
+      tileX: 2,
+      tileY: 4,
+      solid: true,
+      examineTitle: 'Spiced Apple Cider Cask',
+      innAction: {
+        kind: 'drink_tap',
+        goldCost: 2,
+        healHp: 20,
+        toastKey: 'inn.drink.toast',
+        tipsyKey: 'inn.drink.tipsy',
+        brokeKey: 'inn.drink.broke',
+        flagToSet: 'flag.sipped_inn_cider',
+      },
     },
     {
       id: 'inn_ledger',
       kind: 'ledger_desk',
-      tileX: 11,
-      tileY: 3,
+      tileX: 6,
+      tileY: 4,
       solid: true,
       examineTitle: 'Mirella\'s Guest Ledger',
       examineText:
-        'Last night\'s entry: "Cloaked guest — Room 2. Paid copper. Left before dawn, asked about the cedar ridge."',
+        'Last night\'s entry: "Hooded traveler -- The Crow\'s Alcove. Paid in copper. Left before dawn, asked about the cedar ridge."',
+      conditionalExamine: {
+        when: [{ fact: 'prologue.stage', op: 'eq', value: 'dusk_arrival' }],
+        textKey: 'inn.ledger.dusk',
+        skipEffects: true,
+      },
       onExamineFlag: 'mirella_ledger_seen',
       onExamineEffects: [{ type: 'unlockClue', clueId: 'clue_inn_ledger', region: 'Alderbrook' }],
     },
+
+    // Three warm taproom tables & stools
     {
-      id: 'inn_cask',
-      kind: 'cider_cask',
-      tileX: 3,
-      tileY: 3,
+      id: 'inn_table_1',
+      kind: 'inn_table',
+      tileX: 4,
+      tileY: 9,
       solid: true,
-      examineTitle: 'Spiced Apple Cider Cask',
-      examineText: 'You pour a warm mug of clove-spiced cider—steady warmth returns to your limbs.',
-      onExamineEffects: [{ type: 'set', fact: 'flag.sipped_inn_cider', value: true }],
+      examineTitle: 'Tavern Table',
+      examineText: 'A half-finished game of bone dice sits beside two pewter tankards.',
     },
-    { id: 'inn_table_1', kind: 'inn_table', tileX: 4, tileY: 6, solid: true, examineTitle: 'Tavern Table', examineText: 'A half-finished game of bone dice sits beside two pewter tankards.' },
-    { id: 'inn_table_2', kind: 'inn_table', tileX: 11, tileY: 7, solid: true, examineTitle: 'Corner Table', examineText: 'Someone scratched five tiny stars into the tabletop—one crossed out.' },
-    { id: 'inn_shelf_1', kind: 'wall_shelf', tileX: 3, tileY: 2, solid: true },
-    { id: 'inn_shelf_2', kind: 'wall_shelf', tileX: 12, tileY: 2, solid: true },
-    { id: 'inn_mat', kind: 'door_mat', tileX: 7, tileY: 10, solid: false },
+    { id: 'inn_stool_1', kind: 'wood_stool', tileX: 2, tileY: 9, solid: true },
+    {
+      id: 'inn_table_2',
+      kind: 'inn_table',
+      tileX: 10,
+      tileY: 9,
+      solid: true,
+      examineTitle: 'Hearthside Table',
+      examineText: 'Warm applewood embers cast long amber shadows across the scarred oak.',
+    },
+    { id: 'inn_stool_2', kind: 'wood_stool', tileX: 9, tileY: 11, solid: true },
+    {
+      id: 'inn_table_3',
+      kind: 'inn_table',
+      tileX: 12,
+      tileY: 12,
+      solid: true,
+      examineTitle: 'Corner Table',
+      examineText: 'Someone scratched five tiny stars into the tabletop—one crossed out.',
+    },
+    { id: 'inn_mat', kind: 'door_mat', tileX: 7, tileY: 15, solid: false },
+
+    // East Guest Wing — Corridor doors (The Crow's Alcove & The Hearth Bunk)
+    {
+      id: 'inn_crow_alcove_door',
+      kind: 'inn_door',
+      tileX: 19,
+      tileY: 2,
+      solid: true,
+      examineTitleKey: 'prop.inn_crow_alcove_door.title',
+      examineTextKey: 'inn.crow_alcove.dawn',
+      conditionalExamine: {
+        when: [{ fact: 'prologue.stage', op: 'eq', value: 'dusk_arrival' }],
+        textKey: 'inn.crow_alcove.dusk',
+      },
+    },
+    {
+      id: 'inn_hearth_bunk_door',
+      kind: 'inn_door',
+      tileX: 23,
+      tileY: 2,
+      solid: true,
+      examineTitleKey: 'prop.inn_hearth_bunk_door.title',
+      examineTextKey: 'inn.hearth_bunk.locked',
+    },
+
+    // East Guest Wing — The Amber Room (player's rentable room & paid bed)
+    {
+      id: 'inn_bed',
+      kind: 'inn_bed',
+      tileX: 22,
+      tileY: 10,
+      solid: true,
+      examineTitleKey: 'inn.bed.title',
+      innAction: {
+        kind: 'paid_bed',
+        paidFact: 'flag.inn_room_paid',
+        titleKey: 'inn.bed.title',
+        unrentedKey: 'inn.bed.unrented',
+        sleepLabelKey: 'inn.bed.sleep_now',
+        stayLabelKey: 'inn.bed.stay_up',
+        prologueStageFact: 'prologue.stage',
+        prologueStageValue: 'dusk_arrival',
+        prologueSleepFact: 'prologue.slept_dusk',
+        wakeMapId: 'alderbrook_inn_int',
+        wakeSpawnId: 'amber_bed',
+      },
+    },
+    {
+      id: 'inn_amber_candle',
+      kind: 'inn_candle',
+      tileX: 24,
+      tileY: 9,
+      solid: true,
+      lightRadius: 56,
+    },
+    { id: 'inn_amber_shelf', kind: 'wall_shelf', tileX: 22, tileY: 7, solid: true },
+    { id: 'inn_amber_stool', kind: 'wood_stool', tileX: 18, tileY: 12, solid: true },
   ],
   npcs: [
+    // Mirella is always behind the bar inside The Copper Kettle
     {
       npcId: 'npc_mirella',
-      tileX: 9,
+      tileX: 4,
+      tileY: 3,
+      facing: 'down',
+    },
+    // Permanent tavern regulars
+    {
+      npcId: 'npc_barnaby',
+      tileX: 2,
+      tileY: 6,
+      facing: 'up',
+      tipsySway: true,
+    },
+    {
+      npcId: 'npc_tamsin',
+      tileX: 6,
+      tileY: 9,
+      facing: 'left',
+    },
+    // Dusk patrons (spawn when timePhase === 'dusk' OR prologue.stage === 'dusk_arrival')
+    {
+      npcId: 'npc_pip',
+      tileX: 10,
       tileY: 4,
       facing: 'down',
-      when: [{ fact: 'prologue.stage', op: 'eq', value: 'dusk_arrival' }],
+      whenAny: [
+        [{ fact: 'core.timePhase', op: 'eq', value: 'dusk' }],
+        [{ fact: 'prologue.stage', op: 'eq', value: 'dusk_arrival' }],
+      ],
+    },
+    {
+      npcId: 'npc_bram',
+      tileX: 12,
+      tileY: 5,
+      facing: 'left',
+      whenAny: [
+        [{ fact: 'core.timePhase', op: 'eq', value: 'dusk' }],
+        [{ fact: 'prologue.stage', op: 'eq', value: 'dusk_arrival' }],
+      ],
+    },
+    {
+      npcId: 'npc_sera',
+      tileX: 14,
+      tileY: 11,
+      facing: 'left',
+      whenAny: [
+        [{ fact: 'core.timePhase', op: 'eq', value: 'dusk' }],
+        [{ fact: 'prologue.stage', op: 'eq', value: 'dusk_arrival' }],
+      ],
     },
   ],
   wildlife: [],
@@ -277,7 +468,7 @@ export const INN_INTERIOR: MapDefinition = {
     {
       id: 'exit_inn',
       tileX: 7,
-      tileY: 10,
+      tileY: 15,
       tileW: 2,
       tileH: 1,
       label: 'Step outside to Alderbrook',

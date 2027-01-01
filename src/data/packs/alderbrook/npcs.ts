@@ -31,6 +31,13 @@ export const ALDERBROOK_NPCS: NpcDefinition[] = [
       'Watch your purse in a gold rush.',
       'Old relics smell like old lies.',
     ],
+    ambientBarks: [
+      {
+        id: 'sera_inn_coin',
+        textKey: 'bark.inn.sera_coin',
+        when: [{ fact: 'core.mapId', op: 'eq', value: 'alderbrook_inn_int' }],
+      },
+    ],
   },
   {
     id: 'npc_rowan',
@@ -136,8 +143,23 @@ export const ALDERBROOK_NPCS: NpcDefinition[] = [
       'Good blade\'s balanced when it counts.',
     ],
     ambientBarks: [
-      { id: 'bram_day_coal', textKey: 'bark.bram.day_coal', timePhase: 'day' },
-      { id: 'bram_dusk_pint', textKey: 'bark.bram.dusk_pint', timePhase: 'dusk' },
+      {
+        id: 'bram_day_coal',
+        textKey: 'bark.bram.day_coal',
+        timePhase: 'day',
+        when: [{ fact: 'core.mapId', op: 'neq', value: 'alderbrook_inn_int' }],
+      },
+      {
+        id: 'bram_dusk_pint',
+        textKey: 'bark.bram.dusk_pint',
+        timePhase: 'dusk',
+        when: [{ fact: 'core.mapId', op: 'neq', value: 'alderbrook_inn_int' }],
+      },
+      {
+        id: 'bram_inn_pint',
+        textKey: 'bark.inn.bram_pint',
+        when: [{ fact: 'core.mapId', op: 'eq', value: 'alderbrook_inn_int' }],
+      },
     ],
   },
   {
@@ -199,8 +221,28 @@ export const ALDERBROOK_NPCS: NpcDefinition[] = [
       'Rhyming "murder" is tricky...',
     ],
     ambientBarks: [
-      { id: 'pip_day_string', textKey: 'bark.pip.day_string', timePhase: 'day' },
-      { id: 'pip_dusk_crowd', textKey: 'bark.pip.dusk_crowd', timePhase: 'dusk' },
+      {
+        id: 'pip_day_string',
+        textKey: 'bark.pip.day_string',
+        timePhase: 'day',
+        when: [{ fact: 'core.mapId', op: 'neq', value: 'alderbrook_inn_int' }],
+      },
+      {
+        id: 'pip_dusk_crowd',
+        textKey: 'bark.pip.dusk_crowd',
+        timePhase: 'dusk',
+        when: [{ fact: 'core.mapId', op: 'neq', value: 'alderbrook_inn_int' }],
+      },
+      {
+        id: 'pip_inn_song_1',
+        textKey: 'bark.inn.pip_song_1',
+        when: [{ fact: 'core.mapId', op: 'eq', value: 'alderbrook_inn_int' }],
+      },
+      {
+        id: 'pip_inn_tune',
+        textKey: 'bark.inn.pip_tune',
+        when: [{ fact: 'core.mapId', op: 'eq', value: 'alderbrook_inn_int' }],
+      },
     ],
   },
   {
@@ -233,5 +275,61 @@ export const ALDERBROOK_NPCS: NpcDefinition[] = [
       { id: 'corin_day_indigo', textKey: 'bark.corin.day_indigo', timePhase: 'day' },
       { id: 'corin_dusk_brother', textKey: 'bark.corin.dusk_brother', timePhase: 'dusk' },
     ],
+  },
+  {
+    id: 'npc_barnaby',
+    name: 'Old Barnaby',
+    title: 'Taproom Regular',
+    role: 'villager',
+    region: 'Alderbrook',
+    lastKnownLocation: 'Alderbrook · The Copper Kettle',
+    bio: 'Silver-whiskered tavern fixture who measures every evening by Mirella\'s spiced cider cask.',
+    appearance: {
+      ancestry: 'human',
+      bodyFrame: 'male',
+      skinIndex: 1,
+      hairStyle: 'tousled',
+      hairColorIndex: 4, // Silver-grey
+      eyeColorIndex: 2, // Amber
+      outfitColorIndex: 0, // Warm Forest/Earth Tunic
+      cloakColorIndex: -1,
+      accessory: 'none',
+      weapon: 'none',
+    },
+    behavior: 'idle',
+    defaultDialogueId: 'dlg_barnaby',
+    ambientLines: [
+      'Hic--I swear that floorboard moved first!',
+      'Mirella! Pour the good stuff--the watchtower\'s spinning again!',
+    ],
+    ambientBarks: [
+      { id: 'barnaby_inn_1', textKey: 'bark.inn.barnaby_1' },
+      { id: 'barnaby_inn_2', textKey: 'bark.inn.barnaby_2' },
+    ],
+  },
+  {
+    id: 'npc_tamsin',
+    name: 'Tamsin',
+    title: 'Traveling Peddler',
+    role: 'villager',
+    region: 'Alderbrook',
+    lastKnownLocation: 'Alderbrook · The Copper Kettle',
+    bio: 'Sharp-tongued road peddler with bone dice in her coat and an ear for east-road trouble.',
+    appearance: {
+      ancestry: 'human',
+      bodyFrame: 'female',
+      skinIndex: 2,
+      hairStyle: 'ponytail',
+      hairColorIndex: 2, // Raven Ink
+      eyeColorIndex: 1, // Emerald
+      outfitColorIndex: 3, // Slate Shadow
+      cloakColorIndex: 1, // Earth Cloak
+      accessory: 'scarf',
+      weapon: 'none',
+    },
+    behavior: 'idle',
+    defaultDialogueId: 'dlg_tamsin',
+    ambientLines: ['Bone dice never lie--only the folk rolling them.'],
+    ambientBarks: [{ id: 'tamsin_inn_1', textKey: 'bark.inn.tamsin_1' }],
   },
 ];

@@ -486,6 +486,7 @@ export const ALDERBROOK_MAP: MapDefinition = {
       tileX: 14,
       tileY: 15,
       facing: 'right',
+      when: [{ fact: 'prologue.stage', op: 'neq', value: 'dusk_arrival' }],
       timeAnchors: {
         day: {
           x: 14,
@@ -546,6 +547,7 @@ export const ALDERBROOK_MAP: MapDefinition = {
       tileX: 10,
       tileY: 17,
       facing: 'right',
+      when: [{ fact: 'prologue.stage', op: 'neq', value: 'dusk_arrival' }],
       timeAnchors: {
         day: {
           x: 10,
@@ -586,6 +588,7 @@ export const ALDERBROOK_MAP: MapDefinition = {
       tileX: 10,
       tileY: 11,
       facing: 'down',
+      when: [{ fact: 'prologue.stage', op: 'neq', value: 'dusk_arrival' }],
       timeAnchors: {
         day: {
           x: 10,

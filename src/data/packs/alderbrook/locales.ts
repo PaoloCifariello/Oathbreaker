@@ -42,6 +42,14 @@ export const ALDERBROOK_LOCALES = {
       'npc.npc_corin.loc': 'Alderbrook · Outfitter Stall',
       'npc.npc_corin.bio':
         'Traveling tailor and dyer stocking hats, cloaks, blades, and rich fabric dyes by the flower cart.',
+      'npc.npc_barnaby.title': 'Taproom Regular',
+      'npc.npc_barnaby.loc': 'Alderbrook · The Copper Kettle',
+      'npc.npc_barnaby.bio':
+        'Silver-whiskered tavern fixture who measures every evening by Mirella\'s spiced cider cask.',
+      'npc.npc_tamsin.title': 'Traveling Peddler',
+      'npc.npc_tamsin.loc': 'Alderbrook · The Copper Kettle',
+      'npc.npc_tamsin.bio':
+        'Sharp-tongued road peddler with bone dice in her coat and an ear for east-road trouble.',
 
       // NPC Ambient Overhead Barks
       'npc.npc_sera.bark.0': 'A locked tower... neat trick.',
@@ -65,6 +73,9 @@ export const ALDERBROOK_LOCALES = {
       'npc.npc_corin.bark.0': 'Fresh cloaks & indigo dye!',
       'npc.npc_corin.bark.1': 'Pointed hats, bows & cowls!',
       'npc.npc_corin.bark.2': 'Need a fresh tunic dye?',
+      'npc.npc_barnaby.bark.0': 'Hic--I swear that floorboard moved first!',
+      'npc.npc_barnaby.bark.1': 'Mirella! Pour the good stuff--the watchtower\'s spinning again!',
+      'npc.npc_tamsin.bark.0': 'Bone dice never lie--only the folk rolling them.',
       'bark.bram.day_coal': 'Wet oak again. Half smoke, half sulk.',
       'bark.bram.dusk_pint': 'Anvil\'s cool. One cider before Mirella bolts the door.',
       'bark.pip.day_string': 'Third lute string snapped since Tuesday. Bad omen.',
@@ -75,14 +86,42 @@ export const ALDERBROOK_LOCALES = {
       'bark.mirella.dusk_gossip': 'Lanterns up, tongues loose. Best hour for news.',
       'bark.maren.alderbrook_hum': 'Brook\'s louder today. Like iron humming under mud.',
       'bark.maren.harbor_salt': 'Salt in my ink, salt in my boots. Lovely.',
+      'bark.inn.pip_song_1': '♪ Five heroes marched in silver light--who paid the bar tab that night? ♪',
+      'bark.inn.pip_tune': 'Four strings left, still louder than Barnaby\'s hiccups.',
+      'bark.inn.bram_pint': 'Coal dust washes down best with Mirella\'s dark ale.',
+      'bark.inn.sera_coin': 'Half the room\'s armed. Funny night for a quiet hamlet.',
+      'bark.inn.barnaby_1': 'Hic--I swear that floorboard moved first!',
+      'bark.inn.barnaby_2': 'Mirella! Pour the good stuff--the watchtower\'s spinning again!',
+      'bark.inn.tamsin_1': 'Bone dice never lie--only the folk rolling them.',
 
-      // Prologue Beat 1 (Dusk Arrival -> Copper Kettle Check-In)
+      // Prologue Beat 1 (Dusk Arrival -> Living Copper Kettle -> Paid Bed Sleep)
       'prologue.caption.dusk': 'Alderbrook at dusk. Apple smoke, wet cobbles, and one quiet watchtower.',
       'prologue.obj.dusk': 'Get a room at The Copper Kettle',
-      'prologue.mirella.checkin_1': 'Dusty boots and a tight purse. I\'m Mirella--last loft\'s yours for three copper.',
-      'prologue.choice.checkin_pay': '"Fair enough. Busy night?"',
-      'prologue.choice.checkin_dry': '"Three copper for straw? Bold."',
-      'prologue.mirella.checkin_2': 'Packed since the north tremor. Room Two went to a hooded quiet sort--paid in copper. Sleep while it\'s calm.',
+      'prologue.obj.dusk_sleep': 'Turn in at The Amber Room whenever you\'re ready',
+      'prologue.mirella.checkin_1': 'Dusty boots and road mud. I\'m Mirella--The Amber Room is yours for three gold.',
+      'prologue.choice.checkin_pay': 'Pay 3g -- "Deal. Busy night?"',
+      'prologue.choice.checkin_dry': 'Pay 3g -- "Three gold for straw? Bold."',
+      'prologue.choice.checkin_tab': '"Pockets are dry--put it on a tab?"',
+      'prologue.mirella.checkin_2': 'Down the east hall. The Crow\'s Alcove went to a hooded quiet sort--grab a drink and turn in when you like.',
+
+      // The Copper Kettle Tavern Actions, Rooms & Regulars
+      'mirella.rent_room': 'Rent The Amber Room for the night (3g)',
+      'mirella.rent_room_ok': 'Amber Room\'s aired out, key\'s in the latch. Sleep tight.',
+      'inn.drink.toast': 'Warm clove cider hits the spot. You feel steadier already.',
+      'inn.drink.tipsy': 'Second mug goes straight to the knees--the hearthlight sways softly.',
+      'inn.drink.broke': 'Mirella taps the cask lid. "Two gold a mug--no free pours."',
+      'inn.bed.title': 'The Amber Room -- Narrow Oak Bed',
+      'inn.bed.unrented': 'Fresh wool blankets. Pay Mirella at the bar before claiming The Amber Room.',
+      'inn.bed.sleep_now': 'Sleep until morning',
+      'inn.bed.stay_up': 'Stay up a little longer',
+      'inn.crow_alcove.dusk': 'The Crow\'s Alcove--bolted from inside. Faint cedar smoke drifts under the oak threshold.',
+      'inn.crow_alcove.dawn': 'The Crow\'s Alcove stands unlatched. Untouched blankets--only grey cedar ash on the sill.',
+      'inn.hearth_bunk.locked': 'The Hearth Bunk--loud snoring rattles the latch. Better leave him be.',
+      'inn.ledger.dusk': 'Tonight\'s entry: "Hooded traveler -- The Crow\'s Alcove. Paid in copper. Asked for quiet."',
+      'dlg.barnaby.tipsy': 'He raises a half-empty mug. "Careful with the dark ale--two cups and the hearth sings louder than Pip."',
+      'dlg.barnaby.leave': 'Leave him to his mug',
+      'dlg.tamsin.chat': 'Tamsin taps the scratched tabletop. "Roads east are crawling with bad manners lately. Drink up while the stew\'s hot."',
+      'dlg.tamsin.leave': 'Nod and step back',
 
       // -----------------------------------------------------------------------
       // DIALOGUES — ROWAN HALE
@@ -198,7 +237,7 @@ export const ALDERBROOK_LOCALES = {
       'dlg.mirella.intro.c1': 'Who holds the deed to the empty cottage on Maple Lane?',
       'dlg.mirella.intro.c2': 'Never mind rumors—what time does the innkeeper get off work?',
       'dlg.mirella.ledger_tip':
-        '"A cloaked stranger took Room 2 and vanished before dawn. Step inside and read my Guest Ledger on the counter."',
+        '"A cloaked stranger took The Crow\'s Alcove and vanished before dawn. Step inside and read my Guest Ledger on the counter."',
       'dlg.mirella.ledger_tip.c0': 'I\'ll head inside and check the ledger.',
       'dlg.mirella.cottage_reply':
         '"Old Miller\'s place! 200 gold—or less once you help Alderbrook through this mess. Fine hearth to share someday."',
@@ -207,7 +246,7 @@ export const ALDERBROOK_LOCALES = {
         'Her emerald eyes gleam. "Bold and charming. Take a spiced cider on the house—and check my Guest Ledger inside."',
       'dlg.mirella.flirt_reply.c0': 'Thanks, Mirella. I\'ll stop inside.',
       'dlg.mirella.after_ledger':
-        '"Saw Room 2\'s entry, did you? Cedar ridge lies north past the Stone Arch—watch your boots."',
+        '"Saw The Crow\'s Alcove entry, did you? Cedar ridge lies north past the Stone Arch—watch your boots."',
       'dlg.mirella.after_ledger.c0': 'Good eye, Mirella.',
       'dlg.mirella.after_flirt':
         '"Back lantern stays lit after dusk, sweetheart. Help yourself to the cider cask inside if you\'re bruised."',
@@ -374,16 +413,21 @@ export const ALDERBROOK_LOCALES = {
       'prop.inn_hearth.text': 'Rosemary stew simmers over crackling applewood.',
       'prop.inn_ledger.title': 'Mirella\'s Guest Ledger',
       'prop.inn_ledger.text':
-        'Last night\'s entry: "Cloaked guest — Room 2. Paid copper. Left before dawn, asked about the cedar ridge."',
+        'Last night\'s entry: "Hooded traveler -- The Crow\'s Alcove. Paid in copper. Left before dawn, asked about the cedar ridge."',
       'prop.inn_cask.title': 'Spiced Apple Cider Cask',
       'prop.inn_cask.text':
         'You pour a warm mug of clove-spiced cider—steady warmth returns to your limbs.',
       'prop.inn_table_1.title': 'Tavern Table',
       'prop.inn_table_1.text':
         'A half-finished game of bone dice sits beside two pewter tankards.',
-      'prop.inn_table_2.title': 'Corner Table',
+      'prop.inn_table_2.title': 'Hearthside Table',
       'prop.inn_table_2.text':
+        'Warm applewood embers cast long amber shadows across the scarred oak.',
+      'prop.inn_table_3.title': 'Corner Table',
+      'prop.inn_table_3.text':
         'Someone scratched five tiny stars into the tabletop—one crossed out.',
+      'prop.inn_crow_alcove_door.title': 'The Crow\'s Alcove',
+      'prop.inn_hearth_bunk_door.title': 'The Hearth Bunk',
     },
 
     it: {
@@ -423,6 +467,14 @@ export const ALDERBROOK_LOCALES = {
       'npc.npc_corin.loc': 'Alderbrook · Banco del Sarto',
       'npc.npc_corin.bio':
         'Sarto e tintore errante che vende cappelli, mantelli, lame e tinte pregiate accanto al carro dei fiori.',
+      'npc.npc_barnaby.title': 'Cliente Abituale',
+      'npc.npc_barnaby.loc': 'Alderbrook · Il Paiolo di Rame',
+      'npc.npc_barnaby.bio':
+        'Vecchio habitué dai baffi d\'argento che misura ogni sera dai boccali di sidro di Mirella.',
+      'npc.npc_tamsin.title': 'Mercante Ambulante',
+      'npc.npc_tamsin.loc': 'Alderbrook · Il Paiolo di Rame',
+      'npc.npc_tamsin.bio':
+        'Mercante errante dalla lingua tagliente, dadi d\'osso in tasca e orecchio fine sui guai a est.',
 
       // NPC Ambient Overhead Barks
       'npc.npc_sera.bark.0': 'Una torre chiusa da dentro... bel trucco.',
@@ -446,6 +498,9 @@ export const ALDERBROOK_LOCALES = {
       'npc.npc_corin.bark.0': 'Mantelli nuovi e tinta indaco!',
       'npc.npc_corin.bark.1': 'Cappelli a punta, archi e cappucci!',
       'npc.npc_corin.bark.2': 'Ti serve una tinta fresca?',
+      'npc.npc_barnaby.bark.0': 'Hic--giuro che quell\'asse si è mossa per prima!',
+      'npc.npc_barnaby.bark.1': 'Mirella! Versa quella buona: la torre gira di nuovo!',
+      'npc.npc_tamsin.bark.0': 'I dadi d\'osso non mentono: solo chi li tira.',
       'bark.bram.day_coal': 'Ancora quercia umida. Mezzo fumo, mezzo broncio.',
       'bark.bram.dusk_pint': 'Incudine fredda. Un sidro prima che Mirella chiuda.',
       'bark.pip.day_string': 'Terza corda rotta da martedi. Brutto segno.',
@@ -456,14 +511,48 @@ export const ALDERBROOK_LOCALES = {
       'bark.mirella.dusk_gossip': 'Lanterne accese, lingue sciolte. L\'ora migliore per le voci.',
       'bark.maren.alderbrook_hum': 'Il ruscello oggi romba. Sembra ferro sotto il fango.',
       'bark.maren.harbor_salt': 'Sale nell\'inchiostro, sale negli stivali. Meraviglia.',
+      'bark.inn.pip_song_1': '♪ Cinque eroi marciarono in luce d\'argento--ma chi pagò il conto al convento? ♪',
+      'bark.inn.pip_tune': 'Quattro corde rimaste, ma copro ancora i singhiozzi di Barnaby.',
+      'bark.inn.bram_pint': 'La polvere di carbone va giù solo con la scura di Mirella.',
+      'bark.inn.sera_coin': 'Mezza sala è armata. Strana notte per un borgo tranquillo.',
+      'bark.inn.barnaby_1': 'Hic--giuro che quell\'asse si è mossa per prima!',
+      'bark.inn.barnaby_2': 'Mirella! Versa quella buona: la torre gira di nuovo!',
+      'bark.inn.tamsin_1': 'I dadi d\'osso non mentono: solo chi li tira.',
 
-      // Prologue Beat 1 (Dusk Arrival -> Copper Kettle Check-In)
+      // Prologue Beat 1 (Dusk Arrival -> Living Copper Kettle -> Paid Bed Sleep)
       'prologue.caption.dusk': 'Alderbrook al tramonto. Fumo di melo, ciottoli umidi e una torre silenziosa.',
       'prologue.obj.dusk': 'Cerca una stanza al Paiolo di Rame',
-      'prologue.mirella.checkin_1': 'Stivali impolverati e borsa leggera. Sono Mirella: l\'ultima soffitta è tua per tre rami.',
-      'prologue.choice.checkin_pay': '"Affare fatto. Serata piena?"',
-      'prologue.choice.checkin_dry': '"Tre rami per la paglia? Coraggiosa."',
-      'prologue.mirella.checkin_2': 'Pieno dalla scossa a nord. La Stanza Due è di un tipo incappucciato, pagata in rame. Dormi finché c\'è quiete.',
+      'prologue.obj.dusk_sleep': {
+        m: 'Vai a dormire nella Stanza d\'Ambra quando sei pronto',
+        f: 'Vai a dormire nella Stanza d\'Ambra quando sei pronta',
+      },
+      'prologue.mirella.checkin_1': 'Stivali impolverati e fango di strada. Sono Mirella: la Stanza d\'Ambra è tua per tre monete.',
+      'prologue.choice.checkin_pay': 'Paga 3g -- "Affare fatto. Serata piena?"',
+      'prologue.choice.checkin_dry': 'Paga 3g -- "Tre monete per la paglia? Coraggiosa."',
+      'prologue.choice.checkin_tab': '"Ho le tasche vuote: me la segni?"',
+      'prologue.mirella.checkin_2': 'In fondo al corridoio a est. L\'Alcova del Corvo è di un tipo incappucciato: fatti un giro e vai a letto quando vuoi.',
+
+      // The Copper Kettle Tavern Actions, Rooms & Regulars
+      'mirella.rent_room': 'Affitta la Stanza d\'Ambra per la notte (3g)',
+      'mirella.rent_room_ok': 'La Stanza d\'Ambra è arieggiata, chiave nella toppa. Buona notte.',
+      'inn.drink.toast': 'Sidro caldo ai chiodi di garofano: scende a meraviglia. Ti senti subito meglio.',
+      'inn.drink.tipsy': 'Il secondo boccale va dritto alle ginocchia: la luce del fuoco ondeggia piano.',
+      'inn.drink.broke': 'Mirella picchietta la botte. "Due monete a boccale: niente giri gratis."',
+      'inn.bed.title': 'La Stanza d\'Ambra -- Letto di Quercia',
+      'inn.bed.unrented': 'Coperte di lana pulite. Paga Mirella al bancone prima di prenderti la Stanza d\'Ambra.',
+      'inn.bed.sleep_now': 'Dormi fino all\'alba',
+      'inn.bed.stay_up': {
+        m: 'Resta ancora un po\' sveglio',
+        f: 'Resta ancora un po\' sveglia',
+      },
+      'inn.crow_alcove.dusk': 'L\'Alcova del Corvo: chiusa a catenaccio da dentro. Un filo di fumo di cedro passa sotto la soglia.',
+      'inn.crow_alcove.dawn': 'L\'Alcova del Corvo è socchiusa. Coperte intatte: solo cenere di cedro sul davanzale.',
+      'inn.hearth_bunk.locked': 'La Stanza del Focolare: un russare sonoro fa vibrare il chiavistello. Meglio lasciarlo dormire.',
+      'inn.ledger.dusk': 'Voce di stasera: "Viandante incappucciato -- L\'Alcova del Corvo. Pagato in rame. Ha chiesto silenzio."',
+      'dlg.barnaby.tipsy': 'Alza un boccale mezzo vuoto. "Occhio alla scura: due giri e il focolare canta più forte di Pip."',
+      'dlg.barnaby.leave': 'Lascialo al suo boccale',
+      'dlg.tamsin.chat': 'Tamsin picchietta il tavolo inciso. "A est le strade pullulano di facce storte. Bevi finché lo stufato è caldo."',
+      'dlg.tamsin.leave': 'Annuisci e fai un passo indietro',
 
       // -----------------------------------------------------------------------
       // DIALOGUES — ROWAN HALE
@@ -592,7 +681,7 @@ export const ALDERBROOK_LOCALES = {
       'dlg.mirella.intro.c1': 'Chi ha l\'atto del cottage vuoto in Via degli Aceri?',
       'dlg.mirella.intro.c2': 'Lascia perdere le dicerie—a che ora finisce il turno l\'ostessa?',
       'dlg.mirella.ledger_tip':
-        '"Uno sconosciuto incappucciato ha preso la Stanza 2 ed è sparito prima dell\'alba. Entra e leggi il Registro Ospiti sul bancone."',
+        '"Uno sconosciuto incappucciato ha preso L\'Alcova del Corvo ed è sparito prima dell\'alba. Entra e leggi il Registro Ospiti sul bancone."',
       'dlg.mirella.ledger_tip.c0': 'Entro a controllare il registro.',
       'dlg.mirella.cottage_reply':
         '"La casa del vecchio mugnaio! 200 monete—o meno quando aiuterai Alderbrook. Un bel focolare da condividere, un giorno."',
@@ -603,7 +692,7 @@ export const ALDERBROOK_LOCALES = {
       },
       'dlg.mirella.flirt_reply.c0': 'Grazie, Mirella. Farò un salto dentro.',
       'dlg.mirella.after_ledger':
-        '"Hai visto la Stanza 2 sul registro? Il crinale dei cedri è a nord oltre l\'Arco—occhio agli stivali."',
+        '"Hai visto L\'Alcova del Corvo sul registro? Il crinale dei cedri è a nord oltre l\'Arco—occhio agli stivali."',
       'dlg.mirella.after_ledger.c0': 'Ottimo occhio, Mirella.',
       'dlg.mirella.after_flirt': {
         m: '"La lanterna sul retro resta accesa dopo il tramonto, caro. Serviti pure dalla botte di sidro dentro se sei ammaccato."',
@@ -780,15 +869,20 @@ export const ALDERBROOK_LOCALES = {
       'prop.inn_hearth.text': 'Stufato al rosmarino sobbolle su legna di melo scoppiettante.',
       'prop.inn_ledger.title': 'Registro Ospiti di Mirella',
       'prop.inn_ledger.text':
-        'Voce di stanotte: "Ospite incappucciato — Stanza 2. Pagato in rame. Partito prima dell\'alba, chiedeva del crinale dei cedri."',
+        'Voce di stanotte: "Viandante incappucciato -- L\'Alcova del Corvo. Pagato in rame. Partito prima dell\'alba, chiedeva del crinale dei cedri."',
       'prop.inn_cask.title': 'Botte di Sidro di Mele Speziato',
       'prop.inn_cask.text':
         'Versi un boccale caldo di sidro ai chiodi di garofano—un tepore franco ti ridona vigore.',
       'prop.inn_table_1.title': 'Tavolo della Locanda',
       'prop.inn_table_1.text':
         'Una partita a dadi d\'osso lasciata a metà accanto a due boccali di peltro.',
-      'prop.inn_table_2.title': 'Tavolo d\'Angolo',
+      'prop.inn_table_2.title': 'Tavolo del Focolare',
       'prop.inn_table_2.text':
+        'Braci calde di melo proiettano lunghe ombre d\'ambra sulla quercia segnata.',
+      'prop.inn_table_3.title': 'Tavolo d\'Angolo',
+      'prop.inn_table_3.text':
         'Qualcuno ha inciso cinque stelline sul legno—una cancellata con una croce.',
+      'prop.inn_crow_alcove_door.title': 'L\'Alcova del Corvo',
+      'prop.inn_hearth_bunk_door.title': 'La Stanza del Focolare',
     },
 } satisfies LocaleSlice;

@@ -36,4 +36,20 @@ export const TOWN_DIALOGUE_RULES: DialogueRule[] = [
     textKey: 'dlg.pip.sixth_verse',
     choices: [{ labelKey: 'dlg.pip.sixth_verse.c0', tag: 'leave', nextNodeId: null }],
   },
+  {
+    id: 'barnaby_tipsy',
+    speaker: 'npc_barnaby',
+    priority: 10,
+    textKey: 'dlg.barnaby.tipsy',
+    onEnterEffects: [{ type: 'set', fact: 'npc.npc_barnaby.met', value: true }],
+    choices: [{ labelKey: 'dlg.barnaby.leave', tag: 'leave', nextNodeId: null }],
+  },
+  {
+    id: 'tamsin_chat',
+    speaker: 'npc_tamsin',
+    priority: 10,
+    textKey: 'dlg.tamsin.chat',
+    onEnterEffects: [{ type: 'set', fact: 'npc.npc_tamsin.met', value: true }],
+    choices: [{ labelKey: 'dlg.tamsin.leave', tag: 'leave', nextNodeId: null }],
+  },
 ];
