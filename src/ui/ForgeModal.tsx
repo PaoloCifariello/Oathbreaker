@@ -89,7 +89,9 @@ export function ForgeModal() {
         <div className="gear-layout">
           <aside className="gear-doll-col">
             <div className="doll-frame">
-              {previewUrl && <img src={previewUrl} alt="Forged Gear Preview" className="doll-sprite" />}
+              {previewUrl && (
+                <img src={previewUrl} alt={t('forge.previewAlt')} className="doll-sprite" />
+              )}
             </div>
             <p className="merchant-quote">{t('forge.quote')}</p>
           </aside>
@@ -99,13 +101,17 @@ export function ForgeModal() {
               <div className="satchel-list">
                 {upgradables.map((inst) => {
                   const def = ITEM_BY_ID[inst.itemId]!;
+                  const itemName = t(`item.${def.id}.name`, undefined, def.name);
                   const isMax = inst.upgradeLevel >= 5;
                   const nextLevel = inst.upgradeLevel + 1;
                   const baseGold = 20 + nextLevel * 15;
                   const goldCost = hasDiscount ? Math.round(baseGold * 0.8) : baseGold;
                   const shardCost = nextLevel <= 2 ? 1 : 2;
                   const canAfford = !isMax && gold >= goldCost && shardCount >= shardCost;
-                  const nextTierName = STEEL_RAMPS[nextLevel]?.name ?? 'Mythic';
+                  const curTierFallback = STEEL_RAMPS[inst.upgradeLevel]?.name ?? 'Iron';
+                  const nextTierFallback = STEEL_RAMPS[nextLevel]?.name ?? 'Mythic Oath';
+                  const curTierName = t(`forge.tier.${inst.upgradeLevel}`, undefined, curTierFallback);
+                  const nextTierName = t(`forge.tier.${nextLevel}`, undefined, nextTierFallback);
 
                   return (
                     <article key={inst.instanceId} className="item-row">
@@ -113,12 +119,10 @@ export function ForgeModal() {
                         <div className="item-title-line">
                           <span className={`rarity-dot rarity-${def.rarity}`} />
                           <strong>
-                            {def.name}
+                            {itemName}
                             {inst.upgradeLevel > 0 ? ` +${inst.upgradeLevel}` : ''}
                           </strong>
-                          <span className="slot-tag">
-                            {STEEL_RAMPS[inst.upgradeLevel]?.name ?? 'Iron'}
-                          </span>
+                          <span className="slot-tag">{curTierName}</span>
                         </div>
                         <p className="item-desc">
                           {isMax
@@ -126,7 +130,10 @@ export function ForgeModal() {
                             : t('forge.nextTier', {
                                 tier: nextTierName,
                                 level: nextLevel,
-                                bonus: def.slot === 'weapon' ? '+3 ATK' : '+2 DEF',
+                                bonus:
+                                  def.slot === 'weapon'
+                                    ? t('forge.bonusAtk')
+                                    : t('forge.bonusDef'),
                               })}
                         </p>
                         {!isMax && (
@@ -157,6 +164,7 @@ export function ForgeModal() {
                   <div className="pill-grid">
                     {weapons.map((w) => {
                       const def = ITEM_BY_ID[w.itemId]!;
+                      const itemName = t(`item.${def.id}.name`, undefined, def.name);
                       return (
                         <button
                           key={w.instanceId}
@@ -164,7 +172,7 @@ export function ForgeModal() {
                           className={`pill-btn ${activeWeaponId === w.instanceId ? 'active' : ''}`}
                           onClick={() => setSelectedWeaponId(w.instanceId)}
                         >
-                          {def.name}
+                          {itemName}
                           {w.upgradeLevel > 0 ? ` +${w.upgradeLevel}` : ''}
                         </button>
                       );
@@ -176,6 +184,8 @@ export function ForgeModal() {
                   <div className="satchel-list">
                     {RUNE_ITEMS.map((runeId) => {
                       const rDef = ITEM_BY_ID[runeId]!;
+                      const runeName = t(`item.${rDef.id}.name`, undefined, rDef.name);
+                      const runeDesc = t(`item.${rDef.id}.desc`, undefined, rDef.description);
                       const owned = countItem(runeId);
                       const isSocketed = activeWeapon.rune === rDef.runeElement;
                       return (
@@ -183,14 +193,14 @@ export function ForgeModal() {
                           <div className="item-main">
                             <div className="item-title-line">
                               <span className={`rune-chip rune-${rDef.runeElement}`}>
-                                {rDef.name}
+                                {runeName}
                               </span>
                               {owned > 0 && (
                                 <span className="qty-pill">{t('forge.owned', { count: owned })}</span>
                               )}
                               {isSocketed && <span className="equipped-badge">{t('forge.active')}</span>}
                             </div>
-                            <p className="item-desc">{rDef.description}</p>
+                            <p className="item-desc">{runeDesc}</p>
                           </div>
 
                           <div className="item-actions">

@@ -93,6 +93,8 @@ export const VAULT1_LOCALES = {
       'pedestal.pedestal_vault_shadow.title': 'Shadow Rune Pedestal',
       'pedestal.pedestal_vault_shadow.text':
         'A violet afterimage mirrors your stance! Cycle [R] to Shadow and cast [Q] on stone plates to leave a weighted Shadow Echo.',
+      'item.wpn_oathbreaker_edge.name': 'Cistern Oathblade',
+      'item.arm_cistern_signet_coat.name': 'Cistern Warden\'s Coat',
     },
 
     it: {
@@ -184,5 +186,7 @@ export const VAULT1_LOCALES = {
       'pedestal.pedestal_vault_shadow.title': 'Piedistallo della Runa d\'Ombra',
       'pedestal.pedestal_vault_shadow.text':
         'Un\'ombra viola rispecchia la tua posa! Premi [R] per l\'Ombra e lancia [Q] sulle lastre per lasciare un Eco pesante.',
+      'item.wpn_oathbreaker_edge.name': 'Lama Giurata della Cisterna',
+      'item.arm_cistern_signet_coat.name': 'Cappotto del Custode della Cisterna',
     },
 } satisfies LocaleSlice;

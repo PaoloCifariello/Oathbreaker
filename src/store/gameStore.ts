@@ -2006,7 +2006,8 @@ export const useGameStore = create<GameState>((set, get) => {
       set({ gold: s.gold - def.value });
       const instId = get().addItem(itemId, 1);
       audioSystem.playCoin();
-      get().pushToast(tr('toast.purchased', { name: def.name }), 'gold');
+      const itemLabel = tr(`item.${def.id}.name`, undefined, def.name);
+      get().pushToast(tr('toast.purchased', { name: itemLabel }), 'gold');
       if (
         (def.slot === 'headgear' || def.slot === 'cloak') &&
         !get().equipped[def.slot] &&
@@ -2082,7 +2083,8 @@ export const useGameStore = create<GameState>((set, get) => {
         appearance: nextApp,
       });
       audioSystem.playAnvil();
-      get().pushToast(tr('toast.reforged', { name: def.name, level: nextLevel }), 'gold');
+      const itemLabel = tr(`item.${def.id}.name`, undefined, def.name);
+      get().pushToast(tr('toast.reforged', { name: itemLabel, level: nextLevel }), 'gold');
       return true;
     },
 
@@ -2120,7 +2122,8 @@ export const useGameStore = create<GameState>((set, get) => {
         appearance: nextApp,
       });
       audioSystem.playAnvil();
-      get().pushToast(tr('toast.boundRune', { name: runeDef.name }), 'clue');
+      const runeLabel = tr(`item.${runeDef.id}.name`, undefined, runeDef.name);
+      get().pushToast(tr('toast.boundRune', { name: runeLabel }), 'clue');
       return true;
     },
 
