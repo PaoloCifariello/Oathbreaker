@@ -341,7 +341,8 @@ export class WorldScene extends Phaser.Scene {
         cam.stopFollow();
         cam.centerOn(worldW / 2, worldH / 2);
       } else {
-        cam.setZoom(this.computeCoverZoom(worldW, worldH));
+        const minZoom = map.id === 'alderbrook' ? 3 : 2;
+        cam.setZoom(this.computeCoverZoom(worldW, worldH, minZoom));
         cam.setBounds(0, 0, worldW, worldH);
         cam.startFollow(this.player, true, 0.12, 0.12);
       }
@@ -530,11 +531,11 @@ export class WorldScene extends Phaser.Scene {
    * Computes the minimum crisp integer zoom (>= 2) needed so the map fills
    * the entire viewport with zero dark side or bottom bands at any resolution.
    */
-  private computeCoverZoom(worldW: number, worldH: number): number {
+  private computeCoverZoom(worldW: number, worldH: number, minZoom = 2): number {
     const cam = this.cameras.main;
     const minZoomX = cam.width / worldW;
     const minZoomY = cam.height / worldH;
-    return Math.max(2, Math.ceil(Math.max(minZoomX, minZoomY)));
+    return Math.max(minZoom, Math.ceil(Math.max(minZoomX, minZoomY)));
   }
 
   private tr(key: string, fallback?: string): string {
@@ -947,16 +948,27 @@ export class WorldScene extends Phaser.Scene {
             ? 36
             : pr.kind === 'anvil_forge' ||
                 pr.kind === 'flower_cart' ||
+                pr.kind === 'market_stall' ||
                 pr.kind === 'mill_wheel' ||
                 pr.kind === 'lighthouse_beacon' ||
                 pr.kind === 'boat_skiff'
               ? 30
-              : pr.kind === 'notice_board' || pr.kind === 'bench' || pr.kind === 'planter' || pr.kind === 'tunnel_grille'
-                ? 22
-                : pr.kind === 'woodpile' || pr.kind === 'weapon_rack'
-                  ? 18
-                  : 14;
-        const ch = pr.kind === 'fountain' ? 18 : 12;
+              : pr.kind === 'laundry_line'
+                ? 28
+                : pr.kind === 'notice_board' ||
+                    pr.kind === 'bench' ||
+                    pr.kind === 'planter' ||
+                    pr.kind === 'inn_table' ||
+                    pr.kind === 'tunnel_grille'
+                  ? 22
+                  : pr.kind === 'woodpile' || pr.kind === 'weapon_rack'
+                    ? 18
+                    : pr.kind === 'wood_fence' || pr.kind === 'stone_wall_low'
+                      ? 16
+                      : pr.kind === 'wood_stool'
+                        ? 10
+                        : 14;
+        const ch = pr.kind === 'fountain' ? 18 : pr.kind === 'wood_stool' ? 8 : 12;
         const col = this.add.rectangle(px, py - 4, cw, ch);
         this.physics.add.existing(col, true);
         staticColliders.add(col);

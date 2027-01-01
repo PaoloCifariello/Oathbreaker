@@ -356,7 +356,12 @@ export type PropKind =
   | 'lighthouse_beacon'
   | 'spyglass_plinth'
   | 'boat_skiff'
-  | 'sea_cave_arch';
+  | 'sea_cave_arch'
+  | 'wood_fence'
+  | 'stone_wall_low'
+  | 'market_stall'
+  | 'laundry_line'
+  | 'wood_stool';
 
 export interface PropDef {
   id: string;

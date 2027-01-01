@@ -16,28 +16,54 @@ function buildAlderbrookGround(): GroundTileType[][] {
     }
   };
 
-  // Winding, varied-width Alderbrook stream curving organically from north hills to southeast
+  // Organic meandering S-curve Alderbrook stream flowing from north hills through the bridge to the southeast valley
   const riverProfile: Array<[number, number]> = [
-    [25, 3], [25, 3], [25, 4], [26, 3], [26, 3], [26, 3],
-    [25, 4], [25, 3], [24, 4], [24, 3], [24, 3], [24, 3],
-    [25, 3], [25, 3], [25, 3], [25, 3], [25, 4], [26, 4],
-    [26, 3], [26, 4], [27, 3], [27, 3], [27, 4], [26, 4],
-    [26, 3], [25, 4], [25, 4], [25, 4], [25, 4], [26, 4],
-    [26, 4], [26, 4],
+    [28, 3], [27, 4], [27, 3], [26, 3], [25, 3], [25, 3],
+    [25, 3], [25, 3], [25, 3], [24, 3], [24, 3], [24, 4],
+    [25, 3], [25, 3], [25, 3], [25, 3], [26, 3], [26, 4],
+    [27, 4], [28, 3], [28, 4], [29, 3], [29, 3], [28, 4],
+    [28, 3], [27, 4], [26, 4], [26, 3], [25, 4], [25, 4],
+    [25, 4], [26, 4],
   ];
   for (let y = 0; y < H; y++) {
     const [rx, rw] = riverProfile[y] ?? [25, 3];
     fill(rx, y, rw, 1, 'water');
   }
 
-  // Sunlit central limestone market plaza around the fountain (autotiler rounds every edge!)
+  // Sunlit central limestone market plaza around the fountain (tapered corners so it reads organic, never boxy!)
   fill(12, 10, 10, 9, 'stone_plaza');
+  grid[10]![12] = 'dirt';
+  grid[10]![21] = 'dirt';
+  grid[18]![12] = 'dirt';
+  grid[18]![21] = 'dirt';
+  grid[10]![13] = 'cobble';
+  grid[18]![20] = 'cobble';
+
   // Main village cobble avenues: North (to Arch), South (entrance), East (to Bridge)
   fill(16, 2, 3, 29, 'cobble');
   fill(11, 13, 14, 3, 'cobble');
 
-  // Organic packed-dirt wear paths leading cleanly up to every building doorway!
-  fill(7, 9, 5, 2, 'dirt'); // Copper Kettle Inn threshold
+  // Scatter worn dirt & cobble transition shoulders along road edges to break straight ruler strips
+  const dirtShoulders: Array<[number, number]> = [
+    [15, 4], [19, 6], [15, 8], [19, 8],
+    [15, 19], [19, 20], [15, 21], [19, 23], [15, 24], [19, 26], [15, 27], [19, 29],
+    [12, 12], [22, 12], [23, 12], [11, 16], [22, 16], [23, 16], [24, 16],
+    [29, 12], [33, 12], [36, 12], [30, 16], [35, 16], [40, 12], [42, 16],
+  ];
+  for (const [sx, sy] of dirtShoulders) {
+    if (grid[sy]?.[sx] === 'grass') grid[sy]![sx] = 'dirt';
+  }
+  const cobbleSteppers: Array<[number, number]> = [
+    [15, 6], [19, 21], [15, 23], [29, 14], [32, 14], [35, 13], [39, 14],
+  ];
+  for (const [cx, cy] of cobbleSteppers) {
+    if (grid[cy]?.[cx] === 'grass' || grid[cy]?.[cx] === 'dirt') {
+      grid[cy]![cx] = 'cobble';
+    }
+  }
+
+  // Organic packed-dirt wear paths & patios leading cleanly up to every building doorway!
+  fill(4, 9, 8, 3, 'dirt'); // Copper Kettle Inn patio & threshold
   fill(11, 10, 2, 3, 'dirt'); // Inn side path into square
   fill(19, 9, 5, 2, 'dirt'); // Sir Haldor's Watchtower threshold
   fill(5, 18, 8, 3, 'dirt'); // Bram's Smithy workyard & approach
@@ -45,24 +71,26 @@ function buildAlderbrookGround(): GroundTileType[][] {
 
   // Crafted wooden bridge spanning the brook toward Maple Lane & East Coastal Road
   fill(25, 13, 3, 3, 'bridge');
-  // Winding dirt country lane on Maple Lane extending straight east to Saltwood Cliff Road
+  // Winding dirt country lane on Maple Lane with gentle east meadow bend toward Saltwood Cliff Road
   fill(28, 13, 20, 3, 'dirt');
+  fill(35, 14, 7, 2, 'dirt');
   fill(31, 10, 2, 4, 'dirt');
+  fill(30, 10, 4, 2, 'dirt'); // Cottage garden doorstep apron
 
   // Lush meadow pockets (flowers & rustling tall grass + eastern woodland meadow)
   fill(2, 20, 7, 5, 'tall_grass');
   fill(10, 21, 5, 4, 'flowers');
   fill(20, 20, 4, 5, 'tall_grass');
-  fill(29, 17, 7, 5, 'flowers');
-  fill(30, 22, 6, 4, 'tall_grass');
-  fill(30, 2, 5, 3, 'tall_grass');
+  fill(32, 17, 6, 4, 'flowers');
+  fill(32, 22, 6, 4, 'tall_grass');
+  fill(35, 9, 3, 3, 'flowers');
   fill(2, 3, 3, 5, 'tall_grass');
   fill(20, 2, 4, 2, 'flowers');
-  fill(38, 4, 8, 9, 'tall_grass');
-  fill(39, 14, 7, 8, 'flowers');
+  fill(38, 4, 8, 8, 'tall_grass');
+  fill(39, 16, 7, 6, 'flowers');
   fill(38, 23, 8, 7, 'tall_grass');
-  fill(3, 27, 12, 4, 'flowers');
-  fill(20, 27, 5, 4, 'tall_grass');
+  fill(3, 27, 11, 4, 'flowers');
+  fill(20, 27, 4, 4, 'tall_grass');
 
   return grid;
 }
@@ -234,7 +262,7 @@ export const ALDERBROOK_MAP: MapDefinition = {
     {
       id: 'smith_woodpile',
       kind: 'woodpile',
-      tileX: 10,
+      tileX: 12,
       tileY: 18,
       solid: true,
       examineTitle: 'Split Oak Firewood',
@@ -249,8 +277,27 @@ export const ALDERBROOK_MAP: MapDefinition = {
       examineTitle: 'Forged Blade Rack',
       examineText: 'Freshly quenched longswords rest snugly against the smithy timber wall.',
     },
+    { id: 'smith_barrel_1', kind: 'barrel', tileX: 4, tileY: 18, solid: true },
+    { id: 'smith_barrel_2', kind: 'barrel', tileX: 3, tileY: 16, solid: true },
+    { id: 'smith_crate_1', kind: 'crate', tileX: 11, tileY: 19, solid: true },
+    { id: 'smith_woodpile_2', kind: 'woodpile', tileX: 4, tileY: 20, solid: true },
 
-    // Modest Fable-style For Sale Sign outside Maple Lane Cottage
+    // Cozy Outdoor Tavern Patio by The Copper Kettle (table, stools, cider casks & flowerboxes)
+    {
+      id: 'tavern_patio_table',
+      kind: 'inn_table',
+      tileX: 5,
+      tileY: 10,
+      solid: true,
+      examineTitle: 'Copper Kettle Patio Table',
+      examineText: 'Warm pewter tankards and a forgotten bowl of salted hazelnuts catch the sun.',
+    },
+    { id: 'tavern_stool_w', kind: 'wood_stool', tileX: 4, tileY: 10, solid: true },
+    { id: 'tavern_stool_s', kind: 'wood_stool', tileX: 5, tileY: 11, solid: true },
+    { id: 'tavern_cask_w', kind: 'cider_cask', tileX: 4, tileY: 8, solid: true },
+    { id: 'tavern_planter_w', kind: 'planter', tileX: 6, tileY: 9, solid: true },
+
+    // Modest Fable-style For Sale Sign & Lived-In Garden Details outside Maple Lane Cottage
     {
       id: 'cottage_sign',
       kind: 'for_sale_sign',
@@ -262,6 +309,21 @@ export const ALDERBROOK_MAP: MapDefinition = {
         'Painted on weathered pine: "MODEST HEARTH & GARDEN — Ask Mirella at The Copper Kettle."',
     },
     {
+      id: 'cottage_laundry',
+      kind: 'laundry_line',
+      tileX: 36,
+      tileY: 8,
+      solid: true,
+      examineTitle: 'Sun-Dried Linen Line',
+      examineText: 'Freshly aired tunics and aprons sway in the valley breeze beside the garden.',
+    },
+    { id: 'cottage_planter_w', kind: 'planter', tileX: 30, tileY: 10, solid: true },
+    { id: 'cottage_fence_1', kind: 'wood_fence', tileX: 29, tileY: 12, solid: true },
+    { id: 'cottage_fence_2', kind: 'wood_fence', tileX: 30, tileY: 12, solid: true },
+    { id: 'cottage_fence_3', kind: 'wood_fence', tileX: 33, tileY: 12, solid: true },
+    { id: 'cottage_fence_4', kind: 'wood_fence', tileX: 34, tileY: 12, solid: true },
+    { id: 'cottage_fence_5', kind: 'wood_fence', tileX: 35, tileY: 12, solid: true },
+    {
       id: 'south_signpost',
       kind: 'signpost',
       tileX: 15,
@@ -272,36 +334,64 @@ export const ALDERBROOK_MAP: MapDefinition = {
         'NORTH: Alderbrook Hills • WEST: Ironfoot Smithy • EAST: Maple Lane Bridge.',
     },
 
-    // Organic Asymmetric Square & Storefront Clusters (no sterile mirroring!)
+    // Organic Asymmetric Square, Market Stall & Storefront Clusters (no sterile mirroring!)
+    {
+      id: 'market_stall_sq',
+      kind: 'market_stall',
+      tileX: 22,
+      tileY: 17,
+      solid: true,
+      examineTitle: 'Village Market Stall',
+      examineText: 'Bolts of dyed wool, valley apples, and parchment jars wait under striped cloth.',
+    },
+    { id: 'market_crate_1', kind: 'crate', tileX: 24, tileY: 18, solid: true },
+    { id: 'market_barrel_1', kind: 'barrel', tileX: 20, tileY: 18, solid: true },
     {
       id: 'flower_cart',
       kind: 'flower_cart',
       tileX: 21,
-      tileY: 17,
+      tileY: 19,
       solid: true,
       examineTitle: 'Corin\'s Flower & Dye Cart',
       examineText: 'Golden marigolds, indigo dye pots, and bolts of fresh wool scent the breeze.',
     },
     { id: 'planter_square', kind: 'planter', tileX: 13, tileY: 17, solid: true, examineTitle: 'Marigold Planter', examineText: 'Warm thyme and marigolds planted beside the plaza stones.' },
     { id: 'bench_east', kind: 'bench', tileX: 20, tileY: 11, solid: true, examineTitle: 'Sun-Warmed Bench', examineText: 'Generations of carved initials line the weathered oak armrest.' },
-    { id: 'bench_brook', kind: 'bench', tileX: 23, tileY: 16, solid: true, examineTitle: 'Brookside Bench', examineText: 'A quiet spot to watch reeds sway along the bend of the river.' },
+    { id: 'bench_brook', kind: 'bench', tileX: 24, tileY: 16, solid: true, examineTitle: 'Brookside Bench', examineText: 'A quiet spot to watch reeds sway along the bend of the river.' },
     { id: 'barrel_inn1', kind: 'barrel', tileX: 12, tileY: 8, solid: true, examineTitle: 'Spiced Cider Cask', examineText: 'Smells of crisp autumn apples and clove.' },
     { id: 'barrel_inn2', kind: 'barrel', tileX: 13, tileY: 9, solid: true },
-    { id: 'crate_inn1', kind: 'crate', tileX: 4, tileY: 8, solid: true },
+    { id: 'crate_inn1', kind: 'crate', tileX: 13, tileY: 8, solid: true },
     { id: 'planter_cottage', kind: 'planter', tileX: 33, tileY: 10, solid: true, examineTitle: 'Cottage Herb Box', examineText: 'Wild rosemary still grows bravely beside the empty doorstep.' },
 
-    // Winding Brook Reeds & Cattails seated strictly inside the wet shoreline bank edge!
-    { id: 'reeds_1', kind: 'reeds', tileX: 25, tileY: 7, solid: false },
-    { id: 'reeds_2', kind: 'reeds', tileX: 26, tileY: 9, solid: false },
+    // Low Stone & Wood Valley Fences framing the south road, pasture & east coastal lane
+    { id: 'south_wall_w1', kind: 'stone_wall_low', tileX: 14, tileY: 25, solid: true },
+    { id: 'south_wall_w2', kind: 'stone_wall_low', tileX: 15, tileY: 26, solid: true },
+    { id: 'south_wall_w3', kind: 'stone_wall_low', tileX: 15, tileY: 27, solid: true },
+    { id: 'south_wall_e1', kind: 'stone_wall_low', tileX: 19, tileY: 25, solid: true },
+    { id: 'south_wall_e2', kind: 'stone_wall_low', tileX: 19, tileY: 26, solid: true },
+    { id: 'south_wall_e3', kind: 'stone_wall_low', tileX: 19, tileY: 27, solid: true },
+    { id: 'sw_fence_1', kind: 'wood_fence', tileX: 6, tileY: 22, solid: true },
+    { id: 'sw_fence_2', kind: 'wood_fence', tileX: 7, tileY: 22, solid: true },
+    { id: 'sw_fence_3', kind: 'wood_fence', tileX: 8, tileY: 22, solid: true },
+    { id: 'east_wall_n1', kind: 'stone_wall_low', tileX: 38, tileY: 12, solid: true },
+    { id: 'east_wall_n2', kind: 'stone_wall_low', tileX: 39, tileY: 12, solid: true },
+    { id: 'east_fence_s1', kind: 'wood_fence', tileX: 38, tileY: 16, solid: true },
+    { id: 'east_fence_s2', kind: 'wood_fence', tileX: 39, tileY: 16, solid: true },
+
+    // Winding Curved Brook Reeds, Lilypads & River Boulders seated on the curved shoreline!
+    { id: 'reeds_1', kind: 'reeds', tileX: 25, tileY: 6, solid: false },
+    { id: 'reeds_2', kind: 'reeds', tileX: 24, tileY: 10, solid: false },
     { id: 'reeds_3', kind: 'reeds', tileX: 26, tileY: 17, solid: false },
-    { id: 'reeds_4', kind: 'reeds', tileX: 28, tileY: 20, solid: false },
-    { id: 'reeds_5', kind: 'reeds', tileX: 26, tileY: 24, solid: false },
+    { id: 'reeds_4', kind: 'reeds', tileX: 31, tileY: 21, solid: false },
+    { id: 'reeds_5', kind: 'reeds', tileX: 27, tileY: 25, solid: false },
+    { id: 'reeds_6', kind: 'reeds', tileX: 27, tileY: 3, solid: false },
     { id: 'lily_1', kind: 'lilypad', tileX: 26, tileY: 5, solid: false },
     { id: 'lily_2', kind: 'lilypad', tileX: 25, tileY: 10, solid: false },
-    { id: 'lily_3', kind: 'lilypad', tileX: 27, tileY: 18, solid: false },
-    { id: 'lily_4', kind: 'lilypad', tileX: 27, tileY: 23, solid: false },
-    { id: 'rock_river_1', kind: 'river_rock', tileX: 27, tileY: 6, solid: false },
-    { id: 'rock_river_2', kind: 'river_rock', tileX: 26, tileY: 19, solid: false },
+    { id: 'lily_3', kind: 'lilypad', tileX: 28, tileY: 18, solid: false },
+    { id: 'lily_4', kind: 'lilypad', tileX: 30, tileY: 22, solid: false },
+    { id: 'lily_5', kind: 'lilypad', tileX: 27, tileY: 26, solid: false },
+    { id: 'rock_river_1', kind: 'river_rock', tileX: 27, tileY: 7, solid: false },
+    { id: 'rock_river_2', kind: 'river_rock', tileX: 29, tileY: 20, solid: false },
 
     // Warm Wrought-Iron Street Lanterns (stepped pixel light halos!)
     { id: 'lantern_inn', kind: 'lantern', tileX: 12, tileY: 10, solid: true, lightRadius: 68 },
@@ -320,51 +410,75 @@ export const ALDERBROOK_MAP: MapDefinition = {
       examineText: 'EAST: Saltwood Cliff Road -> Saltwood Harbor. Keep to the sandstone ridge.',
     },
 
-    // Natural Uneven Perimeter Clumps Mixing All 4 Organic Tree Silhouettes!
-    // Northwest grove (Oak + Pine + Birch clump)
+    // Dense Overlapping Valley Perimeter Tree Clusters Mixing All 4 Organic Silhouettes!
+    // West valley margin belt (Oak + Pine + Birch + Cypress)
     { id: 'oak_nw1', kind: 'oak_tree', tileX: 2, tileY: 2, solid: true },
-    { id: 'pine_nw1', kind: 'pine_tree', tileX: 1, tileY: 6, solid: true },
-    { id: 'birch_nw1', kind: 'birch_tree', tileX: 3, tileY: 10, solid: true },
-    // North ridge framing the Stone Arch (Cypress + Birch)
+    { id: 'pine_nw0', kind: 'pine_tree', tileX: 4, tileY: 1, solid: true },
+    { id: 'pine_nw1', kind: 'pine_tree', tileX: 1, tileY: 5, solid: true },
+    { id: 'oak_nw2', kind: 'oak_tree', tileX: 2, tileY: 8, solid: true },
+    { id: 'birch_nw1', kind: 'birch_tree', tileX: 2, tileY: 11, solid: true },
+    { id: 'pine_w1', kind: 'pine_tree', tileX: 1, tileY: 14, solid: true },
+    { id: 'oak_w1', kind: 'oak_tree', tileX: 1, tileY: 18, solid: true },
+    // North valley ridge framing the Stone Arch & buildings
+    { id: 'oak_n0', kind: 'oak_tree', tileX: 7, tileY: 1, solid: true },
+    { id: 'birch_n0', kind: 'birch_tree', tileX: 11, tileY: 1, solid: true },
     { id: 'cypress_1', kind: 'cypress_tree', tileX: 13, tileY: 3, solid: true },
+    { id: 'pine_n1', kind: 'pine_tree', tileX: 14, tileY: 1, solid: true },
     { id: 'cypress_2', kind: 'cypress_tree', tileX: 14, tileY: 6, solid: true },
-    { id: 'birch_n1', kind: 'birch_tree', tileX: 23, tileY: 3, solid: true },
-    // Southwest wooded meadow clump (Oak + Pine + Shrubs)
-    { id: 'oak_sw1', kind: 'oak_tree', tileX: 2, tileY: 23, solid: true },
+    { id: 'oak_n2', kind: 'oak_tree', tileX: 20, tileY: 1, solid: true },
+    { id: 'birch_n1', kind: 'birch_tree', tileX: 23, tileY: 2, solid: true },
+    { id: 'pine_n2', kind: 'pine_tree', tileX: 25, tileY: 1, solid: true },
+    // Southwest wooded meadow clump (Oak + Pine + Birch)
+    { id: 'oak_sw1', kind: 'oak_tree', tileX: 2, tileY: 22, solid: true },
+    { id: 'pine_sw0', kind: 'pine_tree', tileX: 1, tileY: 26, solid: true },
     { id: 'pine_sw1', kind: 'pine_tree', tileX: 5, tileY: 25, solid: true },
     { id: 'birch_sw1', kind: 'birch_tree', tileX: 9, tileY: 24, solid: true },
+    { id: 'oak_sw2', kind: 'oak_tree', tileX: 12, tileY: 25, solid: true },
     // South-center brook bend clump
     { id: 'oak_se1', kind: 'oak_tree', tileX: 21, tileY: 23, solid: true },
     { id: 'cypress_s1', kind: 'cypress_tree', tileX: 23, tileY: 25, solid: true },
+    { id: 'birch_se0', kind: 'birch_tree', tileX: 24, tileY: 21, solid: true },
     // Northeast Maple Lane grove (Oak + Birch + Cypress)
-    { id: 'oak_ne1', kind: 'oak_tree', tileX: 35, tileY: 3, solid: true },
-    { id: 'birch_ne1', kind: 'birch_tree', tileX: 30, tileY: 2, solid: true },
-    { id: 'cypress_e1', kind: 'cypress_tree', tileX: 36, tileY: 9, solid: true },
+    { id: 'birch_ne1', kind: 'birch_tree', tileX: 31, tileY: 2, solid: true },
+    { id: 'pine_ne0', kind: 'pine_tree', tileX: 33, tileY: 1, solid: true },
+    { id: 'oak_ne1', kind: 'oak_tree', tileX: 36, tileY: 3, solid: true },
+    { id: 'cypress_e1', kind: 'cypress_tree', tileX: 37, tileY: 6, solid: true },
     // Southeast wildflower woods clump (Pine + Oak + Birch)
-    { id: 'pine_e1', kind: 'pine_tree', tileX: 35, tileY: 18, solid: true },
-    { id: 'oak_e2', kind: 'oak_tree', tileX: 32, tileY: 22, solid: true },
-    { id: 'birch_e2', kind: 'birch_tree', tileX: 35, tileY: 24, solid: true },
-    // Extended eastern & southern woodland framing (prevents viewport edge cutoff on wide screens!)
-    { id: 'oak_far_e1', kind: 'oak_tree', tileX: 40, tileY: 4, solid: true },
-    { id: 'pine_far_e1', kind: 'pine_tree', tileX: 44, tileY: 7, solid: true },
-    { id: 'birch_far_e1', kind: 'birch_tree', tileX: 39, tileY: 11, solid: true },
+    { id: 'pine_e1', kind: 'pine_tree', tileX: 36, tileY: 18, solid: true },
+    { id: 'oak_e2', kind: 'oak_tree', tileX: 33, tileY: 22, solid: true },
+    { id: 'birch_e2', kind: 'birch_tree', tileX: 35, tileY: 25, solid: true },
+    // Extended eastern & southern valley woodland framing (nestles the hamlet in trees!)
+    { id: 'oak_far_e1', kind: 'oak_tree', tileX: 40, tileY: 3, solid: true },
+    { id: 'birch_far_e0', kind: 'birch_tree', tileX: 43, tileY: 2, solid: true },
+    { id: 'pine_far_e1', kind: 'pine_tree', tileX: 45, tileY: 6, solid: true },
+    { id: 'birch_far_e1', kind: 'birch_tree', tileX: 39, tileY: 10, solid: true },
     { id: 'oak_far_e2', kind: 'oak_tree', tileX: 43, tileY: 9, solid: true },
+    { id: 'pine_far_e3', kind: 'pine_tree', tileX: 46, tileY: 10, solid: true },
     { id: 'cypress_far_e1', kind: 'cypress_tree', tileX: 40, tileY: 19, solid: true },
+    { id: 'oak_far_e4', kind: 'oak_tree', tileX: 43, tileY: 18, solid: true },
     { id: 'pine_far_e2', kind: 'pine_tree', tileX: 45, tileY: 21, solid: true },
     { id: 'oak_far_e3', kind: 'oak_tree', tileX: 41, tileY: 26, solid: true },
     { id: 'birch_far_e2', kind: 'birch_tree', tileX: 45, tileY: 28, solid: true },
+    { id: 'oak_far_s0', kind: 'oak_tree', tileX: 3, tileY: 29, solid: true },
     { id: 'pine_far_s1', kind: 'pine_tree', tileX: 6, tileY: 29, solid: true },
+    { id: 'birch_far_s0', kind: 'birch_tree', tileX: 9, tileY: 28, solid: true },
     { id: 'oak_far_s1', kind: 'oak_tree', tileX: 12, tileY: 29, solid: true },
     { id: 'birch_far_s1', kind: 'birch_tree', tileX: 22, tileY: 29, solid: true },
-    { id: 'oak_far_s2', kind: 'oak_tree', tileX: 32, tileY: 29, solid: true },
+    { id: 'pine_far_s2', kind: 'pine_tree', tileX: 30, tileY: 29, solid: true },
+    { id: 'oak_far_s2', kind: 'oak_tree', tileX: 34, tileY: 29, solid: true },
+    { id: 'pine_far_s3', kind: 'pine_tree', tileX: 38, tileY: 29, solid: true },
 
-    // Clustered Flowering Shrubs tucked near walls & trees
-    { id: 'shrub_1', kind: 'shrub', tileX: 5, tileY: 10, solid: false },
+    // Clustered Flowering Shrubs tucked near cottage walls, fences & trees
+    { id: 'shrub_1', kind: 'shrub', tileX: 4, tileY: 11, solid: false },
     { id: 'shrub_2', kind: 'shrub', tileX: 23, tileY: 9, solid: false },
     { id: 'shrub_3', kind: 'shrub', tileX: 33, tileY: 17, solid: false },
     { id: 'shrub_4', kind: 'shrub', tileX: 12, tileY: 23, solid: false },
-    { id: 'shrub_5', kind: 'shrub', tileX: 4, tileY: 21, solid: false },
-    { id: 'shrub_6', kind: 'shrub', tileX: 30, tileY: 19, solid: false },
+    { id: 'shrub_5', kind: 'shrub', tileX: 4, tileY: 22, solid: false },
+    { id: 'shrub_6', kind: 'shrub', tileX: 26, tileY: 21, solid: false },
+    { id: 'shrub_7', kind: 'shrub', tileX: 28, tileY: 9, solid: false },
+    { id: 'shrub_8', kind: 'shrub', tileX: 35, tileY: 10, solid: false },
+    { id: 'shrub_9', kind: 'shrub', tileX: 35, tileY: 7, solid: false },
+    { id: 'shrub_10', kind: 'shrub', tileX: 14, tileY: 24, solid: false },
   ],
   npcs: [
     { npcId: 'npc_sera', tileX: 14, tileY: 15, facing: 'right' },

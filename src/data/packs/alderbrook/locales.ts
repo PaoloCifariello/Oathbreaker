@@ -293,6 +293,15 @@ export const ALDERBROOK_LOCALES = {
       'prop.flower_cart.title': 'Corin\'s Flower & Dye Cart',
       'prop.flower_cart.text':
         'Golden marigolds, indigo dye pots, and bolts of fresh wool scent the breeze.',
+      'prop.market_stall_sq.title': 'Village Market Stall',
+      'prop.market_stall_sq.text':
+        'Bolts of dyed wool, valley apples, and parchment jars wait under striped cloth.',
+      'prop.tavern_patio_table.title': 'Copper Kettle Patio Table',
+      'prop.tavern_patio_table.text':
+        'Warm pewter tankards and a forgotten bowl of salted hazelnuts catch the sun.',
+      'prop.cottage_laundry.title': 'Sun-Dried Linen Line',
+      'prop.cottage_laundry.text':
+        'Freshly aired tunics and aprons sway in the valley breeze beside the garden.',
       'prop.planter_square.title': 'Marigold Planter',
       'prop.planter_square.text': 'Warm thyme and marigolds planted beside the plaza stones.',
       'prop.bench_east.title': 'Sun-Warmed Bench',
@@ -682,6 +691,15 @@ export const ALDERBROOK_LOCALES = {
       'prop.flower_cart.title': 'Carro dei Fiori e Tinte di Corin',
       'prop.flower_cart.text':
         'Calendule dorate, vasi di tinta indaco e rotoli di lana fresca profumano l\'aria.',
+      'prop.market_stall_sq.title': 'Banco del Mercato',
+      'prop.market_stall_sq.text':
+        'Rotoli di lana tinta, mele di valle e vasetti di spezie sotto il tendone a righe.',
+      'prop.tavern_patio_table.title': 'Tavolo Esterno del Paiolo',
+      'prop.tavern_patio_table.text':
+        'Boccali di peltro tiepidi e una ciotola di nocciole salate al sole.',
+      'prop.cottage_laundry.title': 'Filo dei Panni al Sole',
+      'prop.cottage_laundry.text':
+        'Tuniche e grembiuli appena lavati ondeggiano nella brezza accanto al giardino.',
       'prop.planter_square.title': 'Fioriera di Calendule',
       'prop.planter_square.text': 'Timo e calendule piantati lungo le lastre della piazza.',
       'prop.bench_east.title': 'Panchina al Sole',

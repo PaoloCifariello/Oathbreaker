@@ -2,6 +2,7 @@ import Phaser from 'phaser';
 import { INK_DARK, WORLD_PALETTE } from '@/data/palettes';
 import { PixelCanvas } from './pixelCanvas';
 import { registerCoastalProps } from './props/coastalProps';
+import { registerHamletProps } from './props/hamletProps';
 
 /**
  * Generates handcrafted pixel props, 4 distinct organic tree silhouettes,
@@ -1306,4 +1307,7 @@ export function buildPropTextures(scene: Phaser.Scene): void {
 
   // 11. Region II sunlit coastal props & drifting gull sprites
   registerCoastalProps(register);
+
+  // 12. Cozy hamlet clutter props (fences, low stone walls, market stall, laundry line, stools)
+  registerHamletProps(register);
 }
