@@ -2450,7 +2450,9 @@ export const useGameStore = create<GameState>((set, get) => {
         Boolean(s.activeDialogue) ||
         Boolean(s.activeModal) ||
         Boolean(s.examineNotice?.choices?.length) ||
-        Boolean(s.activeScene?.inputLocked)
+        Boolean(s.activeScene?.inputLocked) ||
+        Boolean(s.activeScene?.captionKey) ||
+        Boolean(s.activeScene?.say)
       );
     },
 

@@ -99,6 +99,8 @@ export class WorldScene extends Phaser.Scene {
   private townWarningCooldownMs = 0;
   private bumpBarkIndex = 0;
   private wasDialogueOpen = false;
+  private wasLocked = false;
+  private postUnlockInputGraceMs = 0;
   private isTransitioning = false;
   private bedSleepFading = false;
   private innMugsThisVisit = 0;
@@ -122,6 +124,8 @@ export class WorldScene extends Phaser.Scene {
     this.triggerCooldownMs = 450;
     this.townWarningCooldownMs = 0;
     this.wasDialogueOpen = false;
+    this.wasLocked = false;
+    this.postUnlockInputGraceMs = 0;
     this.isTransitioning = false;
     this.bedSleepFading = false;
     this.innMugsThisVisit = 0;
@@ -234,11 +238,13 @@ export class WorldScene extends Phaser.Scene {
     }
 
     // 5. Spawn Y-sorted living NPCs (sheathed peaceful stances in safe towns!)
+    const hideBadges = map.hideNpcBadges ?? Boolean(map.isInterior);
     this.npcSystem.spawnNpcs(
       map.npcs,
       staticColliders,
       Boolean(map.isSafeZone),
       effectiveTimeOfDay,
+      hideBadges,
     );
     for (const npc of this.npcSystem.npcs) {
       this.interactables.push({
@@ -246,7 +252,7 @@ export class WorldScene extends Phaser.Scene {
         x: npc.sprite.x,
         y: npc.sprite.y,
         getPosition: () => ({ x: npc.sprite.x, y: npc.sprite.y }),
-        radius: 28,
+        radius: npc.spawn.interactRadius ?? 28,
         label: npc.def.name,
         actionHint: 'Speak',
         onInteract: () => {
@@ -436,7 +442,7 @@ export class WorldScene extends Phaser.Scene {
     this.input.mouse?.disableContextMenu();
     const onPointerDown = (pointer: Phaser.Input.Pointer) => {
       const st = useGameStore.getState();
-      if (st.isWorldInputLocked() || st.examineNotice) return;
+      if (st.isWorldInputLocked() || st.examineNotice || this.postUnlockInputGraceMs > 0) return;
       if (pointer.rightButtonDown()) {
         this.combatSystem.tryCastRune(pointer.worldX, pointer.worldY);
       } else if (pointer.leftButtonDown()) {
@@ -472,7 +478,7 @@ export class WorldScene extends Phaser.Scene {
       gameEvents.on('ability:triggerSlot', ({ slotIndex }) => {
         if (!this.scene.isActive()) return;
         const st = useGameStore.getState();
-        if (st.isWorldInputLocked() || st.examineNotice) return;
+        if (st.isWorldInputLocked() || st.examineNotice || this.postUnlockInputGraceMs > 0) return;
         this.combatSystem.tryTriggerTechniqueSlot(slotIndex);
       }),
       gameEvents.on('ability:cooldownsCleared', () => {
@@ -1010,31 +1016,47 @@ export class WorldScene extends Phaser.Scene {
                 pr.kind === 'lighthouse_beacon' ||
                 pr.kind === 'boat_skiff'
               ? 30
-              : pr.kind === 'laundry_line'
+              : pr.kind === 'laundry_line' || pr.kind === 'ledger_desk'
                 ? 28
                 : pr.kind === 'notice_board' ||
                     pr.kind === 'bench' ||
                     pr.kind === 'planter' ||
                     pr.kind === 'inn_table' ||
+                    pr.kind === 'inn_table_cloth' ||
+                    pr.kind === 'inn_table_cards' ||
+                    pr.kind === 'inn_table_maps' ||
+                    pr.kind === 'bottle_shelf' ||
+                    pr.kind === 'inn_stairs_up' ||
+                    pr.kind === 'inn_stairs_down' ||
                     pr.kind === 'tunnel_grille'
-                  ? 22
-                    : pr.kind === 'inn_bed'
-                      ? 20
-                      : pr.kind === 'woodpile' || pr.kind === 'weapon_rack' || pr.kind === 'inn_door'
-                        ? 18
-                        : pr.kind === 'wood_fence' || pr.kind === 'stone_wall_low'
-                          ? 16
-                          : pr.kind === 'wood_stool' || pr.kind === 'inn_candle'
-                            ? 10
-                            : 14;
+                  ? 24
+                  : pr.kind === 'inn_bed'
+                    ? 24
+                    : pr.kind === 'woodpile' || pr.kind === 'weapon_rack' || pr.kind === 'inn_door'
+                      ? 18
+                      : pr.kind === 'wood_fence' ||
+                          pr.kind === 'stone_wall_low' ||
+                          pr.kind === 'bar_counter_h' ||
+                          pr.kind === 'bar_counter_v' ||
+                          pr.kind === 'bar_counter_corner_bl' ||
+                          pr.kind === 'bar_counter_corner_br' ||
+                          pr.kind === 'tall_oak_cask'
+                        ? 16
+                        : pr.kind === 'wood_stool' || pr.kind === 'inn_candle'
+                          ? 10
+                          : 14;
         const ch =
           pr.kind === 'inn_bed'
-            ? 20
-            : pr.kind === 'fountain'
+            ? 24
+            : pr.kind === 'fountain' ||
+                pr.kind === 'inn_stairs_up' ||
+                pr.kind === 'inn_stairs_down'
               ? 18
-              : pr.kind === 'wood_stool' || pr.kind === 'inn_candle'
-                ? 8
-                : 12;
+              : pr.kind === 'bar_counter_v'
+                ? 16
+                : pr.kind === 'wood_stool' || pr.kind === 'inn_candle'
+                  ? 8
+                  : 12;
         const col = this.add.rectangle(px, py - 4, cw, ch);
         this.physics.add.existing(col, true);
         staticColliders.add(col);
@@ -1277,6 +1299,19 @@ export class WorldScene extends Phaser.Scene {
     }
   }
 
+  private flushActionKeys(): void {
+    this.keys.space.reset();
+    this.keys.e.reset();
+    this.keys.enter.reset();
+    this.keys.esc.reset();
+    this.keys.f.reset();
+    this.keys.q.reset();
+    this.keys.c.reset();
+    this.keys.one.reset();
+    this.keys.two.reset();
+    this.keys.three.reset();
+  }
+
   private clearTipsySway(): void {
     this.tipsySwayRemainingMs = 0;
     this.tipsySwayPhase = 0;
@@ -1469,40 +1504,58 @@ export class WorldScene extends Phaser.Scene {
     }
 
     if (locked) {
+      this.wasLocked = true;
+      this.flushActionKeys();
       this.player.setVelocity(0, 0);
       this.player.play(`${this.playerSheetKey}_idle_${this.facing}`, true);
       this.focusMarker.setVisible(false);
       return;
     }
 
-    const ePressed =
-      Phaser.Input.Keyboard.JustDown(this.keys.e) ||
-      Phaser.Input.Keyboard.JustDown(this.keys.enter);
-    const spacePressed = Phaser.Input.Keyboard.JustDown(this.keys.space);
+    // Flush buffered key latches & enforce a crisp 150ms grace window after closing any overlay
+    if (this.wasLocked) {
+      this.wasLocked = false;
+      this.postUnlockInputGraceMs = 150;
+      this.flushActionKeys();
+    }
+    if (this.postUnlockInputGraceMs > 0) {
+      this.postUnlockInputGraceMs = Math.max(0, this.postUnlockInputGraceMs - delta);
+      this.flushActionKeys();
+    }
+    const actionAllowed = this.postUnlockInputGraceMs <= 0;
 
-    // Dismiss examine toast cleanly on E/Space/Enter
+    const ePressed =
+      actionAllowed &&
+      (Phaser.Input.Keyboard.JustDown(this.keys.e) ||
+        Phaser.Input.Keyboard.JustDown(this.keys.enter));
+    const spacePressed = actionAllowed && Phaser.Input.Keyboard.JustDown(this.keys.space);
+
+    // Dismiss examine toast cleanly on E/Space/Enter (and arm brief grace so Space never bleeds into dodge)
     if (store.examineNotice && (ePressed || spacePressed)) {
       store.closeExamine();
+      this.postUnlockInputGraceMs = 150;
+      this.flushActionKeys();
       return;
     }
 
     // Real-time Action Combat, Elemental Rune Casts & Minimal Ability Spine Inputs
-    if (Phaser.Input.Keyboard.JustDown(this.keys.f)) {
+    if (actionAllowed && Phaser.Input.Keyboard.JustDown(this.keys.f)) {
       if (store.examineNotice) store.closeExamine();
       this.combatSystem.tryPrimaryAttack();
     }
-    if (Phaser.Input.Keyboard.JustDown(this.keys.q)) {
+    if (actionAllowed && Phaser.Input.Keyboard.JustDown(this.keys.q)) {
       if (store.examineNotice) store.closeExamine();
       this.combatSystem.tryCastRune();
     }
     if (
+      actionAllowed &&
       Phaser.Input.Keyboard.JustDown(this.keys.c) &&
       store.unlockedTechniques.includes('tech_shadow_crouch')
     ) {
       if (store.examineNotice) store.closeExamine();
       store.setCrouching(!store.isCrouching);
     }
-    if (!store.examineNotice) {
+    if (actionAllowed && !store.examineNotice) {
       if (Phaser.Input.Keyboard.JustDown(this.keys.one)) {
         this.combatSystem.tryTriggerTechniqueSlot(0);
       } else if (Phaser.Input.Keyboard.JustDown(this.keys.two)) {

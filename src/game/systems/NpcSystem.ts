@@ -94,6 +94,7 @@ export class NpcSystem {
     staticGroup: Phaser.Physics.Arcade.StaticGroup,
     isSafeZone = true,
     timeOfDay: TimeOfDay = 'golden_hour',
+    hideBadges = false,
   ): void {
     const liveFacts = useGameStore.getState().getLiveFacts();
     const isDusk = timeOfDay === 'dusk';
@@ -124,10 +125,12 @@ export class NpcSystem {
 
       // Distinct subtle pixel badges: warm amber diamond for story companions vs. gold pouch for shops
       let badge: Phaser.GameObjects.Image | undefined;
-      if (def.isCompanion) {
-        badge = this.scene.add.image(px, py - 37, 'fx_badge_story').setDepth(1460);
-      } else if (def.role === 'merchant') {
-        badge = this.scene.add.image(px, py - 37, 'fx_badge_shop').setDepth(1460);
+      if (!hideBadges && !sp.hideBadge) {
+        if (def.isCompanion) {
+          badge = this.scene.add.image(px, py - 37, 'fx_badge_story').setDepth(1460);
+        } else if (def.role === 'merchant') {
+          badge = this.scene.add.image(px, py - 37, 'fx_badge_shop').setDepth(1460);
+        }
       }
 
       this.npcs.push({

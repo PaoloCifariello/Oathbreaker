@@ -55,6 +55,8 @@ export function DialogueOverlay() {
     if (!rule) return;
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
+        e.preventDefault();
+        e.stopImmediatePropagation();
         closeDialogue();
         return;
       }
@@ -69,12 +71,13 @@ export function DialogueOverlay() {
           if (owned < chosen.itemCost.qty) return;
         }
         e.preventDefault();
+        e.stopImmediatePropagation();
         audioSystem.playUiBlip();
         selectChoice(num - 1);
       }
     };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
+    window.addEventListener('keydown', onKey, { capture: true });
+    return () => window.removeEventListener('keydown', onKey, { capture: true });
   }, [rule, visibleChoices, gold, inventory, selectChoice, closeDialogue]);
 
   if (!rule || !npc) return null;

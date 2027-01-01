@@ -152,7 +152,10 @@ export function translate(
   const found = lookupEntry(key, locale);
   if (!found) {
     warnMissingKey(key, locale, false);
-    return fallback ? formatLocalizedString(fallback, bodyFrame, params) : key;
+    if (fallback !== undefined) {
+      return fallback ? formatLocalizedString(fallback, bodyFrame, params) : '';
+    }
+    return key;
   }
   if (found.fellBackToEn) {
     warnMissingKey(key, locale, true);

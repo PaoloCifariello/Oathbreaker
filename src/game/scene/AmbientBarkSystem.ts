@@ -34,6 +34,14 @@ function matchesTimePhase(phase: BarkTimePhase | undefined, timeOfDay: TimeOfDay
   return phase === timeOfDay;
 }
 
+/** Rejects empty strings or unresolved raw dotted translation keys (e.g. `bark.inn.tamsin_1`). */
+function isValidBarkText(text: string, key: string): boolean {
+  const trimmed = text.trim();
+  if (!trimmed || trimmed === key) return false;
+  if (/^[a-z0-9_]+(\.[a-z0-9_]+){2,}$/i.test(trimmed)) return false;
+  return true;
+}
+
 /**
  * Passive floating overheard bark system for WorldScene.
  * Shows crisp pixel-aligned speech pills above nearby NPCs (zero [E] clicking),
@@ -192,7 +200,7 @@ export class AmbientBarkSystem {
           { playerName: st.playerName },
           '',
         );
-        if (text) return { key: chosen.textKey, text };
+        if (isValidBarkText(text, chosen.textKey)) return { key: chosen.textKey, text };
       }
     }
 
@@ -206,7 +214,7 @@ export class AmbientBarkSystem {
     const key = `npc.${npc.def.id}.bark.${idx}`;
     const fallback = npc.def.ambientLines[idx] ?? '';
     const text = translate(key, st.locale, st.bodyFrame, { playerName: st.playerName }, fallback);
-    return text ? { key, text } : null;
+    return isValidBarkText(text, key) ? { key, text } : null;
   }
 
   /**
@@ -225,7 +233,7 @@ export class AmbientBarkSystem {
 
     const st = useGameStore.getState();
     const text = translate(textKey, st.locale, st.bodyFrame, { playerName: st.playerName }, '');
-    if (!text) return false;
+    if (!isValidBarkText(text, textKey)) return false;
 
     this.reactionCooldowns.set(npcId, opts?.cooldownMs ?? 5200);
     this.npcCooldowns.set(npcId, Math.max(this.npcCooldowns.get(npcId) ?? 0, 8000));

@@ -118,6 +118,7 @@ export function HudOverlay() {
       }
       if (e.key === 'Escape') {
         e.preventDefault();
+        e.stopImmediatePropagation();
         audioSystem.playUiBlip();
         closeExamine();
         return;
@@ -126,13 +127,14 @@ export function HudOverlay() {
         const num = Number(e.key);
         if (num >= 1 && num <= choices.length) {
           e.preventDefault();
+          e.stopImmediatePropagation();
           audioSystem.playUiBlip();
           choices[num - 1]?.onSelect();
         }
       }
     };
-    window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
+    window.addEventListener('keydown', onKeyDown, { capture: true });
+    return () => window.removeEventListener('keydown', onKeyDown, { capture: true });
   }, [examineNotice, activeDialogue, sceneLocked, closeExamine]);
 
   const healCount = inventory.reduce((sum, inst) => {

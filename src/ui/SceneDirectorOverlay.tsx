@@ -54,6 +54,7 @@ export function SceneDirectorOverlay() {
         !examineNotice
       ) {
         e.preventDefault();
+        e.stopImmediatePropagation();
         audioSystem.playUiBlip();
         skipActiveScene();
         return;
@@ -61,6 +62,7 @@ export function SceneDirectorOverlay() {
 
       if (activeScene.captionKey && (e.key === ' ' || e.key === 'Enter' || e.key === 'e' || e.key === 'E')) {
         e.preventDefault();
+        e.stopImmediatePropagation();
         audioSystem.playUiBlip();
         advanceSceneStep();
         return;
@@ -72,18 +74,20 @@ export function SceneDirectorOverlay() {
           const num = Number(e.key);
           if (num >= 1 && num <= choices.length) {
             e.preventDefault();
+            e.stopImmediatePropagation();
             audioSystem.playUiBlip();
             chooseSceneOption(num - 1);
           }
         } else if (e.key === ' ' || e.key === 'Enter' || e.key === 'e' || e.key === 'E') {
           e.preventDefault();
+          e.stopImmediatePropagation();
           audioSystem.playUiBlip();
           advanceSceneStep();
         }
       }
     };
-    window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
+    window.addEventListener('keydown', onKeyDown, { capture: true });
+    return () => window.removeEventListener('keydown', onKeyDown, { capture: true });
   }, [
     activeScene,
     activeModal,

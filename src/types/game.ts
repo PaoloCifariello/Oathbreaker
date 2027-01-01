@@ -364,7 +364,18 @@ export type PropKind =
   | 'wood_stool'
   | 'inn_bed'
   | 'inn_door'
-  | 'inn_candle';
+  | 'inn_candle'
+  | 'bar_counter_h'
+  | 'bar_counter_v'
+  | 'bar_counter_corner_bl'
+  | 'bar_counter_corner_br'
+  | 'tall_oak_cask'
+  | 'bottle_shelf'
+  | 'inn_table_cloth'
+  | 'inn_table_cards'
+  | 'inn_table_maps'
+  | 'inn_stairs_up'
+  | 'inn_stairs_down';
 
 export type PropInnAction =
   | {
@@ -482,6 +493,10 @@ export interface MapNpcSpawn {
   whenAny?: FactPredicate[][];
   /** Optional gentle idle sway animation (e.g. tipsy tavern regular) */
   tipsySway?: boolean;
+  /** Optional custom interaction radius in world px (e.g. innkeeper behind a bar counter) */
+  interactRadius?: number;
+  /** Optional override to suppress overhead story/shop badges for this NPC spawn */
+  hideBadge?: boolean;
 }
 
 export interface WildlifeSpawn {
@@ -655,6 +670,8 @@ export interface MapDefinition {
   region: string;
   isSafeZone?: boolean;
   isInterior?: boolean;
+  /** Suppresses overhead companion/shop badges on NPCs relaxing in this map */
+  hideNpcBadges?: boolean;
   width: number;
   height: number;
   lightingPreset: LightingPreset;

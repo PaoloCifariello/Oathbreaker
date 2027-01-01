@@ -24,6 +24,15 @@ registerDialogueRules(ALDERBROOK_PACK_ID, ALDERBROOK_DIALOGUE_RULES);
 registerSceneSequence(ALDERBROOK_PROLOGUE_SEQUENCE);
 registerAssetPack(ALDERBROOK_PACK_ID, ALDERBROOK_ASSET_MANIFESTS, 'alderbrook');
 
+// Preserve live locale slice during Vite HMR edits to locales.ts
+if (import.meta.hot) {
+  import.meta.hot.accept('./locales', (mod) => {
+    const next = (mod as { ALDERBROOK_LOCALES?: typeof ALDERBROOK_LOCALES } | undefined)
+      ?.ALDERBROOK_LOCALES;
+    if (next) registerLocaleSlice(ALDERBROOK_PACK_ID, next);
+  });
+}
+
 /**
  * Base Region I Pack: Alderbrook Village, Alderbrook Hills & Enterable Interiors.
  * Follows the exact same self-contained pack shape as every expansion pack under src/data/packs/.
