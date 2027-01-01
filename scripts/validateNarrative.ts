@@ -261,6 +261,9 @@ for (const map of Object.values(MAP_REGISTRY)) {
     if (b.doorPortal?.lockedText) {
       checkLocaleKey(`bldg.${b.id}.locked`, `${ctx}.building(${b.id}).locked`);
     }
+    if (b.doorPortal?.closedTextKey) {
+      checkLocaleKey(b.doorPortal.closedTextKey, `${ctx}.building(${b.id}).closedTextKey`);
+    }
     if (b.doorExamineText) {
       checkLocaleKey(`bldg.${b.id}.examine`, `${ctx}.building(${b.id}).examine`);
     }
@@ -275,6 +278,9 @@ for (const map of Object.values(MAP_REGISTRY)) {
     }
     if (pr.onExamineEffects) {
       checkEffects(pr.onExamineEffects, `${ctx}.prop(${pr.id}).onExamineEffects`);
+    }
+    if (pr.closedTextKey) {
+      checkLocaleKey(pr.closedTextKey, `${ctx}.prop(${pr.id}).closedTextKey`);
     }
   }
 
@@ -579,6 +585,136 @@ for (const npc of Object.values(NPC_REGISTRY)) {
     if (hasFamiliarityPredicate(bark.when)) continue;
     err(
       `[PSYCHIC_STRANGER] NPC "${npc.id}" ambientBark "${bark.id}" interpolates {playerName} without a familiarity condition.`,
+    );
+  }
+}
+
+// =============================================================================
+// 5b. OFF-DUTY SERVICE GUARD ([OFF_DUTY_SERVICE] — hard fail)
+//     1) Any NPC spawned inside a tavern (*_inn_int) cannot offer openForge/openShop/openTailor
+//        without a non-inn core.mapId guard or strictly higher-priority inn off-duty override.
+//     2) Daytime village merchants (safe-zone daytime merchants like npc_bram, npc_corin, npc_toma;
+//        excluding nocturnal/underground fences like npc_brack) cannot offer services at dusk
+//        without a non-dusk core.timePhase guard or strictly higher-priority dusk closed override.
+// =============================================================================
+const SERVICE_EFFECT_TYPES = new Set<string>(['openForge', 'openShop', 'openTailor']);
+
+function ruleReachesService(ruleId: string, visited = new Set<string>()): boolean {
+  if (visited.has(ruleId)) return false;
+  visited.add(ruleId);
+  const r = getRuleById(ruleId);
+  if (!r) return false;
+  if (r.onEnterEffects?.some((ef) => SERVICE_EFFECT_TYPES.has(ef.type))) return true;
+  for (const c of r.choices) {
+    if (c.effects?.some((ef) => SERVICE_EFFECT_TYPES.has(ef.type))) return true;
+    if (c.nextNodeId && ruleReachesService(c.nextNodeId, visited)) return true;
+  }
+  return false;
+}
+
+function guardsOutMap(preds: FactPredicate[] | undefined, mapId: string): boolean {
+  if (!preds?.length) return false;
+  return preds.some(
+    (p) =>
+      p.fact === 'core.mapId' &&
+      ((p.op === 'neq' && p.value === mapId) ||
+        (p.op === 'eq' && p.value !== mapId) ||
+        (p.op === 'in' && Array.isArray(p.value) && !p.value.includes(mapId))),
+  );
+}
+
+function guardsOutDusk(preds: FactPredicate[] | undefined): boolean {
+  if (!preds?.length) return false;
+  return preds.some(
+    (p) =>
+      p.fact === 'core.timePhase' &&
+      ((p.op === 'neq' && p.value === 'dusk') ||
+        (p.op === 'eq' && p.value !== 'dusk') ||
+        (p.op === 'in' && Array.isArray(p.value) && !p.value.includes('dusk'))),
+  );
+}
+
+const rulesBySpeaker = new Map<string, typeof allRules>();
+for (const r of allRules) {
+  if (r.isFollowupNode) continue;
+  const list = rulesBySpeaker.get(r.speaker) ?? [];
+  list.push(r);
+  rulesBySpeaker.set(r.speaker, list);
+}
+
+// Check 1: Tavern interiors (*_inn_int)
+for (const map of Object.values(MAP_REGISTRY)) {
+  if (!map.id.endsWith('_inn_int')) continue;
+  const innNpcIds = new Set(map.npcs.map((n) => n.npcId));
+  for (const npcId of innNpcIds) {
+    const entryRules = rulesBySpeaker.get(npcId) ?? [];
+    const serviceRules = entryRules.filter(
+      (r) => ruleReachesService(r.id) && !guardsOutMap(r.when, map.id),
+    );
+    if (serviceRules.length === 0) continue;
+
+    const maxServicePrio = Math.max(...serviceRules.map((r) => r.priority));
+    const hasInnOverride = entryRules.some(
+      (r) =>
+        !r.once &&
+        !(r.cooldown && r.cooldown > 0) &&
+        r.priority > maxServicePrio &&
+        !ruleReachesService(r.id) &&
+        Boolean(r.when?.length) &&
+        r.when!.every((p) => p.fact === 'core.mapId' && p.op === 'eq' && p.value === map.id),
+    );
+    if (!hasInnOverride) {
+      const ids = serviceRules.map((r) => `${r.id}(p=${r.priority})`).join(', ');
+      err(
+        `[OFF_DUTY_SERVICE] NPC "${npcId}" spawns inside tavern "${map.id}" with reachable service rule(s) [${ids}] and no strictly higher-priority core.mapId==="${map.id}" off-duty override.`,
+      );
+    }
+  }
+}
+
+// Check 2: Daytime village merchants (all safe-zone daytime merchants + explicit core roster; excludes underground fences like npc_brack)
+const EXPLICIT_DAYTIME_MERCHANTS = new Set(['npc_bram', 'npc_corin', 'npc_toma']);
+const EXEMPT_NOCTURNAL_FENCES = new Set(['npc_brack']);
+const daytimeMerchants = new Set<string>(EXPLICIT_DAYTIME_MERCHANTS);
+
+for (const map of Object.values(MAP_REGISTRY)) {
+  const isDaytimeSafeZone =
+    Boolean(map.isSafeZone) &&
+    !map.id.endsWith('_inn_int') &&
+    map.lightingPreset !== 'coastal_night' &&
+    map.lightingPreset !== 'cellar_undercroft';
+  if (!isDaytimeSafeZone) continue;
+  for (const sp of map.npcs) {
+    if (EXEMPT_NOCTURNAL_FENCES.has(sp.npcId)) continue;
+    const entryRules = rulesBySpeaker.get(sp.npcId) ?? [];
+    if (entryRules.some((r) => ruleReachesService(r.id))) {
+      daytimeMerchants.add(sp.npcId);
+    }
+  }
+}
+
+for (const npcId of daytimeMerchants) {
+  if (EXEMPT_NOCTURNAL_FENCES.has(npcId)) continue;
+  const entryRules = rulesBySpeaker.get(npcId) ?? [];
+  const serviceRules = entryRules.filter(
+    (r) => ruleReachesService(r.id) && !guardsOutDusk(r.when),
+  );
+  if (serviceRules.length === 0) continue;
+
+  const maxServicePrio = Math.max(...serviceRules.map((r) => r.priority));
+  const hasDuskOverride = entryRules.some(
+    (r) =>
+      !r.once &&
+      !(r.cooldown && r.cooldown > 0) &&
+      r.priority > maxServicePrio &&
+      !ruleReachesService(r.id) &&
+      Boolean(r.when?.length) &&
+      r.when!.every((p) => p.fact === 'core.timePhase' && p.op === 'eq' && p.value === 'dusk'),
+  );
+  if (!hasDuskOverride) {
+    const ids = serviceRules.map((r) => `${r.id}(p=${r.priority})`).join(', ');
+    err(
+      `[OFF_DUTY_SERVICE] Daytime village merchant "${npcId}" has reachable service rule(s) [${ids}] during dusk without a strictly higher-priority core.timePhase==="dusk" closed override.`,
     );
   }
 }

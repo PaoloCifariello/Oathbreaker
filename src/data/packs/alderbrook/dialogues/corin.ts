@@ -14,6 +14,22 @@ const ASK_NORTH_CHOICE: DialogueRuleChoice = {
 
 export const CORIN_DIALOGUE_RULES: DialogueRule[] = [
   {
+    id: 'corin_closed_evening',
+    speaker: 'npc_corin',
+    priority: 95,
+    when: [{ fact: 'core.timePhase', op: 'eq', value: 'dusk' }],
+    textKey: 'dlg.corin.closed_evening',
+    choices: [{ labelKey: 'dlg.corin.closed_evening.leave', tag: 'leave', nextNodeId: null }],
+  },
+  {
+    id: 'corin_closed_inn',
+    speaker: 'npc_corin',
+    priority: 94,
+    when: [{ fact: 'core.mapId', op: 'eq', value: 'alderbrook_inn_int' }],
+    textKey: 'dlg.corin.closed_evening',
+    choices: [{ labelKey: 'dlg.corin.closed_evening.leave', tag: 'leave', nextNodeId: null }],
+  },
+  {
     id: 'corin_intro_shinobi',
     speaker: 'npc_corin',
     priority: 55,

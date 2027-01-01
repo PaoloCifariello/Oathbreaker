@@ -177,6 +177,7 @@ export const SALTWOOD_COAST_LOCALES = {
     'dlg.toma.choice.introAndShop': 'Introduce yourself and browse wares',
     'dlg.toma.choice.justLooking': 'Just taking in the harbor.',
     'dlg.toma.choice.shop': 'Browse outfitter & dye vat',
+    'dlg.toma.closed_evening': 'Toma lids his dye vat. "Harbor stall\'s shut till sunrise--salt mist ruins fresh wool at dusk."',
 
     // Bess Dialogue (zero {playerName} before metBess; rumors earned after intro/rest!)
     'dlg.bess.firstStranger.text': 'Dusty boots off the cliff road. Pull up a stool, traveler--rosemary broth is hot on the hob.',
@@ -393,6 +394,7 @@ export const SALTWOOD_COAST_LOCALES = {
     'dlg.toma.choice.introAndShop': 'Presentati e guarda la merce',
     'dlg.toma.choice.justLooking': 'Giro solo per il porto.',
     'dlg.toma.choice.shop': 'Guarda bottega e tino delle tinte',
+    'dlg.toma.closed_evening': 'Toma chiude il tino. "Bottega chiusa fino all\'alba: la brezza salmastra rovina la lana al tramonto."',
 
     // Bess Dialogue (zero {playerName} before metBess!)
     'dlg.bess.firstStranger.text': {

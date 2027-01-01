@@ -2,12 +2,12 @@ import type { DialogueRule } from '@/systems/narrative';
 
 export const SERA_DIALOGUE_RULES: DialogueRule[] = [
   {
-    id: 'sera_dusk_tavern',
+    id: 'sera_inn_offduty',
     speaker: 'npc_sera',
-    priority: 90,
-    when: [{ fact: 'prologue.stage', op: 'eq', value: 'dusk_arrival' }],
-    textKey: 'bark.inn.sera_coin',
-    choices: [{ labelKey: 'dlg.tamsin.leave', tag: 'leave', nextNodeId: null }],
+    priority: 96,
+    when: [{ fact: 'core.mapId', op: 'eq', value: 'alderbrook_inn_int' }],
+    textKey: 'dlg.sera.inn_offduty',
+    choices: [{ labelKey: 'dlg.sera.inn_offduty.leave', tag: 'leave', nextNodeId: null }],
   },
   {
     id: 'sera_after_tower',

@@ -372,6 +372,14 @@ export const SALTWOOD_COAST_DIALOGUE_RULES: DialogueRule[] = [
   // TOMA — Harbor Outfitter (Stranger First Contact -> Warmer Return Visits)
   // ===========================================================================
   {
+    id: 'toma_closed_evening',
+    speaker: 'npc_toma',
+    priority: 95,
+    when: [{ fact: 'core.timePhase', op: 'eq', value: 'dusk' }],
+    textKey: 'dlg.toma.closed_evening',
+    choices: [{ id: 'toma_closed_leave', labelKey: 'dlg.common.later', tag: 'leave', nextNodeId: null }],
+  },
+  {
     id: 'toma_first_discount',
     speaker: 'npc_toma',
     priority: 80,

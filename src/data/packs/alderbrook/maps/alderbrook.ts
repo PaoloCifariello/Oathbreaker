@@ -160,6 +160,8 @@ export const ALDERBROOK_MAP: MapDefinition = {
       doorPortal: {
         targetMapId: 'alderbrook_smithy_int',
         targetSpawnId: 'entry',
+        closedDuringPhases: ['dusk'],
+        closedTextKey: 'door.smithy.closed_evening',
       },
     },
     {
@@ -249,6 +251,8 @@ export const ALDERBROOK_MAP: MapDefinition = {
       lightRadius: 44,
       examineTitle: 'Bram\'s Forge & Rune Anvil',
       openModal: 'forge',
+      closedDuringPhases: ['dusk'],
+      closedTextKey: 'door.smithy.closed_evening',
     },
     {
       id: 'smith_quench',
@@ -486,7 +490,10 @@ export const ALDERBROOK_MAP: MapDefinition = {
       tileX: 14,
       tileY: 15,
       facing: 'right',
-      when: [{ fact: 'prologue.stage', op: 'neq', value: 'dusk_arrival' }],
+      when: [
+        { fact: 'prologue.stage', op: 'neq', value: 'dusk_arrival' },
+        { fact: 'core.timePhase', op: 'neq', value: 'dusk' },
+      ],
       timeAnchors: {
         day: {
           x: 14,
@@ -547,7 +554,10 @@ export const ALDERBROOK_MAP: MapDefinition = {
       tileX: 10,
       tileY: 17,
       facing: 'right',
-      when: [{ fact: 'prologue.stage', op: 'neq', value: 'dusk_arrival' }],
+      when: [
+        { fact: 'prologue.stage', op: 'neq', value: 'dusk_arrival' },
+        { fact: 'core.timePhase', op: 'neq', value: 'dusk' },
+      ],
       timeAnchors: {
         day: {
           x: 10,
@@ -588,7 +598,10 @@ export const ALDERBROOK_MAP: MapDefinition = {
       tileX: 10,
       tileY: 11,
       facing: 'down',
-      when: [{ fact: 'prologue.stage', op: 'neq', value: 'dusk_arrival' }],
+      when: [
+        { fact: 'prologue.stage', op: 'neq', value: 'dusk_arrival' },
+        { fact: 'core.timePhase', op: 'neq', value: 'dusk' },
+      ],
       timeAnchors: {
         day: {
           x: 10,

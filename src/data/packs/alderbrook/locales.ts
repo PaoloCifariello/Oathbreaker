@@ -123,6 +123,15 @@ export const ALDERBROOK_LOCALES = {
       'dlg.tamsin.chat': 'Tamsin taps the scratched tabletop. "Roads east are crawling with bad manners lately. Drink up while the stew\'s hot."',
       'dlg.tamsin.leave': 'Nod and step back',
 
+      // Evening Shop Hours & Off-Duty Routines
+      'door.smithy.closed_evening': 'Bolted for the evening. The forge coals are banked--Bram is likely at The Copper Kettle.',
+      'dlg.bram.inn_offduty': 'He raises a dark pint. "Anvil\'s cold till sunrise. Bring steel to the smithy tomorrow--tonight I drink."',
+      'dlg.bram.inn_offduty.leave': 'Let him drink in peace',
+      'dlg.corin.closed_evening': 'Corin ties his dye-cloths shut. "Stall\'s closed till morning--even tailors put the needle down at dusk."',
+      'dlg.corin.closed_evening.leave': 'Come back tomorrow',
+      'dlg.sera.inn_offduty': 'She spins a silver coin across her knuckles. "Quiet tavern, loud boots. Don\'t spoil my cider with business."',
+      'dlg.sera.inn_offduty.leave': 'Leave her to her cider',
+
       // -----------------------------------------------------------------------
       // DIALOGUES — ROWAN HALE
       // -----------------------------------------------------------------------
@@ -553,6 +562,15 @@ export const ALDERBROOK_LOCALES = {
       'dlg.barnaby.leave': 'Lascialo al suo boccale',
       'dlg.tamsin.chat': 'Tamsin picchietta il tavolo inciso. "A est le strade pullulano di facce storte. Bevi finché lo stufato è caldo."',
       'dlg.tamsin.leave': 'Annuisci e fai un passo indietro',
+
+      // Evening Shop Hours & Off-Duty Routines
+      'door.smithy.closed_evening': 'Sbarrata per la sera. Le braci sono spente: Bram sarà al Paiolo di Rame.',
+      'dlg.bram.inn_offduty': 'Alza una pinta scura. "L\'incudine resta fredda fino all\'alba. Porta il ferro in fucina domani: stasera bevo."',
+      'dlg.bram.inn_offduty.leave': 'Lascialo bere in pace',
+      'dlg.corin.closed_evening': 'Corin chiude i teli di tintura. "Bottega chiusa fino a domattina: anche i sarti posano l\'ago al tramonto."',
+      'dlg.corin.closed_evening.leave': 'Torna domani',
+      'dlg.sera.inn_offduty': 'Fa girare una moneta d\'argento sulle nocche. "Locanda calma, stivali rumorosi. Non rovinarmi il sidro con gli affari."',
+      'dlg.sera.inn_offduty.leave': 'Lasciala al suo sidro',
 
       // -----------------------------------------------------------------------
       // DIALOGUES — ROWAN HALE

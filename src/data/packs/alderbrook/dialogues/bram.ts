@@ -9,12 +9,20 @@ const OPEN_FORGE_CHOICE: DialogueRuleChoice = {
 
 export const BRAM_DIALOGUE_RULES: DialogueRule[] = [
   {
-    id: 'bram_dusk_tavern',
+    id: 'bram_inn_offduty',
     speaker: 'npc_bram',
-    priority: 90,
-    when: [{ fact: 'prologue.stage', op: 'eq', value: 'dusk_arrival' }],
-    textKey: 'bark.inn.bram_pint',
-    choices: [{ labelKey: 'dlg.tamsin.leave', tag: 'leave', nextNodeId: null }],
+    priority: 95,
+    when: [{ fact: 'core.mapId', op: 'eq', value: 'alderbrook_inn_int' }],
+    textKey: 'dlg.bram.inn_offduty',
+    choices: [{ labelKey: 'dlg.bram.inn_offduty.leave', tag: 'leave', nextNodeId: null }],
+  },
+  {
+    id: 'bram_dusk_offduty',
+    speaker: 'npc_bram',
+    priority: 94,
+    when: [{ fact: 'core.timePhase', op: 'eq', value: 'dusk' }],
+    textKey: 'dlg.bram.inn_offduty',
+    choices: [{ labelKey: 'dlg.bram.inn_offduty.leave', tag: 'leave', nextNodeId: null }],
   },
   {
     id: 'bram_return_discount',
