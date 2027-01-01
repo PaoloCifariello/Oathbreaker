@@ -151,7 +151,7 @@ export const SMITHY_INTERIOR: MapDefinition = {
   lightingPreset: 'interior_warm',
   spawnPoints: {
     entry: { tileX: 6, tileY: 9, facing: 'up' },
-    from_vault_tunnel: { tileX: 10, tileY: 6, facing: 'down' },
+    from_vault_tunnel: { tileX: 9, tileY: 6, facing: 'down' },
   },
   ground: buildRoomGrid(14, 11, 'stone_floor', 6),
   buildings: [],

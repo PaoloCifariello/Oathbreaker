@@ -67,7 +67,7 @@ export const SHADOW_CELLAR_LOCALES = {
 
     // Dialogue: Kestrel
     'dlg.kestrel.intro':
-      'Quiet boots. Good. Lanterns make cowards brave, {playerName}--snuff the flame and watch them blink.',
+      'Quiet boots. Good. Lanterns make cowards brave--snuff the flame and watch them blink.',
     'dlg.kestrel.intro.c0': 'Teach me how to move unseen.',
     'dlg.kestrel.lesson1_done':
       'Take this Duskwood Dirk. Press [C] to crouch in shadow and test BACKSTAB on the post.',
@@ -188,8 +188,8 @@ export const SHADOW_CELLAR_LOCALES = {
 
     // Dialogue: Kestrel (gender-aware IT)
     'dlg.kestrel.intro': {
-      m: 'Passi leggeri. Bene, {playerName}. Sei pronto a spegnere qualche lanterna?',
-      f: 'Passi leggeri. Bene, {playerName}. Sei pronta a spegnere qualche lanterna?',
+      m: 'Passi leggeri. Bene. Sei pronto a spegnere qualche lanterna?',
+      f: 'Passi leggeri. Bene. Sei pronta a spegnere qualche lanterna?',
     },
     'dlg.kestrel.intro.c0': 'Insegnami a muovermi nell\'ombra.',
     'dlg.kestrel.lesson1_done':
