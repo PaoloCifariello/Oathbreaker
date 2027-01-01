@@ -4,6 +4,7 @@ import { renderCharacterPreviewDataUrl } from '@/game/art/characterCompositor';
 import { useI18n } from '@/i18n/useI18n';
 import { useGameStore } from '@/store/gameStore';
 import { useAssetsReady } from '@/systems/assets';
+import { getRulesForSpeaker } from '@/systems/narrative';
 import type { NpcDefinition } from '@/types/game';
 import { CluePixelIcon } from './PixelIcons';
 
@@ -62,6 +63,8 @@ export function JournalModal() {
   const clues = useGameStore((s) => s.clues);
   const affinities = useGameStore((s) => s.affinities);
   const flags = useGameStore((s) => s.flags);
+  const facts = useGameStore((s) => s.facts);
+  const ruleLastPlayedTurn = useGameStore((s) => s.ruleLastPlayedTurn);
   const pinnedNpcs = useGameStore((s) => s.pinnedNpcs);
   const togglePinNpc = useGameStore((s) => s.togglePinNpc);
 
@@ -96,19 +99,28 @@ export function JournalModal() {
     });
   }, [assetsReady]);
 
+  const metPeople = useMemo(() => {
+    return allPeople.filter(({ npc }) => {
+      const short = npc.id.replace(/^npc_/, '');
+      if (facts[`npc.${npc.id}.met`] === true) return true;
+      if (facts[`npc.${npc.id}.spoken`] === true) return true;
+      if (flags[`met_${short}`]) return true;
+      if ((affinities[npc.id] ?? 0) > 0) return true;
+      return getRulesForSpeaker(npc.id).some(
+        (rule) => facts[`seen.${rule.id}`] === true || Boolean(ruleLastPlayedTurn[rule.id]),
+      );
+    });
+  }, [allPeople, facts, flags, affinities, ruleLastPlayedTurn]);
+
   const availableRegions = useMemo(() => {
     const regions = new Set<string>();
-    for (const p of allPeople) regions.add(p.region);
-    for (const m of Object.values(MAP_REGISTRY)) {
-      const clean = m.region.split('—').pop()?.trim();
-      if (clean && !clean.startsWith('Vault')) regions.add(clean);
-    }
+    for (const p of metPeople) regions.add(p.region);
     return Array.from(regions).sort();
-  }, [allPeople]);
+  }, [metPeople]);
 
   const filteredPeople = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
-    return allPeople
+    return metPeople
       .filter(({ npc, region, location }) => {
         if (roleFilter === 'companions' && !npc.isCompanion) return false;
         if (roleFilter === 'locals' && npc.isCompanion) return false;
@@ -128,7 +140,7 @@ export function JournalModal() {
         if (aComp !== bComp) return bComp - aComp;
         return a.npc.name.localeCompare(b.npc.name);
       });
-  }, [allPeople, roleFilter, regionFilter, searchQuery, pinnedNpcs]);
+  }, [metPeople, roleFilter, regionFilter, searchQuery, pinnedNpcs]);
 
   const activePerson =
     filteredPeople.find((p) => p.npc.id === selectedNpcId) ?? filteredPeople[0] ?? null;
@@ -164,14 +176,8 @@ export function JournalModal() {
 
   const questEntries = Object.values(quests);
 
-  const hasMetNpc = (npcId: string): boolean => {
-    const short = npcId.replace(/^npc_/, '');
-    return Boolean(flags[`met_${short}`]) || (affinities[npcId] ?? 0) > 0;
-  };
-
   const getStatusTags = (npc: NpcDefinition): string[] => {
-    const tags: string[] = [];
-    tags.push(hasMetNpc(npc.id) ? t('people.status.met') : t('people.status.unmet'));
+    const tags: string[] = [t('people.status.met')];
     if (npc.isCompanion) tags.push(t('people.status.companion'));
     else if (npc.role === 'merchant') tags.push(t('people.status.vendor'));
     else if (npc.id === 'npc_mirella') tags.push(t('people.status.innkeeper'));
@@ -196,7 +202,7 @@ export function JournalModal() {
               <span className="strip-dot">·</span>
               <span>{tp('journal.clue', clues.length)}</span>
               <span className="strip-dot">·</span>
-              <span>{tp('journal.person', allPeople.length)}</span>
+              <span>{tp('journal.person', metPeople.length)}</span>
             </div>
           </div>
           <div className="modal-close-group">
@@ -234,7 +240,7 @@ export function JournalModal() {
             className={`sheet-tab ${tab === 'people' ? 'active' : ''}`}
             onClick={() => setTab('people')}
           >
-            {t('journal.tab.people')} ({allPeople.length})
+            {t('journal.tab.people')} ({metPeople.length})
           </button>
         </nav>
 
@@ -312,6 +318,11 @@ export function JournalModal() {
           )}
 
           {tab === 'people' && (
+            metPeople.length === 0 ? (
+              <div className="compact-card-list">
+                <p className="empty-note">{t('people.empty')}</p>
+              </div>
+            ) : (
             <div className="people-directory">
               {/* Compact Filter Bar: Role Pills + Region Dropdown + Focus-Safe Search */}
               <div className="people-filter-bar">
@@ -504,6 +515,7 @@ export function JournalModal() {
                 </aside>
               </div>
             </div>
+            )
           )}
         </div>
       </div>

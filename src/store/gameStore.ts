@@ -1265,7 +1265,11 @@ export const useGameStore = create<GameState>((set, get) => {
       set((prev) => ({
         dialogueTurn: nextTurn,
         ruleLastPlayedTurn: { ...prev.ruleLastPlayedTurn, [rule.id]: nextTurn },
-        facts: { ...prev.facts, [`seen.${rule.id}`]: true },
+        facts: {
+          ...prev.facts,
+          [`seen.${rule.id}`]: true,
+          [`npc.${speakerId}.spoken`]: true,
+        },
         lastDialogueMatch: match,
         activeDialogue: { speakerId, ruleId: rule.id },
         examineNotice: null,

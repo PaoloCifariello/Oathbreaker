@@ -262,6 +262,7 @@ export const CORE_EN: LocaleDictionary = {
   'people.filter.locals': 'Locals',
   'people.regionAll': 'All Regions',
   'people.searchPlaceholder': 'Search name or title...',
+  'people.empty': 'Speak with locals to record them here.',
   'people.noMatch': 'No characters match your filter.',
   'people.lastSeen': 'Last seen',
   'people.pin': 'Pin to top',

@@ -262,6 +262,7 @@ export const CORE_IT: LocaleDictionary = {
   'people.filter.locals': 'Locali',
   'people.regionAll': 'Tutte le Regioni',
   'people.searchPlaceholder': 'Cerca nome o ruolo...',
+  'people.empty': 'Parla con la gente del posto per annotarli qui.',
   'people.noMatch': 'Nessun personaggio corrisponde al filtro.',
   'people.lastSeen': 'Ultima posizione',
   'people.pin': 'Fissa in alto',
