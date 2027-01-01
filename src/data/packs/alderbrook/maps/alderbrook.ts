@@ -376,10 +376,44 @@ export const ALDERBROOK_MAP: MapDefinition = {
       facing: 'left',
       when: [{ fact: 'vault1.twistWitnessed', op: 'neq', value: true }],
     },
-    { npcId: 'npc_bram', tileX: 8, tileY: 19, facing: 'right' },
+    {
+      npcId: 'npc_bram',
+      tileX: 8,
+      tileY: 19,
+      facing: 'right',
+      timeAnchors: {
+        day: {
+          x: 8,
+          y: 19,
+          facing: 'right',
+          waypoints: [
+            { x: 8, y: 19, facing: 'right', pauseMs: 4200 },
+            { x: 10, y: 19, facing: 'up', pauseMs: 3600 },
+          ],
+        },
+        dusk: { x: 10, y: 11, facing: 'up' },
+      },
+    },
     { npcId: 'npc_mirella', tileX: 9, tileY: 10, facing: 'down' },
     { npcId: 'npc_pip', tileX: 11, tileY: 10, facing: 'right' },
-    { npcId: 'npc_corin', tileX: 20, tileY: 16, facing: 'left' },
+    {
+      npcId: 'npc_corin',
+      tileX: 20,
+      tileY: 16,
+      facing: 'left',
+      timeAnchors: {
+        day: {
+          x: 20,
+          y: 16,
+          facing: 'left',
+          waypoints: [
+            { x: 20, y: 16, facing: 'left', pauseMs: 4200 },
+            { x: 20, y: 14, facing: 'down', pauseMs: 3600 },
+          ],
+        },
+        dusk: { x: 22, y: 13, facing: 'left' },
+      },
+    },
   ],
   wildlife: [
     { kind: 'cat', tileX: 6, tileY: 10, name: 'Cinder' },

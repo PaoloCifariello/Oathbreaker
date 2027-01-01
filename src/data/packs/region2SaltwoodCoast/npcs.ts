@@ -30,6 +30,10 @@ export const SALTWOOD_COAST_NPCS: NpcDefinition[] = [
       'Copper grounds the spark; breath aims the seal.',
       'The tide vault keeps what kings tried to chisel off.',
     ],
+    ambientBarks: [
+      { id: 'orla_day_chalk', textKey: 'bark.orla.day_chalk', timePhase: 'day' },
+      { id: 'orla_dusk_tide', textKey: 'bark.orla.dusk_tide', timePhase: 'dusk' },
+    ],
   },
   {
     id: 'npc_toma',
@@ -59,6 +63,10 @@ export const SALTWOOD_COAST_NPCS: NpcDefinition[] = [
       'Fresh ochre wool and turquoise dye--straight off the sun-racks.',
       'Scholars pay in copper wire; sailors pay in salt.',
     ],
+    ambientBarks: [
+      { id: 'toma_day_crate', textKey: 'bark.toma.day_crate', timePhase: 'day' },
+      { id: 'toma_dusk_gulls', textKey: 'bark.toma.dusk_gulls', timePhase: 'dusk' },
+    ],
   },
   {
     id: 'npc_bess',
@@ -87,6 +95,10 @@ export const SALTWOOD_COAST_NPCS: NpcDefinition[] = [
     ambientLines: [
       'Broth is on the hob--step out of the salt wind.',
       'Watch the under-dock steps past sundown.',
+    ],
+    ambientBarks: [
+      { id: 'bess_day_salt', textKey: 'bark.bess.day_salt', timePhase: 'day' },
+      { id: 'bess_dusk_steps', textKey: 'bark.bess.dusk_steps', timePhase: 'dusk' },
     ],
   },
   {

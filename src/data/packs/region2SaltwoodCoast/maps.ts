@@ -159,6 +159,37 @@ export const SALTWOOD_CLIFF_ROAD_MAP: MapDefinition = {
     },
     { id: 'cliff_lantern_e', kind: 'lantern', tileX: 50, tileY: 16, solid: true, lightRadius: 64 },
     { id: 'cliff_bench', kind: 'bench', tileX: 24, tileY: 24, solid: true },
+    // Silent road micro-details (reusing existing props, zero new art)
+    {
+      id: 'cliff_smuggler_fire',
+      kind: 'woodpile',
+      tileX: 14,
+      tileY: 14,
+      solid: true,
+      examineTitle: 'Cooling Smuggler Campfire',
+      examineText:
+        'Gray driftwood ash and cracked mussel shells sit cold beside a circle of soot-blackened stones.',
+    },
+    {
+      id: 'cliff_warning_ribbon',
+      kind: 'signpost',
+      tileX: 21,
+      tileY: 25,
+      solid: true,
+      examineTitle: 'Faded Cliff Warning Post',
+      examineText:
+        'A salt-faded red ribbon snaps in the gale where loose sandstone drops straight to foam.',
+    },
+    {
+      id: 'cliff_toll_boot',
+      kind: 'muddy_prints',
+      tileX: 39,
+      tileY: 19,
+      solid: false,
+      examineTitle: 'Scuffed Prints & Lost Boot',
+      examineText:
+        'A split leather boot lies tossed beside dragged heel marks just short of the toll arch.',
+    },
     // Mediterranean coastal cypress & pine framing
     { id: 'cliff_cypress_1', kind: 'cypress_tree', tileX: 4, tileY: 7, solid: true },
     { id: 'cliff_cypress_2', kind: 'cypress_tree', tileX: 9, tileY: 11, solid: true },
@@ -434,8 +465,27 @@ export const SALTWOOD_HARBOR_MAP: MapDefinition = {
     { id: 'harbor_crate_toma', kind: 'crate', tileX: 29, tileY: 11, solid: true },
     { id: 'harbor_mooring_1', kind: 'mooring_post', tileX: 8, tileY: 25, solid: true },
     { id: 'harbor_mooring_2', kind: 'mooring_post', tileX: 13, tileY: 25, solid: true },
-    { id: 'harbor_mooring_3', kind: 'mooring_post', tileX: 20, tileY: 24, solid: true },
+    {
+      id: 'harbor_mooring_3',
+      kind: 'mooring_post',
+      tileX: 20,
+      tileY: 24,
+      solid: true,
+      examineTitle: 'Soaked Debt Tally',
+      examineText:
+        'A salt-swollen debt tally hangs nailed to the piling, three names crossed out in tar.',
+    },
     { id: 'harbor_mooring_4', kind: 'mooring_post', tileX: 28, tileY: 24, solid: true },
+    {
+      id: 'harbor_crescent_crate',
+      kind: 'crate',
+      tileX: 34,
+      tileY: 21,
+      solid: true,
+      examineTitle: 'Scratched Harbor Crate',
+      examineText:
+        'Dragged across wet stone toward the under-dock stairs, its lid gouged with a crescent mark.',
+    },
     { id: 'harbor_skiff_1', kind: 'boat_skiff', tileX: 16, tileY: 22, solid: false },
     { id: 'harbor_skiff_2', kind: 'boat_skiff', tileX: 31, tileY: 23, solid: false },
     // Harbor Dusk Lanterns
@@ -452,8 +502,50 @@ export const SALTWOOD_HARBOR_MAP: MapDefinition = {
     { id: 'harbor_planter_2', kind: 'planter', tileX: 25, tileY: 11, solid: true },
   ],
   npcs: [
-    { npcId: 'npc_bess', tileX: 9, tileY: 11, facing: 'down' },
-    { npcId: 'npc_orla', tileX: 21, tileY: 11, facing: 'down' },
+    {
+      npcId: 'npc_bess',
+      tileX: 9,
+      tileY: 11,
+      facing: 'down',
+      timeAnchors: {
+        day: {
+          x: 9,
+          y: 11,
+          facing: 'down',
+          waypoints: [
+            { x: 9, y: 11, facing: 'down', pauseMs: 4300 },
+            { x: 7, y: 11, facing: 'down', pauseMs: 3500 },
+          ],
+        },
+        dusk: {
+          x: 11,
+          y: 20,
+          facing: 'down',
+          waypoints: [
+            { x: 11, y: 20, facing: 'down', pauseMs: 4500 },
+            { x: 9, y: 20, facing: 'down', pauseMs: 3800 },
+          ],
+        },
+      },
+    },
+    {
+      npcId: 'npc_orla',
+      tileX: 21,
+      tileY: 11,
+      facing: 'down',
+      timeAnchors: {
+        day: {
+          x: 21,
+          y: 11,
+          facing: 'down',
+          waypoints: [
+            { x: 21, y: 11, facing: 'down', pauseMs: 4600 },
+            { x: 21, y: 13, facing: 'left', pauseMs: 3600 },
+          ],
+        },
+        dusk: { x: 23, y: 22, facing: 'down' },
+      },
+    },
     {
       npcId: 'npc_maren',
       tileX: 23,
@@ -461,7 +553,24 @@ export const SALTWOOD_HARBOR_MAP: MapDefinition = {
       facing: 'left',
       when: [{ fact: 'vault1.twistWitnessed', op: 'eq', value: true }],
     },
-    { npcId: 'npc_toma', tileX: 33, tileY: 11, facing: 'down' },
+    {
+      npcId: 'npc_toma',
+      tileX: 33,
+      tileY: 11,
+      facing: 'down',
+      timeAnchors: {
+        day: {
+          x: 33,
+          y: 11,
+          facing: 'down',
+          waypoints: [
+            { x: 33, y: 11, facing: 'down', pauseMs: 4200 },
+            { x: 30, y: 11, facing: 'left', pauseMs: 3500 },
+          ],
+        },
+        dusk: { x: 33, y: 13, facing: 'down' },
+      },
+    },
   ],
   wildlife: [
     { kind: 'gull', tileX: 12, tileY: 26 },

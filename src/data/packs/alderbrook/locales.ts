@@ -65,6 +65,16 @@ export const ALDERBROOK_LOCALES = {
       'npc.npc_corin.bark.0': 'Fresh cloaks & indigo dye!',
       'npc.npc_corin.bark.1': 'Pointed hats, bows & cowls!',
       'npc.npc_corin.bark.2': 'Need a fresh tunic dye?',
+      'bark.bram.day_coal': 'Wet oak again. Half smoke, half sulk.',
+      'bark.bram.dusk_pint': 'Anvil\'s cool. One cider before Mirella bolts the door.',
+      'bark.pip.day_string': 'Third lute string snapped since Tuesday. Bad omen.',
+      'bark.pip.dusk_crowd': 'Dusk crowd always tips better after the second verse.',
+      'bark.corin.day_indigo': 'Indigo stains my thumbs till harvest. Worth every copper.',
+      'bark.corin.dusk_brother': 'Wonder if Toma\'s still arguing with gulls down south.',
+      'bark.mirella.day_cinder': 'Cinder stole a sausage off the sill again.',
+      'bark.mirella.dusk_gossip': 'Lanterns up, tongues loose. Best hour for news.',
+      'bark.maren.alderbrook_hum': 'Brook\'s louder today. Like iron humming under mud.',
+      'bark.maren.harbor_salt': 'Salt in my ink, salt in my boots. Lovely.',
 
       // -----------------------------------------------------------------------
       // DIALOGUES — ROWAN HALE
@@ -419,6 +429,16 @@ export const ALDERBROOK_LOCALES = {
       'npc.npc_corin.bark.0': 'Mantelli nuovi e tinta indaco!',
       'npc.npc_corin.bark.1': 'Cappelli a punta, archi e cappucci!',
       'npc.npc_corin.bark.2': 'Ti serve una tinta fresca?',
+      'bark.bram.day_coal': 'Ancora quercia umida. Mezzo fumo, mezzo broncio.',
+      'bark.bram.dusk_pint': 'Incudine fredda. Un sidro prima che Mirella chiuda.',
+      'bark.pip.day_string': 'Terza corda rotta da martedi. Brutto segno.',
+      'bark.pip.dusk_crowd': 'La folla di sera paga meglio dopo la seconda strofa.',
+      'bark.corin.day_indigo': 'L\'indaco mi tinge le dita fino al raccolto.',
+      'bark.corin.dusk_brother': 'Chissa se Toma litiga ancora coi gabbiani a sud.',
+      'bark.mirella.day_cinder': 'Cenere ha rubato un\'altra salsiccia dal davanzale.',
+      'bark.mirella.dusk_gossip': 'Lanterne accese, lingue sciolte. L\'ora migliore per le voci.',
+      'bark.maren.alderbrook_hum': 'Il ruscello oggi romba. Sembra ferro sotto il fango.',
+      'bark.maren.harbor_salt': 'Sale nell\'inchiostro, sale negli stivali. Meraviglia.',
 
       // -----------------------------------------------------------------------
       // DIALOGUES — ROWAN HALE

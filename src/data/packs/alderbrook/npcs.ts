@@ -94,6 +94,18 @@ export const ALDERBROOK_NPCS: NpcDefinition[] = [
       'Old runes never lie.',
       'Frost binds, fire wakes...',
     ],
+    ambientBarks: [
+      {
+        id: 'maren_alderbrook_hum',
+        textKey: 'bark.maren.alderbrook_hum',
+        when: [{ fact: 'core.mapId', op: 'eq', value: 'alderbrook' }],
+      },
+      {
+        id: 'maren_harbor_salt',
+        textKey: 'bark.maren.harbor_salt',
+        when: [{ fact: 'core.mapId', op: 'eq', value: 'saltwood_harbor' }],
+      },
+    ],
   },
   {
     id: 'npc_bram',
@@ -123,6 +135,10 @@ export const ALDERBROOK_NPCS: NpcDefinition[] = [
       'Honest fire keeps runes tame.',
       'Good blade\'s balanced when it counts.',
     ],
+    ambientBarks: [
+      { id: 'bram_day_coal', textKey: 'bark.bram.day_coal', timePhase: 'day' },
+      { id: 'bram_dusk_pint', textKey: 'bark.bram.dusk_pint', timePhase: 'dusk' },
+    ],
   },
   {
     id: 'npc_mirella',
@@ -151,6 +167,10 @@ export const ALDERBROOK_NPCS: NpcDefinition[] = [
       'Clean boots, dirty secrets today.',
       'Scratch Cinder\'s chin for luck.',
     ],
+    ambientBarks: [
+      { id: 'mirella_day_cinder', textKey: 'bark.mirella.day_cinder', timePhase: 'day' },
+      { id: 'mirella_dusk_gossip', textKey: 'bark.mirella.dusk_gossip', timePhase: 'dusk' },
+    ],
   },
   {
     id: 'npc_pip',
@@ -178,6 +198,10 @@ export const ALDERBROOK_NPCS: NpcDefinition[] = [
       '♪ Four keys left when dusk turns bright... ♪',
       'Rhyming "murder" is tricky...',
     ],
+    ambientBarks: [
+      { id: 'pip_day_string', textKey: 'bark.pip.day_string', timePhase: 'day' },
+      { id: 'pip_dusk_crowd', textKey: 'bark.pip.dusk_crowd', timePhase: 'dusk' },
+    ],
   },
   {
     id: 'npc_corin',
@@ -204,6 +228,10 @@ export const ALDERBROOK_NPCS: NpcDefinition[] = [
       'Fresh cloaks & indigo dye!',
       'Pointed hats, bows & cowls!',
       'Need a fresh tunic dye?',
+    ],
+    ambientBarks: [
+      { id: 'corin_day_indigo', textKey: 'bark.corin.day_indigo', timePhase: 'day' },
+      { id: 'corin_dusk_brother', textKey: 'bark.corin.dusk_brother', timePhase: 'dusk' },
     ],
   },
 ];
