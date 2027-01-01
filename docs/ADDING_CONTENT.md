@@ -134,6 +134,14 @@ registerDialogueRules('my-pack-id', [{
   - **Arcane / Runesmith** *(deferred to Region 2 pack)*: Rune reach & elemental control, **fragile at melee range**.
 - **Dev Wardrobe Preview:** During local testing, use `window.__OATH_DEBUG__.toggleDebugShopAll()` (opens all silhouettes at Corin's mirror) or `window.__OATH_DEBUG__.unlockAllGear()` (adds all gear + 500g to your satchel) without touching live shop stock.
 
+### Discipline Tracks & Mentor Progression (No Skill Vending Machines)
+- **Never chain unlocks in a single conversation:** Mentors must never unlock multiple techniques back-to-back inside one dialogue tree, and dialogue choices must never use meta labels like `(Lesson 1)` / `(Lezione 2)`—always use grounded in-world phrasing.
+- **Standard 4-step mentor cadence:** Gate each track tier behind a short, tactile in-world proof (zero grind):
+  1. **Entry Aptitude Proof** (e.g., lighting a courtyard brazier with Fire Rune `Q`, sneaking past a lantern)
+  2. **Live Practice Drill** (e.g., landing `3/3` Focus Pulse hits on a courtyard target dummy with the mentor's weapon)
+  3. **Field / Reagent Proof** (e.g., bringing `2x Raw Runeshard` via `itemCost` from ruins or Vault chests)
+  4. **Vault / Boss Capstone** (e.g., clearing a Vault reveal or master trial)
+
 ### Implementation Steps
 1. **Items & Gear:** Add an `ItemDefinition` in `src/data/items.ts` (or register via your pack) with `availability`, `unlockTag`, and `regionTier`. Weapons set `visualWeapon`, `animStyle` (`'longsword' | 'daggers_dual' | 'greatsword' | 'staff' | 'bow'`), and a `bladeProfile` (`length`, `width`, `tip`, `guard`, `primaryHex`, `edgeHex`, `highlightHex`, `guardHex`) so the decoupled `PlayerWeaponRig` & pixel smear arcs render a distinct silhouette and swing cadence automatically (scaling across `abilityVfxTier: 1 | 2 | 3`). Armor/headgear/cloaks set `visualOutfitColorIndex`, `visualOutfitStyle`, `visualPauldrons`, `visualAccessory`, `visualCloakColorIndex`, or `visualCloakStyle`.
 2. **Scarce Intentional Enemies & Duel Archetypes:** Add an `EnemyDefinition` in `src/data/enemies.ts` (or pack `enemies.ts`) with `archetype` (`'flanker' | 'shielded' | 'charger'`), `maxPosture`, optional `hasFrontalGuard: true`, and `weakElement`. Guarded foes render a compact shield badge + posture pips and block frontal light hits until cracked by Fire Rune (`Q`), Shadow flank-step (`Q`), Perfect Dodge Riposte (`Space` → `F`), Greatsword/3rd-hit finisher, or Frost **Shatter**; all telegraphs project crisp pixel-aligned ground strike zones. Enemies remain visible on the map and **do not respawn** once recorded in `defeatedSpawns`.
