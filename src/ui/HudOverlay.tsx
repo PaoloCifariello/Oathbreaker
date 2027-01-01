@@ -27,6 +27,7 @@ export function HudOverlay() {
   const nearbyPrompt = useGameStore((s) => s.nearbyPrompt);
   const examineNotice = useGameStore((s) => s.examineNotice);
   const activeDialogue = useGameStore((s) => s.activeDialogue);
+  const activeScene = useGameStore((s) => s.activeScene);
   const bossHud = useGameStore((s) => s.bossHud);
   const unlockedRunes = useGameStore((s) => s.unlockedRunes);
   const activeRune = useGameStore((s) => s.activeRune);
@@ -101,6 +102,8 @@ export function HudOverlay() {
     trackedState && !trackedState.completed
       ? trackedDef?.stages.find((st) => st.id === trackedState.currentStageId)
       : undefined;
+  const sceneLocked = Boolean(activeScene?.inputLocked);
+  const sceneObjectiveKey = activeScene?.objectiveKey ?? null;
   const hpPct = Math.max(0, Math.min(100, (hp / maxHp) * 100));
 
   const healCount = inventory.reduce((sum, inst) => {
@@ -125,18 +128,20 @@ export function HudOverlay() {
           <div className="location-meta">{ambientLabel}</div>
         </div>
 
-        {activeStage && (
-          <div className={`objective-bar ${trackerTucked ? 'tucked' : ''}`}>
-            <button
-              type="button"
-              className="obj-tuck-btn"
-              title={trackerTucked ? t('hud.showObj') : t('hud.hideObj')}
-              onMouseDown={keepCanvasFocus}
-              onClick={() => setTrackerTucked((v) => !v)}
-            >
-              {trackerTucked ? '▸' : '▾'}
-            </button>
-            {!trackerTucked && (
+        {(sceneObjectiveKey || activeStage) && !sceneLocked && (
+          <div className={`objective-bar ${trackerTucked && !sceneObjectiveKey ? 'tucked' : ''}`}>
+            {!sceneObjectiveKey && (
+              <button
+                type="button"
+                className="obj-tuck-btn"
+                title={trackerTucked ? t('hud.showObj') : t('hud.hideObj')}
+                onMouseDown={keepCanvasFocus}
+                onClick={() => setTrackerTucked((v) => !v)}
+              >
+                {trackerTucked ? '▸' : '▾'}
+              </button>
+            )}
+            {(sceneObjectiveKey || !trackerTucked) && (
               <button
                 type="button"
                 className="obj-text-btn"
@@ -145,11 +150,13 @@ export function HudOverlay() {
               >
                 <span className="obj-diamond">◆</span>
                 <span className="obj-line">
-                  {t(
-                    `quest.${trackedDef?.id}.stage.${activeStage.id}`,
-                    undefined,
-                    activeStage.text,
-                  )}
+                  {sceneObjectiveKey
+                    ? t(sceneObjectiveKey)
+                    : t(
+                        `quest.${trackedDef?.id}.stage.${activeStage!.id}`,
+                        undefined,
+                        activeStage!.text,
+                      )}
                 </span>
               </button>
             )}
@@ -177,6 +184,7 @@ export function HudOverlay() {
       )}
 
       {/* Top-Right Viewport-Safe Action Bar + Compact Settings/Save Popover */}
+      {!sceneLocked && (
       <div className="hud-top-right">
         <button
           type="button"
@@ -361,6 +369,7 @@ export function HudOverlay() {
           )}
         </div>
       </div>
+      )}
 
       {/* Subtle Corner Toasts */}
       {toasts.length > 0 && (
@@ -374,7 +383,7 @@ export function HudOverlay() {
       )}
 
       {/* Atmospheric Examine / World Narration Bar */}
-      {examineNotice && !activeDialogue && (
+      {examineNotice && !activeDialogue && !sceneLocked && (
         <div className="examine-bar" onClick={() => closeExamine()}>
           <div className="examine-title">{examineNotice.title}</div>
           <p className="examine-text">{examineNotice.text}</p>
@@ -383,7 +392,7 @@ export function HudOverlay() {
       )}
 
       {/* Bottom Crisp Pixel-Beveled Interaction Badge */}
-      {nearbyPrompt && !activeDialogue && !examineNotice && (
+      {nearbyPrompt && !activeDialogue && !examineNotice && !sceneLocked && (
         <div className="interact-prompt">
           <span className="keycap">E</span>
           <span className="prompt-action">
@@ -395,7 +404,7 @@ export function HudOverlay() {
       )}
 
       {/* Bottom-Right Diegetic Action, Technique & Rune Strip (outside dialogue; zero clutter when locked) */}
-      {!activeDialogue && (!isSafeZone || unlockedRunes.length > 0 || hasAnyTechniquePip) && (
+      {!activeDialogue && !sceneLocked && (!isSafeZone || unlockedRunes.length > 0 || hasAnyTechniquePip) && (
         <div className="action-strip">
           {!isSafeZone && (
             <>
@@ -490,7 +499,7 @@ export function HudOverlay() {
       )}
 
       {/* Bottom-Left Compact High-Contrast Controls Strip */}
-      {!activeDialogue && <div className="controls-whisper">{t('hud.controls')}</div>}
+      {!activeDialogue && !sceneLocked && <div className="controls-whisper">{t('hud.controls')}</div>}
     </div>
   );
 }

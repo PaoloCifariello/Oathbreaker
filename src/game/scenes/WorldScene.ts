@@ -4,6 +4,7 @@ import { ensureCharacterSheet } from '@/game/art/characterCompositor';
 import { bakeAutotiledGround, ensureBuildingTexture, TILE_SIZE } from '@/game/art/tilesetBuilder';
 import { gameEvents } from '@/game/events';
 import { AmbientBarkSystem } from '@/game/scene/AmbientBarkSystem';
+import { SceneCameraBridge } from '@/game/scene/SceneCameraBridge';
 import { WorldStealthOverlay } from '@/game/scene/stealthOverlay';
 import { ActionCombatSystem, type StealthLanternTarget, type StealthOccluderRect, type TrainingDummyTarget } from '@/game/systems/ActionCombatSystem';
 import { AmbianceSystem } from '@/game/systems/AmbianceSystem';
@@ -85,6 +86,7 @@ export class WorldScene extends Phaser.Scene {
   private lighting!: LightingSystem;
   private npcSystem!: NpcSystem;
   private ambientBarkSystem!: AmbientBarkSystem;
+  private sceneCameraBridge!: SceneCameraBridge;
   private combatSystem!: ActionCombatSystem;
   private puzzleSystem!: PuzzleSystem;
   private interactables: InteractableTarget[] = [];
@@ -341,21 +343,35 @@ export class WorldScene extends Phaser.Scene {
     // 7. Crisp integer pixel-perfect camera (interiors center cozily at 3x; exteriors fill 100% of viewport!)
     const cam = this.cameras.main;
     cam.setRoundPixels(true);
+    this.sceneCameraBridge = new SceneCameraBridge(
+      this,
+      this.player,
+      Boolean(map.isInterior),
+      worldW,
+      worldH,
+    );
     const applyCameraLayout = () => {
       if (map.isInterior) {
         cam.setZoom(3);
-        cam.removeBounds();
-        cam.stopFollow();
-        cam.centerOn(worldW / 2, worldH / 2);
+        if (!this.sceneCameraBridge.isCameraOwned()) {
+          cam.removeBounds();
+          cam.stopFollow();
+          cam.centerOn(worldW / 2, worldH / 2);
+        }
       } else {
         const minZoom = map.id === 'alderbrook' ? 3 : 2;
         cam.setZoom(this.computeCoverZoom(worldW, worldH, minZoom));
         cam.setBounds(0, 0, worldW, worldH);
-        cam.startFollow(this.player, true, 0.12, 0.12);
+        if (!this.sceneCameraBridge.isCameraOwned()) {
+          cam.startFollow(this.player, true, 0.12, 0.12);
+        }
       }
     };
     applyCameraLayout();
-    cam.fadeIn(160, 20, 14, 13);
+    const activeSceneFade = useGameStore.getState().activeScene?.fadeAlpha ?? 0;
+    if (activeSceneFade < 0.9) {
+      cam.fadeIn(160, 20, 14, 13);
+    }
 
     const onResize = () => {
       if (!this.scene.isActive()) return;
@@ -469,9 +485,13 @@ export class WorldScene extends Phaser.Scene {
       this.input.off('pointerdown', onPointerDown);
       this.unsubEvents.forEach((fn) => fn());
       this.unsubEvents = [];
+      this.sceneCameraBridge.destroy();
       this.ambientBarkSystem.destroy();
       this.combatSystem.destroy();
     });
+
+    // Notify SceneDirector once the scene, player, and camera bridge are live
+    useGameStore.getState().notifyWorldSceneReady(map.id);
   }
 
   private resolveEffectiveTimeOfDay(
@@ -1180,7 +1200,13 @@ export class WorldScene extends Phaser.Scene {
 
     // Hotkeys when playing (Gear 'I', Journal 'J', Techniques 'K', Time 'T', Rune 'R', Heal 'H', Dev VFX 'V')
     const isDev = Boolean((import.meta as unknown as { env?: { DEV?: boolean } }).env?.DEV);
-    if (store.screen === 'playing' && !store.activeDialogue && !this.isEditableElementFocused()) {
+    const sceneLocked = Boolean(store.activeScene?.inputLocked);
+    if (
+      store.screen === 'playing' &&
+      !store.activeDialogue &&
+      !sceneLocked &&
+      !this.isEditableElementFocused()
+    ) {
       if (Phaser.Input.Keyboard.JustDown(this.keys.i)) {
         store.toggleModal('inventory');
       }

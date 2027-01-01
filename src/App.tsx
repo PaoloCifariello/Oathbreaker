@@ -8,6 +8,7 @@ import { ForgeModal } from '@/ui/ForgeModal';
 import { HudOverlay } from '@/ui/HudOverlay';
 import { InventoryModal } from '@/ui/InventoryModal';
 import { JournalModal } from '@/ui/JournalModal';
+import { SceneDirectorOverlay } from '@/ui/SceneDirectorOverlay';
 import { TailorModal } from '@/ui/TailorModal';
 import { WorldMapModal } from '@/ui/WorldMapModal';
 
@@ -69,6 +70,7 @@ export function App() {
       ) : (
         <>
           <HudOverlay />
+          <SceneDirectorOverlay />
           <DialogueOverlay />
           <JournalModal />
           <WorldMapModal />

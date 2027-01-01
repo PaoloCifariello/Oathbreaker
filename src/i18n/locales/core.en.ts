@@ -79,6 +79,7 @@ export const CORE_EN: LocaleDictionary = {
   'toast.devPostVault1': 'DEV: Post-Vault I session started (separate dev slot)',
   'toast.devShadowCellar': 'DEV: Jumped to Saltwood Quay Back Alley (separate dev slot)',
   'toast.devSaltwoodCoast': 'DEV: Jumped to Saltwood Cliff Road (separate dev slot)',
+  'toast.devPlayPrologue': 'DEV: Prologue Beat 1 started (separate dev slot)',
   'toast.hearthRest': 'Warm broth by the hearth restores your strength.',
   'toast.cooldownsRefreshed': 'Ash-Vial inhaled: technique cooldowns refreshed!',
   'toast.grateUnlatched': 'Iron alley grate unlatched!',
@@ -140,6 +141,7 @@ export const CORE_EN: LocaleDictionary = {
   'creator.devPostVault1': 'DEV: Jump Post-Vault I',
   'creator.devShadowCellar': 'DEV: Jump Shadow Cellar',
   'creator.devSaltwoodCoast': 'DEV: Jump Saltwood Coast',
+  'creator.devPlayPrologue': 'DEV: Play Prologue',
   'creator.randomize': '✦ Randomize',
   'creator.nameLabel': 'Traveler\'s Name',
   'creator.namePlaceholder': 'Enter your name...',
@@ -434,4 +436,7 @@ export const CORE_EN: LocaleDictionary = {
   'bark.react.steel.bram': 'Easy with that steel near people!',
   'bark.react.rune.0': 'Keep that rune-spark off the thatch!',
   'bark.react.rune.1': 'Easy with that magic near folk!',
+
+  // SceneDirector / Prologue Core UI
+  'prologue.skip': 'Skip Scene',
 };

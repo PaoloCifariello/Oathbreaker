@@ -104,6 +104,7 @@ export const ALLOWED_FACT_PREFIXES = [
   'npc.',
   'flag.',
   'seen.',
+  'prologue.',
   'vault1.',
   'ability.',
   'shadow_cellar.',

@@ -1,3 +1,4 @@
+import type { SceneCameraTarget } from '@/systems/sceneDirector';
 import type { AbilityVfxTier, CharacterAppearance, RuneElement, TimeOfDay } from '@/types/game';
 
 type EventMap = {
@@ -5,6 +6,9 @@ type EventMap = {
   'world:timeChanged': TimeOfDay;
   'world:travel': { mapId: string; spawnId: string };
   'world:nudgePlayer': { dx: number; dy: number };
+  'scene:panCamera': { target: SceneCameraTarget; durationMs: number; snap?: boolean };
+  'scene:panComplete': Record<string, never>;
+  'scene:cancelCamera': Record<string, never>;
   'action:runeCast': { element: Exclude<RuneElement, 'none'>; x: number; y: number; dx: number; dy: number };
   'action:shadowEcho': { x: number; y: number; durationMs: number };
   'ability:triggerSlot': { slotIndex: 0 | 1 | 2 };

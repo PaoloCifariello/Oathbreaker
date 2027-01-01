@@ -79,6 +79,7 @@ export const CORE_IT: LocaleDictionary = {
   'toast.devPostVault1': 'DEV: Avvio Post-Vault I (slot dev separato)',
   'toast.devShadowCellar': 'DEV: Salto al Vicolo del Molo Saltwood (slot dev separato)',
   'toast.devSaltwoodCoast': 'DEV: Salto alla Strada Costiera di Saltwood (slot dev separato)',
+  'toast.devPlayPrologue': 'DEV: Prologo Atto 1 avviato (slot dev separato)',
   'toast.hearthRest': 'Un brodo caldo presso il focolare ti rimette in forze.',
   'toast.cooldownsRefreshed': 'Fiala di Cenere usata: ricariche azzerate!',
   'toast.grateUnlatched': 'Grata di ferro del vicolo sbloccata!',
@@ -140,6 +141,7 @@ export const CORE_IT: LocaleDictionary = {
   'creator.devPostVault1': 'DEV: Salta Post-Vault I',
   'creator.devShadowCellar': 'DEV: Salta Cantina Ombra',
   'creator.devSaltwoodCoast': 'DEV: Salta Costa Saltwood',
+  'creator.devPlayPrologue': 'DEV: Gioca Prologo',
   'creator.randomize': '✦ Casuale',
   'creator.nameLabel': { m: 'Nome del Viandante', f: 'Nome della Viandante' },
   'creator.namePlaceholder': 'Inserisci il tuo nome...',
@@ -437,4 +439,7 @@ export const CORE_IT: LocaleDictionary = {
   'bark.react.steel.bram': 'Piano con quell\'acciaio fra la gente!',
   'bark.react.rune.0': 'Tieni quelle rune lontano dai tetti!',
   'bark.react.rune.1': 'Piano con quella magia fra la gente!',
+
+  // SceneDirector / Prologue Core UI
+  'prologue.skip': 'Salta Scena',
 };

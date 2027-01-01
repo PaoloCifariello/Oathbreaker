@@ -21,6 +21,10 @@ import {
   type NarrativeEffect,
 } from '@/systems/narrative';
 import {
+  getAllSceneSequences,
+  getDuplicateSceneSequenceIds,
+} from '@/systems/sceneDirector';
+import {
   getAllPortalOverrides,
   getAllRoadVignettes,
   getAllSignpostBindings,
@@ -427,6 +431,59 @@ for (const vig of getAllRoadVignettes()) {
     if (ch.resultKey) checkLocaleKey(ch.resultKey, `${cCtx}.resultKey`);
     checkEffects(ch.effects, cCtx);
   }
+}
+
+for (const dupSeq of getDuplicateSceneSequenceIds()) {
+  err(`[DUPLICATE_SCENE] Duplicate SceneDirector sequence id "${dupSeq}" registered.`);
+}
+
+for (const seq of getAllSceneSequences()) {
+  const sCtx = `SceneSequence "${seq.id}" (${seq.packId ?? 'unknown'})`;
+  if (seq.skipResolution.facts) {
+    for (const fact of Object.keys(seq.skipResolution.facts)) {
+      checkFactPrefix(fact, `${sCtx}.skipResolution`);
+    }
+  }
+  if (seq.skipResolution.mapId) {
+    const dest = MAP_REGISTRY[seq.skipResolution.mapId];
+    if (!dest) {
+      err(`[BROKEN_SCENE_MAP] ${sCtx}.skipResolution: map "${seq.skipResolution.mapId}" not found.`);
+    } else if (seq.skipResolution.spawnId && !dest.spawnPoints[seq.skipResolution.spawnId]) {
+      err(
+        `[BROKEN_SCENE_SPAWN] ${sCtx}.skipResolution: spawn "${seq.skipResolution.spawnId}" not found on "${seq.skipResolution.mapId}".`,
+      );
+    }
+  }
+  seq.steps.forEach((step, idx) => {
+    const stCtx = `${sCtx}.steps[${idx}]`;
+    if (step.type === 'caption') {
+      checkLocaleKey(step.textKey, `${stCtx}.textKey`);
+    } else if (step.type === 'say') {
+      if (step.speakerId && !NPC_REGISTRY[step.speakerId]) {
+        err(`[BROKEN_SPEAKER] ${stCtx}: speaker "${step.speakerId}" not found in NPC_REGISTRY.`);
+      }
+      checkLocaleKey(step.textKey, `${stCtx}.textKey`);
+      step.choices?.forEach((ch, cIdx) => {
+        checkLocaleKey(ch.labelKey, `${stCtx}.choices[${cIdx}].labelKey`);
+        ch.effects?.forEach((ef) => checkFactPrefix(ef.fact, `${stCtx}.choices[${cIdx}].effect`));
+      });
+    } else if (step.type === 'setFact') {
+      checkFactPrefix(step.fact, stCtx);
+    } else if (step.type === 'awaitTrigger') {
+      if (step.objectiveKey) checkLocaleKey(step.objectiveKey, `${stCtx}.objectiveKey`);
+      if (step.onMapId && !MAP_REGISTRY[step.onMapId]) {
+        err(`[BROKEN_SCENE_MAP] ${stCtx}: onMapId "${step.onMapId}" not found.`);
+      }
+      if (step.onFact) checkFactPrefix(step.onFact.fact, `${stCtx}.onFact`);
+    } else if (step.type === 'transitionMap') {
+      const dest = MAP_REGISTRY[step.mapId];
+      if (!dest) {
+        err(`[BROKEN_SCENE_MAP] ${stCtx}: map "${step.mapId}" not found.`);
+      } else if (!dest.spawnPoints[step.spawnId]) {
+        err(`[BROKEN_SCENE_SPAWN] ${stCtx}: spawn "${step.spawnId}" not found on "${step.mapId}".`);
+      }
+    }
+  });
 }
 
 // =============================================================================

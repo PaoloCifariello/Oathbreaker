@@ -31,6 +31,10 @@ import {
   type NarrativeEffect,
 } from '@/systems/narrative';
 import {
+  SceneDirectorRunner,
+  type ActiveSceneUiState,
+} from '@/systems/sceneDirector';
+import {
   createDefaultWorldMapSaveState,
   getWorldMapNodeById,
   getWorldMapNodes,
@@ -172,6 +176,7 @@ export interface GameState {
   catPets: number;
 
   activeDialogue: ActiveDialogueState | null;
+  activeScene: ActiveSceneUiState | null;
   examineNotice: ExamineNotice | null;
   activeModal: ActiveModal;
   worldMapMode: WorldMapMode;
@@ -201,7 +206,13 @@ export interface GameState {
   toggleDebugShopAll: () => boolean;
   unlockAllGear: () => number;
   travelToMap: (mapId: string, spawnId: string) => void;
+  setTimeOfDay: (tod: TimeOfDay) => void;
   cycleTimeOfDay: () => void;
+  startSceneSequence: (sequenceId: string, opts?: { resumeAwaitTrigger?: boolean; immediate?: boolean }) => void;
+  advanceSceneStep: () => void;
+  chooseSceneOption: (choiceIndex: number) => void;
+  skipActiveScene: () => void;
+  notifyWorldSceneReady: (mapId: string) => void;
   toggleAudioMute: (showToast?: boolean) => void;
   setAudioSettings: (patch: Partial<AudioSettings>) => void;
   setNearbyPrompt: (prompt: NearbyPrompt | null) => void;
@@ -324,6 +335,7 @@ function hydratePaletteIndex(raw: unknown, allowed: readonly number[], fallback:
 
 let toastSeq = 1;
 let itemSeq = 100;
+let pendingSceneStart: { sequenceId: string; resumeAwaitTrigger?: boolean } | null = null;
 
 function buildDefaultPackStates(): Record<string, Record<string, unknown>> {
   const out: Record<string, Record<string, unknown>> = {};
@@ -465,6 +477,27 @@ export const useGameStore = create<GameState>((set, get) => {
     return translate(key, s.locale, s.bodyFrame, params, fallback);
   };
 
+  const sceneDirector = new SceneDirectorRunner({
+    setFact: (fact, value) => get().setFact(fact, value),
+    getFact: (fact) => get().getLiveFacts()[fact],
+    setTimePhase: (tod) => get().setTimeOfDay(tod),
+    travelToMap: (mapId, spawnId) => get().travelToMap(mapId, spawnId),
+    getCurrentMapId: () => get().currentMapId,
+    panCamera: (target, durationMs, snap) => {
+      gameEvents.emit('scene:panCamera', { target, durationMs, snap });
+    },
+    cancelCamera: () => {
+      gameEvents.emit('scene:cancelCamera', {});
+    },
+    onUiStateChange: (activeScene) => {
+      set({ activeScene });
+    },
+  });
+
+  gameEvents.on('scene:panComplete', () => {
+    sceneDirector.notifyCameraPanDone();
+  });
+
   return {
     schemaVersion: SCHEMA_VERSION,
     screen: 'creator',
@@ -520,6 +553,7 @@ export const useGameStore = create<GameState>((set, get) => {
     catPets: 0,
 
     activeDialogue: null,
+    activeScene: null,
     examineNotice: null,
     activeModal: null,
     worldMapMode: 'travel',
@@ -1133,12 +1167,62 @@ export const useGameStore = create<GameState>((set, get) => {
       gameEvents.emit('world:travel', { mapId, spawnId });
     },
 
+    setTimeOfDay: (tod) => {
+      set({ timeOfDay: tod });
+      gameEvents.emit('world:timeChanged', tod);
+    },
+
     cycleTimeOfDay: () => {
       const order: TimeOfDay[] = ['afternoon', 'golden_hour', 'dusk'];
       const current = get().timeOfDay;
       const next = order[(order.indexOf(current) + 1) % order.length] ?? 'golden_hour';
-      set({ timeOfDay: next });
-      gameEvents.emit('world:timeChanged', next);
+      get().setTimeOfDay(next);
+    },
+
+    startSceneSequence: (sequenceId, opts) => {
+      pendingSceneStart = null;
+      sceneDirector.stop();
+      if (opts?.immediate) {
+        if (opts.resumeAwaitTrigger) {
+          sceneDirector.resumeAtAwaitTrigger(sequenceId);
+        } else {
+          sceneDirector.start(sequenceId);
+        }
+      } else {
+        pendingSceneStart = {
+          sequenceId,
+          resumeAwaitTrigger: opts?.resumeAwaitTrigger,
+        };
+      }
+    },
+
+    advanceSceneStep: () => {
+      sceneDirector.advance();
+    },
+
+    chooseSceneOption: (choiceIndex) => {
+      sceneDirector.choose(choiceIndex);
+    },
+
+    skipActiveScene: () => {
+      pendingSceneStart = null;
+      sceneDirector.skip();
+    },
+
+    notifyWorldSceneReady: (mapId) => {
+      if (pendingSceneStart) {
+        const next = pendingSceneStart;
+        pendingSceneStart = null;
+        if (next.resumeAwaitTrigger) {
+          sceneDirector.resumeAtAwaitTrigger(next.sequenceId);
+        } else {
+          sceneDirector.start(next.sequenceId);
+        }
+        return;
+      }
+      if (sceneDirector.isRunning()) {
+        sceneDirector.notifyMapEntered(mapId);
+      }
     },
 
     toggleAudioMute: (showToast = false) => {
@@ -1238,6 +1322,9 @@ export const useGameStore = create<GameState>((set, get) => {
           affinities: nextAffinities,
         };
       });
+      if (sceneDirector.isRunning()) {
+        sceneDirector.notifyFactChanged(fact, value);
+      }
     },
 
     incFact: (fact, by = 1) => {
@@ -2237,7 +2324,12 @@ export const useGameStore = create<GameState>((set, get) => {
 
     isWorldInputLocked: () => {
       const s = get();
-      return s.screen !== 'playing' || Boolean(s.activeDialogue) || Boolean(s.activeModal);
+      return (
+        s.screen !== 'playing' ||
+        Boolean(s.activeDialogue) ||
+        Boolean(s.activeModal) ||
+        Boolean(s.activeScene?.inputLocked)
+      );
     },
 
     saveToLocal: () => {
@@ -2319,11 +2411,21 @@ export const useGameStore = create<GameState>((set, get) => {
           affinities: parsed.affinities,
           packs: hydratedPacks,
         });
+        // Save-safe Prologue hydration: pre-prologue saves default cleanly to 'complete' (never hijacked)
+        if (hydratedFacts['prologue.stage'] === undefined) {
+          hydratedFacts['prologue.stage'] = 'complete';
+        }
+        const resumingBeat1 = hydratedFacts['prologue.stage'] === 'dusk_arrival';
+        const targetMapId = resumingBeat1 ? 'alderbrook' : (parsed.currentMapId ?? 'alderbrook');
+        const targetSpawnId = resumingBeat1 ? 'south_gate' : (parsed.spawnPointId ?? 'south_gate');
+        const targetTimeOfDay: TimeOfDay = resumingBeat1
+          ? 'dusk'
+          : (parsed.timeOfDay ?? 'golden_hour');
         hydratedPacks[WORLD_MAP_PACK_ID] = hydrateWorldMapSaveState({
           savedPackSlice: parsed.packs?.[WORLD_MAP_PACK_ID],
           facts: hydratedFacts,
           defeatedSpawns: parsed.defeatedSpawns,
-          currentMapId: parsed.currentMapId ?? 'alderbrook',
+          currentMapId: targetMapId,
           allPacks: hydratedPacks,
         });
         const hydratedUnlockedTechs: string[] = Array.isArray(parsed.unlockedTechniques)
@@ -2342,6 +2444,8 @@ export const useGameStore = create<GameState>((set, get) => {
           }
         }
 
+        pendingSceneStart = null;
+        sceneDirector.stop();
         persistLocale(locale);
         gameEvents.emit('player:appearanceChanged', synced);
         set({
@@ -2357,9 +2461,9 @@ export const useGameStore = create<GameState>((set, get) => {
           gold: parsed.gold ?? 65,
           hp: parsed.hp ?? 60,
           maxHp: parsed.maxHp ?? 60,
-          currentMapId: parsed.currentMapId ?? 'alderbrook',
-          spawnPointId: parsed.spawnPointId ?? 'south_gate',
-          timeOfDay: parsed.timeOfDay ?? 'golden_hour',
+          currentMapId: targetMapId,
+          spawnPointId: targetSpawnId,
+          timeOfDay: targetTimeOfDay,
           inventory: inv,
           equipped: eq,
           tunicDyeIndex: tunicDye,
@@ -2389,12 +2493,23 @@ export const useGameStore = create<GameState>((set, get) => {
           packs: hydratedPacks,
           catPets: parsed.catPets ?? 0,
           activeDialogue: null,
+          activeScene: null,
           examineNotice: null,
           activeModal: null,
           worldMapMode: 'travel',
           activeShopId: null,
           inventoryTab: 'all',
           bossHud: null,
+        });
+        if (resumingBeat1) {
+          pendingSceneStart = {
+            sequenceId: 'seq_alderbrook_prologue',
+            resumeAwaitTrigger: true,
+          };
+        }
+        gameEvents.emit('world:travel', {
+          mapId: targetMapId,
+          spawnId: targetSpawnId,
         });
         return true;
       } catch {
