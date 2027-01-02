@@ -431,13 +431,6 @@ export const INN_INTERIOR: MapDefinition = {
     },
     // Permanent tavern regulars
     {
-      npcId: 'npc_barnaby',
-      tileX: 2,
-      tileY: 6,
-      facing: 'up',
-      tipsySway: true,
-    },
-    {
       npcId: 'npc_tamsin',
       tileX: 6,
       tileY: 9,

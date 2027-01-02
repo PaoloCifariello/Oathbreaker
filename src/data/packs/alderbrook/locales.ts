@@ -42,10 +42,6 @@ export const ALDERBROOK_LOCALES = {
       'npc.npc_corin.loc': 'Alderbrook · Outfitter Stall',
       'npc.npc_corin.bio':
         'Traveling tailor and dyer stocking hats, cloaks, blades, and rich fabric dyes by the flower cart.',
-      'npc.npc_barnaby.title': 'Taproom Regular',
-      'npc.npc_barnaby.loc': 'Alderbrook · The Copper Kettle',
-      'npc.npc_barnaby.bio':
-        'Silver-whiskered tavern fixture who measures every evening by Mirella\'s spiced cider cask.',
       'npc.npc_tamsin.title': 'Traveling Peddler',
       'npc.npc_tamsin.loc': 'Alderbrook · The Copper Kettle',
       'npc.npc_tamsin.bio':
@@ -73,8 +69,6 @@ export const ALDERBROOK_LOCALES = {
       'npc.npc_corin.bark.0': 'Fresh cloaks & indigo dye!',
       'npc.npc_corin.bark.1': 'Pointed hats, bows & cowls!',
       'npc.npc_corin.bark.2': 'Need a fresh tunic dye?',
-      'npc.npc_barnaby.bark.0': 'Hic--I swear that floorboard moved first!',
-      'npc.npc_barnaby.bark.1': 'Mirella! Pour the good stuff--the watchtower\'s spinning again!',
       'npc.npc_tamsin.bark.0': 'Bone dice never lie--only the folk rolling them.',
       'bark.bram.day_coal': 'Wet oak again. Half smoke, half sulk.',
       'bark.bram.dusk_pint': 'Anvil\'s cool. One cider before Mirella bolts the door.',
@@ -87,11 +81,9 @@ export const ALDERBROOK_LOCALES = {
       'bark.maren.alderbrook_hum': 'Brook\'s louder today. Like iron humming under mud.',
       'bark.maren.harbor_salt': 'Salt in my ink, salt in my boots. Lovely.',
       'bark.inn.pip_song_1': '♪ Five heroes marched in silver light--who paid the bar tab that night? ♪',
-      'bark.inn.pip_tune': 'Four strings left, still louder than Barnaby\'s hiccups.',
+      'bark.inn.pip_tune': 'Four strings left, still louder than the rain on the eaves.',
       'bark.inn.bram_pint': 'Coal dust washes down best with Mirella\'s dark ale.',
       'bark.inn.sera_coin': 'Half the room\'s armed. Funny night for a quiet hamlet.',
-      'bark.inn.barnaby_1': 'Hic--I swear that floorboard moved first!',
-      'bark.inn.barnaby_2': 'Mirella! Pour the good stuff--the watchtower\'s spinning again!',
       'bark.inn.tamsin_1': 'Bone dice never lie--only the folk rolling them.',
 
       // Prologue Beat 1 (Dusk Arrival -> Living Copper Kettle -> Paid Bed Sleep)
@@ -118,8 +110,6 @@ export const ALDERBROOK_LOCALES = {
       'inn.crow_alcove.dawn': 'The Crow\'s Alcove stands unlatched. Untouched blankets--only grey cedar ash on the sill.',
       'inn.hearth_bunk.locked': 'The Hearth Bunk--loud snoring rattles the latch. Better leave him be.',
       'inn.ledger.dusk': 'Tonight\'s entry: "Hooded traveler -- The Crow\'s Alcove. Paid in copper. Asked for quiet."',
-      'dlg.barnaby.tipsy': 'He raises a half-empty mug. "Careful with the dark ale--two cups and the hearth sings louder than Pip."',
-      'dlg.barnaby.leave': 'Leave him to his mug',
       'dlg.tamsin.chat': 'Tamsin taps the scratched tabletop. "Roads east are crawling with bad manners lately. Drink up while the stew\'s hot."',
       'dlg.tamsin.leave': 'Nod and step back',
 
@@ -476,10 +466,6 @@ export const ALDERBROOK_LOCALES = {
       'npc.npc_corin.loc': 'Alderbrook · Banco del Sarto',
       'npc.npc_corin.bio':
         'Sarto e tintore errante che vende cappelli, mantelli, lame e tinte pregiate accanto al carro dei fiori.',
-      'npc.npc_barnaby.title': 'Cliente Abituale',
-      'npc.npc_barnaby.loc': 'Alderbrook · Il Paiolo di Rame',
-      'npc.npc_barnaby.bio':
-        'Vecchio habitué dai baffi d\'argento che misura ogni sera dai boccali di sidro di Mirella.',
       'npc.npc_tamsin.title': 'Mercante Ambulante',
       'npc.npc_tamsin.loc': 'Alderbrook · Il Paiolo di Rame',
       'npc.npc_tamsin.bio':
@@ -507,8 +493,6 @@ export const ALDERBROOK_LOCALES = {
       'npc.npc_corin.bark.0': 'Mantelli nuovi e tinta indaco!',
       'npc.npc_corin.bark.1': 'Cappelli a punta, archi e cappucci!',
       'npc.npc_corin.bark.2': 'Ti serve una tinta fresca?',
-      'npc.npc_barnaby.bark.0': 'Hic--giuro che quell\'asse si è mossa per prima!',
-      'npc.npc_barnaby.bark.1': 'Mirella! Versa quella buona: la torre gira di nuovo!',
       'npc.npc_tamsin.bark.0': 'I dadi d\'osso non mentono: solo chi li tira.',
       'bark.bram.day_coal': 'Ancora quercia umida. Mezzo fumo, mezzo broncio.',
       'bark.bram.dusk_pint': 'Incudine fredda. Un sidro prima che Mirella chiuda.',
@@ -521,11 +505,9 @@ export const ALDERBROOK_LOCALES = {
       'bark.maren.alderbrook_hum': 'Il ruscello oggi romba. Sembra ferro sotto il fango.',
       'bark.maren.harbor_salt': 'Sale nell\'inchiostro, sale negli stivali. Meraviglia.',
       'bark.inn.pip_song_1': '♪ Cinque eroi marciarono in luce d\'argento--ma chi pagò il conto al convento? ♪',
-      'bark.inn.pip_tune': 'Quattro corde rimaste, ma copro ancora i singhiozzi di Barnaby.',
+      'bark.inn.pip_tune': 'Quattro corde rimaste, ma copro ancora la pioggia sui tetti.',
       'bark.inn.bram_pint': 'La polvere di carbone va giù solo con la scura di Mirella.',
       'bark.inn.sera_coin': 'Mezza sala è armata. Strana notte per un borgo tranquillo.',
-      'bark.inn.barnaby_1': 'Hic--giuro che quell\'asse si è mossa per prima!',
-      'bark.inn.barnaby_2': 'Mirella! Versa quella buona: la torre gira di nuovo!',
       'bark.inn.tamsin_1': 'I dadi d\'osso non mentono: solo chi li tira.',
 
       // Prologue Beat 1 (Dusk Arrival -> Living Copper Kettle -> Paid Bed Sleep)
@@ -558,8 +540,6 @@ export const ALDERBROOK_LOCALES = {
       'inn.crow_alcove.dawn': 'L\'Alcova del Corvo è socchiusa. Coperte intatte: solo cenere di cedro sul davanzale.',
       'inn.hearth_bunk.locked': 'La Stanza del Focolare: un russare sonoro fa vibrare il chiavistello. Meglio lasciarlo dormire.',
       'inn.ledger.dusk': 'Voce di stasera: "Viandante incappucciato -- L\'Alcova del Corvo. Pagato in rame. Ha chiesto silenzio."',
-      'dlg.barnaby.tipsy': 'Alza un boccale mezzo vuoto. "Occhio alla scura: due giri e il focolare canta più forte di Pip."',
-      'dlg.barnaby.leave': 'Lascialo al suo boccale',
       'dlg.tamsin.chat': 'Tamsin picchietta il tavolo inciso. "A est le strade pullulano di facce storte. Bevi finché lo stufato è caldo."',
       'dlg.tamsin.leave': 'Annuisci e fai un passo indietro',
 

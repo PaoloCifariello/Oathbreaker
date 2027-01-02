@@ -277,37 +277,6 @@ export const ALDERBROOK_NPCS: NpcDefinition[] = [
     ],
   },
   {
-    id: 'npc_barnaby',
-    name: 'Old Barnaby',
-    title: 'Taproom Regular',
-    role: 'villager',
-    region: 'Alderbrook',
-    lastKnownLocation: 'Alderbrook · The Copper Kettle',
-    bio: 'Silver-whiskered tavern fixture who measures every evening by Mirella\'s spiced cider cask.',
-    appearance: {
-      ancestry: 'human',
-      bodyFrame: 'male',
-      skinIndex: 1,
-      hairStyle: 'tousled',
-      hairColorIndex: 4, // Silver-grey
-      eyeColorIndex: 2, // Amber
-      outfitColorIndex: 0, // Warm Forest/Earth Tunic
-      cloakColorIndex: -1,
-      accessory: 'none',
-      weapon: 'none',
-    },
-    behavior: 'idle',
-    defaultDialogueId: 'dlg_barnaby',
-    ambientLines: [
-      'Hic--I swear that floorboard moved first!',
-      'Mirella! Pour the good stuff--the watchtower\'s spinning again!',
-    ],
-    ambientBarks: [
-      { id: 'barnaby_inn_1', textKey: 'bark.inn.barnaby_1' },
-      { id: 'barnaby_inn_2', textKey: 'bark.inn.barnaby_2' },
-    ],
-  },
-  {
     id: 'npc_tamsin',
     name: 'Tamsin',
     title: 'Traveling Peddler',
