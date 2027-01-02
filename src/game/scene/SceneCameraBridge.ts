@@ -124,6 +124,10 @@ export class SceneCameraBridge {
   cancelAndRestore(): void {
     this.killTween();
     this.owningCamera = false;
+    const cam = this.scene.cameras.main;
+    if (cam && !this.isInterior) {
+      cam.centerOn(Math.round(this.player.x), Math.round(this.player.y));
+    }
     this.restoreDefaultFollow();
   }
 

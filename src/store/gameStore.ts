@@ -1325,9 +1325,10 @@ export const useGameStore = create<GameState>((set, get) => {
     },
 
     skipActiveScene: () => {
+      if (!sceneDirector.canSkipCurrentBeat()) return;
       pendingSceneStart = null;
       set({ activeDialogue: null, activeModal: null, examineNotice: null });
-      sceneDirector.skip();
+      sceneDirector.skipCurrentBeat();
     },
 
     notifyWorldSceneReady: (mapId) => {

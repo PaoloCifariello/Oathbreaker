@@ -37,6 +37,10 @@ export function SceneDirectorOverlay() {
     });
   }, [sayNpc, assetsReady]);
 
+  const inLockedCutsceneBeat = Boolean(
+    activeScene && (activeScene.inputLocked || activeScene.captionKey || activeScene.say),
+  );
+
   useEffect(() => {
     if (!activeScene) return;
     const onKeyDown = (e: KeyboardEvent) => {
@@ -49,6 +53,7 @@ export function SceneDirectorOverlay() {
       if (
         e.key === 'Escape' &&
         activeScene.canSkip &&
+        inLockedCutsceneBeat &&
         !activeModal &&
         !activeDialogue &&
         !examineNotice
@@ -90,6 +95,7 @@ export function SceneDirectorOverlay() {
     return () => window.removeEventListener('keydown', onKeyDown, { capture: true });
   }, [
     activeScene,
+    inLockedCutsceneBeat,
     activeModal,
     activeDialogue,
     examineNotice,
@@ -113,11 +119,11 @@ export function SceneDirectorOverlay() {
         }}
       />
 
-      {/* Styled 1-click Skip Scene button (always above fade curtain, never overlaps HUD bar or dialogues) */}
-      {activeScene.canSkip && !activeModal && !activeDialogue && (
+      {/* Styled 1-click Skip Scene button (strictly during locked cutscene beats, never during playable roaming) */}
+      {activeScene.canSkip && inLockedCutsceneBeat && !activeModal && !activeDialogue && (
         <button
           type="button"
-          className={`hud-btn scene-skip-btn ${activeScene.inputLocked ? 'is-locked' : 'is-playable'}`}
+          className="hud-btn scene-skip-btn is-locked"
           onMouseEnter={() => audioSystem.playUiHover()}
           onClick={() => {
             audioSystem.playUiBlip();

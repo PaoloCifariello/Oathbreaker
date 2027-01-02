@@ -121,8 +121,76 @@ export class SceneDirectorRunner {
     }
   }
 
-  /** Atomic 1-click Skip: cancels timers/tweens, applies skipResolution, unlocks input, clears fade. */
-  skip(): void {
+  /** True only while paused inside a locked non-interactive cutscene beat (never during playable awaitTrigger). */
+  canSkipCurrentBeat(): boolean {
+    const seq = this.activeSeq;
+    if (!seq || seq.canSkip === false || !this.uiState) return false;
+    if (this.awaiting?.kind === 'trigger') return false;
+    return Boolean(this.uiState.inputLocked || this.uiState.captionKey || this.uiState.say);
+  }
+
+  /**
+   * Beat-only Skip: fast-forwards ONLY through the current contiguous locked cutscene block,
+   * applying any state mutations (setFact / setTimePhase / transitionMap) inside that block,
+   * and stops cleanly at the next unlockInput / awaitTrigger step so playable gameplay is never skipped.
+   */
+  skipCurrentBeat(): void {
+    const seq = this.activeSeq;
+    if (!seq || !this.canSkipCurrentBeat()) return;
+
+    this.clearPending();
+    this.host.cancelCamera();
+
+    const steps = seq.steps;
+    let i = this.stepIndex + 1;
+    let pendingTransition: { mapId: string; spawnId: string } | null = null;
+
+    while (i < steps.length) {
+      const s = steps[i]!;
+      if (s.type === 'unlockInput') {
+        i += 1;
+        break;
+      }
+      if (s.type === 'awaitTrigger') {
+        break;
+      }
+      if (s.type === 'setFact') {
+        this.host.setFact(s.fact, s.value);
+      } else if (s.type === 'setTimePhase') {
+        this.host.setTimePhase(s.timeOfDay);
+      } else if (s.type === 'transitionMap') {
+        pendingTransition = { mapId: s.mapId, spawnId: s.spawnId };
+      }
+      i += 1;
+    }
+
+    if (this.uiState) {
+      this.uiState = {
+        ...this.uiState,
+        inputLocked: false,
+        fadeAlpha: 0,
+        fadeDurationMs: 0,
+        captionKey: null,
+        say: null,
+      };
+    }
+
+    if (pendingTransition) {
+      this.host.travelToMap(pendingTransition.mapId, pendingTransition.spawnId);
+    }
+
+    if (i >= steps.length) {
+      this.finish();
+      return;
+    }
+
+    this.stepIndex = i;
+    this.emitUi();
+    this.runCurrentStep();
+  }
+
+  /** Full-sequence Skip (reserved for explicit DEV helpers, never live [Esc]). */
+  skipFullSequence(): void {
     const seq = this.activeSeq;
     if (!seq || seq.canSkip === false) return;
 
