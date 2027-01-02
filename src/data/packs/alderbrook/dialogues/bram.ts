@@ -14,7 +14,60 @@ export const BRAM_DIALOGUE_RULES: DialogueRule[] = [
     priority: 95,
     when: [{ fact: 'core.mapId', op: 'eq', value: 'alderbrook_inn_int' }],
     textKey: 'dlg.bram.inn_offduty',
-    choices: [{ labelKey: 'dlg.bram.inn_offduty.leave', tag: 'leave', nextNodeId: null }],
+    choices: [
+      {
+        labelKey: 'dlg.bram.inn_buy_ale',
+        tag: 'action',
+        goldCost: 2,
+        when: [{ fact: 'flag.bought_bram_ale', op: 'neq', value: true }],
+        nextNodeId: 'bram_inn_ale_story',
+        effects: [
+          { type: 'set', fact: 'flag.bought_bram_ale', value: true },
+          { type: 'set', fact: 'npc.npc_bram.met', value: true },
+          { type: 'adjustBond', npcId: 'npc_bram', delta: 1 },
+          { type: 'emitEvent', event: 'fx:sfx', payload: { sound: 'cider_pour' } },
+        ],
+      },
+      {
+        labelKey: 'dlg.bram.inn_ask_early',
+        tag: 'insight',
+        nextNodeId: 'bram_inn_closed_early',
+      },
+      { labelKey: 'dlg.bram.inn_offduty.leave', tag: 'leave', nextNodeId: null },
+    ],
+  },
+  {
+    id: 'bram_inn_ale_story',
+    speaker: 'npc_bram',
+    priority: 0,
+    isFollowupNode: true,
+    textKey: 'dlg.bram.inn_ale_story',
+    onEnterEffects: [{ type: 'set', fact: 'flag.heard_bram_clasp_rumor', value: true }],
+    choices: [
+      {
+        labelKey: 'dlg.bram.inn_ask_oath',
+        tag: 'oath',
+        nextNodeId: 'bram_inn_oath_reply',
+        effects: [{ type: 'set', fact: 'flag.heard_bram_clasp_rumor', value: true }],
+      },
+      { labelKey: 'dlg.bram.inn_ale_leave', tag: 'leave', nextNodeId: null },
+    ],
+  },
+  {
+    id: 'bram_inn_oath_reply',
+    speaker: 'npc_bram',
+    priority: 0,
+    isFollowupNode: true,
+    textKey: 'dlg.bram.inn_oath_reply',
+    choices: [{ labelKey: 'dlg.bram.inn_oath_leave', tag: 'leave', nextNodeId: null }],
+  },
+  {
+    id: 'bram_inn_closed_early',
+    speaker: 'npc_bram',
+    priority: 0,
+    isFollowupNode: true,
+    textKey: 'dlg.bram.inn_closed_early',
+    choices: [{ labelKey: 'dlg.bram.inn_early_leave', tag: 'leave', nextNodeId: null }],
   },
   {
     id: 'bram_dusk_offduty',
@@ -40,7 +93,6 @@ export const BRAM_DIALOGUE_RULES: DialogueRule[] = [
     speaker: 'npc_bram',
     priority: 35,
     once: true,
-    when: [{ fact: 'npc.npc_bram.met', op: 'neq', value: true }],
     textKey: 'dlg.bram.intro',
     choices: [
       {

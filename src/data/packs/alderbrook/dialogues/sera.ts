@@ -4,10 +4,52 @@ export const SERA_DIALOGUE_RULES: DialogueRule[] = [
   {
     id: 'sera_inn_offduty',
     speaker: 'npc_sera',
-    priority: 96,
+    priority: 95,
     when: [{ fact: 'core.mapId', op: 'eq', value: 'alderbrook_inn_int' }],
     textKey: 'dlg.sera.inn_offduty',
-    choices: [{ labelKey: 'dlg.sera.inn_offduty.leave', tag: 'leave', nextNodeId: null }],
+    choices: [
+      {
+        labelKey: 'dlg.sera.inn_buy_cider',
+        tag: 'action',
+        goldCost: 2,
+        when: [{ fact: 'flag.bought_sera_inn_cider', op: 'neq', value: true }],
+        nextNodeId: 'sera_inn_cider_lead',
+        effects: [
+          { type: 'set', fact: 'flag.bought_sera_inn_cider', value: true },
+          { type: 'set', fact: 'npc.npc_sera.met', value: true },
+          { type: 'adjustBond', npcId: 'npc_sera', delta: 1 },
+          { type: 'emitEvent', event: 'fx:sfx', payload: { sound: 'cider_pour' } },
+        ],
+      },
+      {
+        labelKey: 'dlg.sera.inn_call_coin',
+        tag: 'insight',
+        when: [{ fact: 'flag.called_out_sera_coin', op: 'neq', value: true }],
+        nextNodeId: 'sera_inn_coin_spar',
+        effects: [
+          { type: 'set', fact: 'flag.called_out_sera_coin', value: true },
+          { type: 'set', fact: 'npc.npc_sera.met', value: true },
+        ],
+      },
+      { labelKey: 'dlg.sera.inn_offduty.leave', tag: 'leave', nextNodeId: null },
+    ],
+  },
+  {
+    id: 'sera_inn_cider_lead',
+    speaker: 'npc_sera',
+    priority: 0,
+    isFollowupNode: true,
+    textKey: 'dlg.sera.inn_cider_lead',
+    onEnterEffects: [{ type: 'set', fact: 'flag.heard_sera_bridge_lead', value: true }],
+    choices: [{ labelKey: 'dlg.sera.inn_cider_leave', tag: 'leave', nextNodeId: null }],
+  },
+  {
+    id: 'sera_inn_coin_spar',
+    speaker: 'npc_sera',
+    priority: 0,
+    isFollowupNode: true,
+    textKey: 'dlg.sera.inn_coin_spar',
+    choices: [{ labelKey: 'dlg.sera.inn_coin_leave', tag: 'leave', nextNodeId: null }],
   },
   {
     id: 'sera_after_tower',
@@ -22,7 +64,6 @@ export const SERA_DIALOGUE_RULES: DialogueRule[] = [
     speaker: 'npc_sera',
     priority: 35,
     once: true,
-    when: [{ fact: 'npc.npc_sera.met', op: 'neq', value: true }],
     textKey: 'dlg.sera.first_meet',
     choices: [
       {
