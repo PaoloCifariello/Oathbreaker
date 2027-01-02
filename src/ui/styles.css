@@ -421,7 +421,11 @@ body,
   align-items: flex-start;
   gap: 5px;
   min-width: 0;
-  max-width: min(360px, calc(52vw - 16px));
+  max-width: min(500px, max(220px, calc(100vw - 390px)));
+}
+
+.hud-top-left--boss {
+  max-width: min(315px, max(220px, calc(50vw - 190px)));
 }
 
 .location-plaque {

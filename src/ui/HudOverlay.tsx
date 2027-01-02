@@ -141,10 +141,16 @@ export function HudOverlay() {
     return ITEM_REGISTRY[inst.itemId]?.slot === 'consumable' ? sum + inst.qty : sum;
   }, 0);
 
+  const objectiveText = sceneObjectiveKey
+    ? t(sceneObjectiveKey)
+    : activeStage
+      ? t(`quest.${trackedDef?.id}.stage.${activeStage.id}`, undefined, activeStage.text)
+      : '';
+
   return (
     <div className="hud-layer">
       {/* Top-Left Compact Pixel-Beveled Location, Health & Tuckable 1-Line Objective */}
-      <div className="hud-top-left">
+      <div className={`hud-top-left ${bossHud ? 'hud-top-left--boss' : ''}`}>
         <div className="location-plaque">
           <div className="location-row">
             <span className="location-name">{mapName}</span>
@@ -176,19 +182,12 @@ export function HudOverlay() {
               <button
                 type="button"
                 className="obj-text-btn"
+                title={objectiveText}
                 onMouseDown={keepCanvasFocus}
                 onClick={() => toggleModal('journal')}
               >
                 <span className="obj-diamond">◆</span>
-                <span className="obj-line">
-                  {sceneObjectiveKey
-                    ? t(sceneObjectiveKey)
-                    : t(
-                        `quest.${trackedDef?.id}.stage.${activeStage!.id}`,
-                        undefined,
-                        activeStage!.text,
-                      )}
-                </span>
+                <span className="obj-line">{objectiveText}</span>
               </button>
             )}
           </div>
