@@ -421,13 +421,20 @@ export const INN_INTERIOR: MapDefinition = {
     { id: 'inn_amber_stool', kind: 'wood_stool', tileX: 18, tileY: 12, solid: true },
   ],
   npcs: [
-    // Mirella is always centered behind the U-shaped bar inside The Copper Kettle (asleep during midnight pursuit)
+    // Mirella paces behind the U-shaped bar between taps, center bar, and ledger side (asleep at midnight)
     {
       npcId: 'npc_mirella',
       tileX: 4,
       tileY: 3,
       facing: 'down',
+      activity: 'bar_tend',
       interactRadius: 42,
+      waypoints: [
+        { x: 4, y: 3, facing: 'down', pauseMs: 4000 },
+        { x: 3, y: 3, facing: 'left', pauseMs: 3200 },
+        { x: 4, y: 3, facing: 'right', pauseMs: 3400 },
+        { x: 3, y: 3, facing: 'down', pauseMs: 3600 },
+      ],
       when: [{ fact: 'prologue.stage', op: 'neq', value: 'night_pursuit' }],
     },
     // Permanent tavern regulars (gone to bed during midnight pursuit)
@@ -436,6 +443,13 @@ export const INN_INTERIOR: MapDefinition = {
       tileX: 6,
       tileY: 9,
       facing: 'left',
+      activity: 'dice',
+      waypoints: [
+        { x: 6, y: 9, facing: 'left', pauseMs: 4600 },
+        { x: 6, y: 8, facing: 'left', pauseMs: 3600 },
+        { x: 5, y: 8, facing: 'down', pauseMs: 4200 },
+        { x: 6, y: 10, facing: 'left', pauseMs: 3800 },
+      ],
       when: [{ fact: 'prologue.stage', op: 'neq', value: 'night_pursuit' }],
     },
     // Dusk patrons (spawn when timePhase === 'dusk' OR prologue.stage === 'dusk_arrival'; absent at midnight)
@@ -444,6 +458,12 @@ export const INN_INTERIOR: MapDefinition = {
       tileX: 10,
       tileY: 4,
       facing: 'down',
+      activity: 'bard',
+      waypoints: [
+        { x: 10, y: 4, facing: 'down', pauseMs: 4200 },
+        { x: 9, y: 4, facing: 'down', pauseMs: 3600 },
+        { x: 11, y: 4, facing: 'down', pauseMs: 3800 },
+      ],
       when: [{ fact: 'prologue.stage', op: 'neq', value: 'night_pursuit' }],
       whenAny: [
         [{ fact: 'core.timePhase', op: 'eq', value: 'dusk' }],
@@ -455,6 +475,13 @@ export const INN_INTERIOR: MapDefinition = {
       tileX: 12,
       tileY: 5,
       facing: 'left',
+      activity: 'drink',
+      waypoints: [
+        { x: 12, y: 5, facing: 'left', pauseMs: 4800 },
+        { x: 12, y: 7, facing: 'left', pauseMs: 4200 },
+        { x: 7, y: 7, facing: 'up', pauseMs: 4400 },
+        { x: 7, y: 6, facing: 'left', pauseMs: 3600 },
+      ],
       when: [{ fact: 'prologue.stage', op: 'neq', value: 'night_pursuit' }],
       whenAny: [
         [{ fact: 'core.timePhase', op: 'eq', value: 'dusk' }],
@@ -466,6 +493,12 @@ export const INN_INTERIOR: MapDefinition = {
       tileX: 14,
       tileY: 11,
       facing: 'left',
+      activity: 'drink',
+      waypoints: [
+        { x: 14, y: 11, facing: 'left', pauseMs: 4800 },
+        { x: 14, y: 13, facing: 'left', pauseMs: 4200 },
+        { x: 13, y: 14, facing: 'up', pauseMs: 4000 },
+      ],
       when: [{ fact: 'prologue.stage', op: 'neq', value: 'night_pursuit' }],
       whenAny: [
         [{ fact: 'core.timePhase', op: 'eq', value: 'dusk' }],
@@ -473,7 +506,26 @@ export const INN_INTERIOR: MapDefinition = {
       ],
     },
   ],
-  wildlife: [],
+  wildlife: [
+    // Cinder pads lazily between the hearthside rug and taproom tables at dusk (never cloned outdoors!)
+    {
+      kind: 'cat',
+      tileX: 9,
+      tileY: 5,
+      name: 'Cinder',
+      when: [{ fact: 'prologue.stage', op: 'neq', value: 'night_pursuit' }],
+      whenAny: [
+        [{ fact: 'core.timePhase', op: 'eq', value: 'dusk' }],
+        [{ fact: 'prologue.stage', op: 'eq', value: 'dusk_arrival' }],
+      ],
+      waypoints: [
+        { tileX: 9, tileY: 5, restMs: 7600 },
+        { tileX: 8, tileY: 10, restMs: 6400 },
+        { tileX: 12, tileY: 10, restMs: 6800 },
+        { tileX: 12, tileY: 6, restMs: 6600 },
+      ],
+    },
+  ],
   portals: [
     {
       id: 'exit_inn',

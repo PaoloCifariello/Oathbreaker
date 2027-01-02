@@ -179,6 +179,19 @@ export function validateWorldSpatial(
         checkPoint('npc', `${npc.npcId}.patrol`, pt.tileX, pt.tileY);
       }
     }
+    for (const w of map.wildlife) {
+      if (w.kind !== 'cat') continue;
+      const catLabel = `wildlife(${w.name ?? 'cat'})`;
+      checkPoint('npc', catLabel, w.tileX, w.tileY);
+      if (w.waypoints && w.waypoints.length > 0) {
+        checkWaypointPath(
+          catLabel,
+          w.tileX,
+          w.tileY,
+          w.waypoints.map((wp) => ({ x: wp.tileX, y: wp.tileY })),
+        );
+      }
+    }
     for (const enemy of map.enemies ?? []) {
       checkPoint('enemy', enemy.spawnId, enemy.tileX, enemy.tileY);
     }

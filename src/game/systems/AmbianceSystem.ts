@@ -1,5 +1,7 @@
 import Phaser from 'phaser';
 import { TILE_SIZE } from '@/game/art/tilesetBuilder';
+import { evaluateWhen } from '@/systems/narrative';
+import type { FactBlackboard } from '@/systems/narrative/types';
 import type { BuildingDef, GroundTileType, TimeOfDay, WildlifeSpawn } from '@/types/game';
 
 interface BirdEntity {
@@ -39,6 +41,7 @@ export interface CatWaypoint {
 
 export interface CatEntity {
   sprite: Phaser.GameObjects.Image;
+  spawn: WildlifeSpawn;
   name: string;
   x: number;
   y: number;
@@ -49,6 +52,36 @@ export interface CatEntity {
   restTimerMs: number;
   awakeTimerMs: number;
   stepTimerMs: number;
+}
+
+interface PooledPixelParticle {
+  rect: Phaser.GameObjects.Rectangle;
+  active: boolean;
+  x: number;
+  y: number;
+  vx: number;
+  vy: number;
+  ageMs: number;
+  lifeMs: number;
+  baseAlpha: number;
+  swayPhase: number;
+  swayAmp: number;
+}
+
+interface InteriorCandleGlint {
+  x: number;
+  y: number;
+  rect: Phaser.GameObjects.Rectangle;
+  phase: number;
+}
+
+function matchesWildlifeConditions(spawn: WildlifeSpawn, liveFacts?: FactBlackboard): boolean {
+  if (!liveFacts) return true;
+  if (spawn.when && !evaluateWhen(spawn.when, liveFacts)) return false;
+  if (spawn.whenAny && !spawn.whenAny.some((group) => evaluateWhen(group, liveFacts))) {
+    return false;
+  }
+  return true;
 }
 
 /**
@@ -69,10 +102,18 @@ export class AmbianceSystem {
   readonly cats: CatEntity[] = [];
   private chimneyCoords: Array<{ x: number; y: number; hasEmbers: boolean }> = [];
   private forgeCoords: Array<{ x: number; y: number }> = [];
+  private hearthCoords: Array<{ x: number; y: number }> = [];
+  private candleGlints: InteriorCandleGlint[] = [];
+  private emberPool: PooledPixelParticle[] = [];
+  private dustMotePool: PooledPixelParticle[] = [];
+  private isInterior = false;
+  private interiorBounds = { w: 0, h: 0 };
   private coastalSprayCoords: Array<{ x: number; y: number }> = [];
   private brookCoords: Array<{ x: number; y: number }> = [];
   private smokeTimer = 0;
   private sparkTimer = 0;
+  private hearthEmberTimer = 0;
+  private interiorDustTimer = 0;
   private moteTimer = 0;
   private sprayTimer = 0;
   private leafTimer = 0;
@@ -95,6 +136,139 @@ export class AmbianceSystem {
 
   registerForge(x: number, y: number): void {
     this.forgeCoords.push({ x, y });
+  }
+
+  /** Registers a hearth_fire prop for pooled 2x2 rising warm embers */
+  registerHearth(x: number, y: number): void {
+    const rx = Math.round(x);
+    const ry = Math.round(y);
+    this.hearthCoords.push({ x: rx, y: ry });
+    this.ensureEmberPool();
+    // Pre-seed two rising embers so hearths read alive immediately on entry
+    this.emitHearthEmber(rx, ry, 0.28);
+    this.emitHearthEmber(rx, ry, 0.64);
+  }
+
+  /** Registers an interior candle for a crisp 2x2 pixel wick flame micro-pulse */
+  registerCandle(x: number, y: number): void {
+    const rx = Math.round(x);
+    const ry = Math.round(y);
+    const rect = this.scene.add
+      .rectangle(rx, ry, 2, 2, 0xffe799, 0.9)
+      .setOrigin(0.5)
+      .setDepth(ry + 18);
+    this.candleGlints.push({
+      x: rx,
+      y: ry,
+      rect,
+      phase: Math.random() * Math.PI * 2,
+    });
+  }
+
+  /** Enables pooled warm dust motes for interiors, pre-seeding particles so rooms breathe on entry */
+  setInteriorMode(isInterior: boolean, worldW: number, worldH: number): void {
+    this.isInterior = isInterior;
+    this.interiorBounds = { w: worldW, h: worldH };
+    if (!isInterior) return;
+    this.ensureDustMotePool();
+    for (let i = 0; i < 8; i++) {
+      this.emitInteriorDustMote(false, 0.12 + (i / 8) * 0.72);
+    }
+  }
+
+  private ensureEmberPool(): void {
+    if (this.emberPool.length > 0) return;
+    for (let i = 0; i < 20; i++) {
+      const rect = this.scene.add
+        .rectangle(0, 0, 2, 2, 0xffae42, 0)
+        .setOrigin(0.5)
+        .setVisible(false);
+      this.emberPool.push({
+        rect,
+        active: false,
+        x: 0,
+        y: 0,
+        vx: 0,
+        vy: 0,
+        ageMs: 0,
+        lifeMs: 1200,
+        baseAlpha: 0.9,
+        swayPhase: 0,
+        swayAmp: 2,
+      });
+    }
+  }
+
+  private ensureDustMotePool(): void {
+    if (this.dustMotePool.length > 0) return;
+    for (let i = 0; i < 16; i++) {
+      const size = i % 3 === 0 ? 2 : 1;
+      const rect = this.scene.add
+        .rectangle(0, 0, size, size, 0xffe9b5, 0)
+        .setOrigin(0.5)
+        .setDepth(1400)
+        .setVisible(false);
+      this.dustMotePool.push({
+        rect,
+        active: false,
+        x: 0,
+        y: 0,
+        vx: 0,
+        vy: 0,
+        ageMs: 0,
+        lifeMs: 4200,
+        baseAlpha: 0.34,
+        swayPhase: 0,
+        swayAmp: 2,
+      });
+    }
+  }
+
+  private emitHearthEmber(hx: number, hy: number, initialProgress = 0): void {
+    const slot = this.emberPool.find((p) => !p.active);
+    if (!slot) return;
+    const colors = [0xff7b29, 0xffae42, 0xffd97d];
+    const color = colors[Math.floor(Math.random() * colors.length)]!;
+    slot.active = true;
+    slot.lifeMs = 1150 + Math.random() * 550;
+    slot.ageMs = slot.lifeMs * initialProgress;
+    slot.vx = Math.random() * 4 - 2;
+    slot.vy = -(11 + Math.random() * 7);
+    slot.x = hx + (Math.random() * 12 - 6) + slot.vx * (slot.ageMs / 1000);
+    slot.y = hy + (Math.random() * 4 - 2) + slot.vy * (slot.ageMs / 1000);
+    slot.baseAlpha = 0.88;
+    slot.swayPhase = Math.random() * Math.PI * 2;
+    slot.swayAmp = 1.5 + Math.random() * 1.5;
+    slot.rect.setFillStyle(color, slot.baseAlpha);
+    slot.rect.setDepth(Math.round(hy + 18));
+    slot.rect.setPosition(Math.round(slot.x), Math.round(slot.y));
+    slot.rect.setVisible(true);
+  }
+
+  private emitInteriorDustMote(isNight: boolean, initialProgress = 0): void {
+    const slot = this.dustMotePool.find((p) => !p.active);
+    if (!slot) return;
+    const minX = 22;
+    const maxX = Math.max(minX + 16, this.interiorBounds.w - 22);
+    const minY = 34;
+    const maxY = Math.max(minY + 16, this.interiorBounds.h - 22);
+    const warmColors = [0xffe9b5, 0xf7d288, 0xfff3d4];
+    const color = isNight
+      ? 0xc7d4f2
+      : warmColors[Math.floor(Math.random() * warmColors.length)]!;
+    slot.active = true;
+    slot.lifeMs = 3600 + Math.random() * 2000;
+    slot.ageMs = slot.lifeMs * initialProgress;
+    slot.x = minX + Math.random() * (maxX - minX);
+    slot.y = minY + Math.random() * (maxY - minY);
+    slot.vx = (Math.random() < 0.7 ? 1 : -1) * (2.2 + Math.random() * 2.4);
+    slot.vy = Math.random() * 2.4 - 1.5;
+    slot.baseAlpha = isNight ? 0.24 : 0.36;
+    slot.swayPhase = Math.random() * Math.PI * 2;
+    slot.swayAmp = 1.2 + Math.random() * 1.4;
+    slot.rect.setFillStyle(color, slot.baseAlpha);
+    slot.rect.setPosition(Math.round(slot.x), Math.round(slot.y));
+    slot.rect.setVisible(true);
   }
 
   registerCoastalSpray(x: number, y: number): void {
@@ -140,32 +314,42 @@ export class AmbianceSystem {
     this.spawnHeartBurst(cat.x, cat.y);
   }
 
-  spawnWildlife(spawns: WildlifeSpawn[]): void {
+  private spawnSingleCat(w: WildlifeSpawn): CatEntity {
+    const px = Math.round(w.tileX * TILE_SIZE + 8);
+    const py = Math.round(w.tileY * TILE_SIZE + 8);
+    const sprite = this.scene.add.image(px, py, 'wildlife_cat_sleep_0');
+    sprite.setDepth(py);
+    const waypoints: CatWaypoint[] = (w.waypoints ?? []).map((wp) => ({
+      x: Math.round(wp.tileX * TILE_SIZE + 8),
+      y: Math.round(wp.tileY * TILE_SIZE + 8),
+      restMs: wp.restMs ?? 7200,
+    }));
+    const cat: CatEntity = {
+      sprite,
+      spawn: w,
+      name: w.name ?? 'Cat',
+      x: px,
+      y: py,
+      tailTimer: 0,
+      waypoints,
+      waypointIdx: waypoints.length >= 2 ? 1 : 0,
+      state: 'resting',
+      restTimerMs: 3600 + Math.random() * 2400,
+      awakeTimerMs: 0,
+      stepTimerMs: 0,
+    };
+    this.cats.push(cat);
+    return cat;
+  }
+
+  spawnWildlife(spawns: WildlifeSpawn[], liveFacts?: FactBlackboard): void {
     for (const w of spawns) {
+      if (!matchesWildlifeConditions(w, liveFacts)) continue;
       const px = Math.round(w.tileX * TILE_SIZE + 8);
       const py = Math.round(w.tileY * TILE_SIZE + 8);
 
       if (w.kind === 'cat') {
-        const sprite = this.scene.add.image(px, py, 'wildlife_cat_sleep_0');
-        sprite.setDepth(py);
-        const waypoints: CatWaypoint[] = (w.waypoints ?? []).map((wp) => ({
-          x: Math.round(wp.tileX * TILE_SIZE + 8),
-          y: Math.round(wp.tileY * TILE_SIZE + 8),
-          restMs: wp.restMs ?? 7200,
-        }));
-        this.cats.push({
-          sprite,
-          name: w.name ?? 'Cat',
-          x: px,
-          y: py,
-          tailTimer: 0,
-          waypoints,
-          waypointIdx: waypoints.length >= 2 ? 1 : 0,
-          state: 'resting',
-          restTimerMs: 3600 + Math.random() * 2400,
-          awakeTimerMs: 0,
-          stepTimerMs: 0,
-        });
+        this.spawnSingleCat(w);
       } else if (w.kind === 'bird') {
         const sprite = this.scene.add.image(px, py, 'wildlife_bird_0');
         sprite.setDepth(py + 2);
@@ -203,6 +387,39 @@ export class AmbianceSystem {
         });
       }
     }
+  }
+
+  /**
+   * Live-reconciles conditional cat wildlife spawns (when / whenAny) after time-of-day
+   * or prologue stage changes so indoor/outdoor cats never clone across phases.
+   */
+  syncConditionalWildlife(
+    spawns: WildlifeSpawn[],
+    liveFacts: FactBlackboard,
+  ): { addedCats: CatEntity[]; removedCatNames: string[] } {
+    const removedCatNames: string[] = [];
+    const addedCats: CatEntity[] = [];
+
+    for (let i = this.cats.length - 1; i >= 0; i--) {
+      const cat = this.cats[i]!;
+      if (!matchesWildlifeConditions(cat.spawn, liveFacts)) {
+        cat.sprite.destroy();
+        removedCatNames.push(cat.name);
+        this.cats.splice(i, 1);
+      }
+    }
+
+    const activeSpawns = new Set(this.cats.map((c) => c.spawn));
+    for (const w of spawns) {
+      if (w.kind !== 'cat') continue;
+      if (activeSpawns.has(w)) continue;
+      if (!matchesWildlifeConditions(w, liveFacts)) continue;
+      const created = this.spawnSingleCat(w);
+      addedCats.push(created);
+      activeSpawns.add(w);
+    }
+
+    return { addedCats, removedCatNames };
   }
 
   spawnHeartBurst(x: number, y: number): void {
@@ -448,25 +665,95 @@ export class AmbianceSystem {
       }
     }
 
-    // 3. Golden pixel sunlight motes (cool sparse moonlight flecks at night)
-    this.moteTimer += delta;
-    if (this.moteTimer > (isNight ? 780 : 420)) {
-      this.moteTimer = 0;
-      const cam = this.scene.cameras.main;
-      const mx = Math.round(cam.worldView.x + Math.random() * cam.worldView.width);
-      const my = Math.round(cam.worldView.y + Math.random() * cam.worldView.height);
-      const mote = this.scene.add.image(mx, my, 'fx_pixel');
-      mote.setTint(isNight ? 0xb4ccff : 0xffe9a3);
-      mote.setAlpha(isNight ? 0.34 : 0.5);
-      mote.setDepth(1400);
-      this.scene.tweens.add({
-        targets: mote,
-        x: mx + 12,
-        y: my - 8,
-        alpha: 0,
-        duration: 2600,
-        onComplete: () => mote.destroy(),
-      });
+    // 2b. Pooled 2x2 warm orange/amber hearth embers (strictly pixel-aligned, zero smooth blurs)
+    if (this.hearthCoords.length > 0) {
+      this.hearthEmberTimer += delta;
+      if (this.hearthEmberTimer >= 280) {
+        this.hearthEmberTimer = 0;
+        const h = this.hearthCoords[Math.floor(Math.random() * this.hearthCoords.length)]!;
+        this.emitHearthEmber(h.x, h.y, 0);
+      }
+      const dtSec = delta / 1000;
+      for (const p of this.emberPool) {
+        if (!p.active) continue;
+        p.ageMs += delta;
+        if (p.ageMs >= p.lifeMs) {
+          p.active = false;
+          p.rect.setVisible(false);
+          continue;
+        }
+        p.x += p.vx * dtSec;
+        p.y += p.vy * dtSec;
+        const progress = p.ageMs / p.lifeMs;
+        const swayX = Math.sin(progress * 5.2 + p.swayPhase) * p.swayAmp;
+        const steppedAlpha = (Math.ceil((1 - progress) * 4) / 4) * p.baseAlpha;
+        p.rect.setPosition(Math.round(p.x + swayX), Math.round(p.y));
+        p.rect.setAlpha(steppedAlpha);
+      }
+    }
+
+    // 2c. Crisp 2x2 pixel candlewick flame micro-pulse
+    if (this.candleGlints.length > 0) {
+      const candleTick = Math.floor(time / 180);
+      for (const c of this.candleGlints) {
+        const w = Math.sin(candleTick * 1.25 + c.phase);
+        const yStep = w > 0.35 ? -1 : 0;
+        const alpha = w > 0.35 ? 1 : w < -0.35 ? 0.68 : 0.86;
+        c.rect.setPosition(c.x, c.y + yStep);
+        c.rect.setFillStyle(w > 0.35 ? 0xfff0b3 : 0xffca63, alpha);
+      }
+    }
+
+    // 3. Pooled warm dust motes (interiors) OR outdoor golden sunlight / cool moonlight flecks
+    if (this.isInterior) {
+      this.interiorDustTimer += delta;
+      if (this.interiorDustTimer >= 480) {
+        this.interiorDustTimer = 0;
+        const activeCount = this.dustMotePool.reduce((acc, p) => acc + (p.active ? 1 : 0), 0);
+        if (activeCount < 10) {
+          this.emitInteriorDustMote(isNight, 0);
+        }
+      }
+      const dtSec = delta / 1000;
+      for (const p of this.dustMotePool) {
+        if (!p.active) continue;
+        p.ageMs += delta;
+        if (p.ageMs >= p.lifeMs) {
+          p.active = false;
+          p.rect.setVisible(false);
+          continue;
+        }
+        p.x += p.vx * dtSec;
+        p.y += p.vy * dtSec;
+        const progress = p.ageMs / p.lifeMs;
+        const env = progress < 0.25 ? progress / 0.25 : progress > 0.7 ? (1 - progress) / 0.3 : 1;
+        const steppedAlpha = (Math.ceil(Math.max(0, env) * 4) / 4) * p.baseAlpha;
+        const bobY = Math.sin(progress * 4.2 + p.swayPhase) * p.swayAmp;
+        p.rect.setPosition(Math.round(p.x), Math.round(p.y + bobY));
+        p.rect.setAlpha(steppedAlpha);
+      }
+    } else {
+      this.moteTimer += delta;
+      if (this.moteTimer > (isNight ? 780 : 420)) {
+        this.moteTimer = 0;
+        const cam = this.scene.cameras.main;
+        const mx = Math.round(cam.worldView.x + Math.random() * cam.worldView.width);
+        const my = Math.round(cam.worldView.y + Math.random() * cam.worldView.height);
+        const mote = this.scene.add.image(mx, my, 'fx_pixel');
+        mote.setTint(isNight ? 0xb4ccff : 0xffe9a3);
+        mote.setAlpha(isNight ? 0.34 : 0.5);
+        mote.setDepth(1400);
+        this.scene.tweens.add({
+          targets: mote,
+          x: Math.round(mx + 12),
+          y: Math.round(my - 8),
+          alpha: 0,
+          duration: 2600,
+          ease: 'Stepped',
+          easeParams: [8],
+          onComplete: () => mote.destroy(),
+        });
+      }
     }
 
     // 4. Startling sparrows (roosting at night)

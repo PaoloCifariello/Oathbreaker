@@ -857,6 +857,7 @@ export function buildPropTextures(scene: Phaser.Scene): void {
     tex?.setFilter(Phaser.Textures.FilterMode.NEAREST);
   };
 
+  buildPixelHalo('fx_halo_xs', 24);
   buildPixelHalo('fx_halo_sm', 40);
   buildPixelHalo('fx_halo_md', 62);
   buildPixelHalo('fx_halo_lg', 82);

@@ -8,6 +8,8 @@ interface PixelLight {
   radius: number;
   enabled: boolean;
   sprite: Phaser.GameObjects.Image;
+  innerSprite?: Phaser.GameObjects.Image;
+  isFlame: boolean;
   baseAlpha: number;
   phase: number;
 }
@@ -16,6 +18,8 @@ export interface WarmLightOptions {
   id?: string;
   enabled?: boolean;
   tint?: number;
+  /** Enables stepped pixel inner-core flame flicker (hearths & candles) */
+  isFlame?: boolean;
 }
 
 export interface ActiveLightInfo {
@@ -94,6 +98,21 @@ export class LightingSystem {
     }
     sprite.setVisible(enabled);
 
+    const isFlame = Boolean(opts.isFlame);
+    let innerSprite: Phaser.GameObjects.Image | undefined;
+    if (isFlame) {
+      const innerKey = radius > 68 ? 'fx_halo_sm' : 'fx_halo_xs';
+      innerSprite = this.scene.add.image(rx, ry, innerKey);
+      innerSprite.setBlendMode(Phaser.BlendModes.ADD);
+      innerSprite.setDepth(1611);
+      if (opts.tint !== undefined) {
+        innerSprite.setTint(opts.tint);
+      } else {
+        innerSprite.setTint(0xffcb6b);
+      }
+      innerSprite.setVisible(enabled);
+    }
+
     const entry: PixelLight = {
       id,
       x: rx,
@@ -101,6 +120,8 @@ export class LightingSystem {
       radius,
       enabled,
       sprite,
+      innerSprite,
+      isFlame,
       baseAlpha: 1,
       phase: Math.random() * Math.PI * 2,
     };
@@ -116,6 +137,7 @@ export class LightingSystem {
     if (light.enabled === enabled) return false;
     light.enabled = enabled;
     light.sprite.setVisible(enabled);
+    light.innerSprite?.setVisible(enabled);
     return true;
   }
 
@@ -270,17 +292,28 @@ export class LightingSystem {
     for (const l of this.lights) {
       l.baseAlpha = alpha;
       l.sprite.setAlpha(alpha);
+      if (l.innerSprite) {
+        l.innerSprite.setAlpha(Math.min(1, alpha * 0.72));
+      }
     }
   }
 
   update(time: number): void {
-    // Quantized stepped flicker (2 discrete intensity steps) for authentic pixel craft
+    // Quantized stepped flicker (discrete intensity & inner-core radius steps) for authentic pixel craft
     const stepTick = Math.floor(time / 220);
+    const flameTick = Math.floor(time / 180);
     for (const l of this.lights) {
       if (!l.enabled) continue;
       const wave = Math.sin(stepTick * 0.9 + l.phase);
       const stepDelta = wave > 0.45 ? 0.07 : wave < -0.45 ? -0.05 : 0;
       l.sprite.setAlpha(Math.max(0.1, Math.min(1, l.baseAlpha + stepDelta)));
+      if (l.isFlame && l.innerSprite) {
+        // 3 discrete stepped inner-halo pulses (zero fractional scaling / zero blur!)
+        const fWave = Math.sin(flameTick * 1.15 + l.phase * 1.7);
+        const coreStep = fWave > 0.4 ? 0.88 : fWave < -0.35 ? 0.28 : 0.56;
+        l.innerSprite.setAlpha(Math.max(0.12, Math.min(1, l.baseAlpha * coreStep)));
+        l.innerSprite.setPosition(l.x, l.y + (fWave > 0.4 ? -1 : 0));
+      }
     }
   }
 }

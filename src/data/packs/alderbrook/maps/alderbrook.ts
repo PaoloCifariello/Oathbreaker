@@ -678,6 +678,12 @@ export const ALDERBROOK_MAP: MapDefinition = {
       tileX: 6,
       tileY: 10,
       name: 'Cinder',
+      when: [
+        { fact: 'prologue.stage', op: 'neq', value: 'dusk_arrival' },
+        { fact: 'prologue.stage', op: 'neq', value: 'night_pursuit' },
+        { fact: 'core.timePhase', op: 'neq', value: 'dusk' },
+        { fact: 'core.timePhase', op: 'neq', value: 'night' },
+      ],
       waypoints: [
         { tileX: 6, tileY: 10, restMs: 7800 },
         { tileX: 11, tileY: 12, restMs: 6400 },

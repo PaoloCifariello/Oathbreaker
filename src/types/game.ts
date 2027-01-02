@@ -533,6 +533,10 @@ export interface WildlifeSpawn {
   tileY: number;
   name?: string;
   waypoints?: Array<{ tileX: number; tileY: number; restMs?: number }>;
+  /** Optional Fact Blackboard predicates gating this wildlife spawn */
+  when?: FactPredicate[];
+  /** Optional OR-list of predicate groups (spawn matches if any group passes) */
+  whenAny?: FactPredicate[][];
 }
 
 export interface PortalDef {

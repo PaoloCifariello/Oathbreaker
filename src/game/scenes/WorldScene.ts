@@ -230,21 +230,10 @@ export class WorldScene extends Phaser.Scene {
     this.interactables.push(...puzzleInteractables);
 
     // 4. Spawn living wildlife (wandering pettable cat, startling birds, butterflies)
-    this.ambiance.spawnWildlife(map.wildlife);
+    this.ambiance.setInteriorMode(Boolean(map.isInterior), worldW, worldH);
+    this.ambiance.spawnWildlife(map.wildlife, store.getLiveFacts());
     for (const cat of this.ambiance.cats) {
-      this.interactables.push({
-        id: `cat_${cat.name}`,
-        x: cat.x,
-        y: cat.y,
-        getPosition: () => ({ x: cat.x, y: cat.y }),
-        radius: 26,
-        label: cat.name,
-        actionHint: 'Pet',
-        onInteract: () => {
-          this.ambiance.petCat(cat);
-          useGameStore.getState().recordCatPet();
-        },
-      });
+      this.registerCatInteractable(cat);
     }
 
     // 5. Spawn Y-sorted living NPCs (sheathed peaceful stances in safe towns!)
@@ -480,6 +469,7 @@ export class WorldScene extends Phaser.Scene {
         this.lighting.setTimeOfDay(effTod);
         this.syncMusicTrack();
         const { added, removedIds } = this.reconcileConditionalNpcs(tod);
+        this.reconcileConditionalWildlife();
         const phaseChanged = this.npcSystem.applyTimeOfDay(tod, this.player);
         if (phaseChanged || added.length > 0 || removedIds.length > 0) {
           this.ambientBarkSystem.onTimeChanged();
@@ -490,6 +480,7 @@ export class WorldScene extends Phaser.Scene {
         this.syncMusicTrack();
         const tod = useGameStore.getState().timeOfDay;
         const { added, removedIds } = this.reconcileConditionalNpcs(tod);
+        this.reconcileConditionalWildlife();
         if (added.length > 0 || removedIds.length > 0) {
           this.ambientBarkSystem.onTimeChanged();
         }
@@ -594,6 +585,41 @@ export class WorldScene extends Phaser.Scene {
       });
     }
     return { added, removedIds };
+  }
+
+  private registerCatInteractable(cat: AmbianceSystem['cats'][number]): void {
+    this.interactables.push({
+      id: `cat_${cat.name}`,
+      x: cat.x,
+      y: cat.y,
+      getPosition: () => ({ x: cat.x, y: cat.y }),
+      radius: 26,
+      label: cat.name,
+      actionHint: 'Pet',
+      onInteract: () => {
+        this.ambiance.petCat(cat);
+        useGameStore.getState().recordCatPet();
+      },
+    });
+  }
+
+  private reconcileConditionalWildlife(): void {
+    const liveFacts = useGameStore.getState().getLiveFacts();
+    const { addedCats, removedCatNames } = this.ambiance.syncConditionalWildlife(
+      this.mapDef.wildlife,
+      liveFacts,
+    );
+    if (removedCatNames.length > 0) {
+      const removedSet = new Set(removedCatNames.map((n) => `cat_${n}`));
+      this.interactables = this.interactables.filter((t) => !removedSet.has(t.id));
+      if (this.currentTarget && removedSet.has(this.currentTarget.id)) {
+        this.currentTarget = null;
+        useGameStore.getState().setNearbyPrompt(null);
+      }
+    }
+    for (const cat of addedCats) {
+      this.registerCatInteractable(cat);
+    }
   }
 
   private resolveEffectiveTimeOfDay(
@@ -1084,6 +1110,10 @@ export class WorldScene extends Phaser.Scene {
 
       if (pr.kind === 'anvil_forge') {
         this.ambiance.registerForge(px - 8, py - 10);
+      } else if (pr.kind === 'hearth_fire') {
+        this.ambiance.registerHearth(px, py - 10);
+      } else if (pr.kind === 'inn_candle') {
+        this.ambiance.registerCandle(px, py - 11);
       }
 
       if (pr.lightRadius) {
@@ -1094,7 +1124,10 @@ export class WorldScene extends Phaser.Scene {
             : pr.kind === 'lighthouse_beacon'
               ? py - 44
               : py - 14;
-        this.lighting.addWarmLight(lx, ly, pr.lightRadius, { id: pr.lightId });
+        this.lighting.addWarmLight(lx, ly, pr.lightRadius, {
+          id: pr.lightId,
+          isFlame: pr.kind === 'hearth_fire' || pr.kind === 'inn_candle',
+        });
       }
 
       if (pr.solid) {
