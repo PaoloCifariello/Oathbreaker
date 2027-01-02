@@ -75,6 +75,8 @@ function checkPredicates(preds: FactPredicate[] | undefined, context: string): v
   }
 }
 
+const referencedFollowups = new Set<string>();
+
 function checkEffects(effects: NarrativeEffect[] | undefined, context: string): void {
   if (!effects) return;
   for (const ef of effects) {
@@ -128,6 +130,23 @@ function checkEffects(effects: NarrativeEffect[] | undefined, context: string): 
           );
         }
         break;
+      case 'rollDiceWager':
+        if (!Number.isFinite(ef.stake) || ef.stake <= 0) {
+          err(`[BAD_WAGER] ${context}: rollDiceWager stake must be a positive number.`);
+        }
+        checkLocaleKey(ef.opponentNameKey, `${context} rollDiceWager.opponentNameKey`);
+        for (const [label, targetId] of [
+          ['winNodeId', ef.winNodeId],
+          ['tieNodeId', ef.tieNodeId],
+          ['loseNodeId', ef.loseNodeId],
+        ] as const) {
+          if (!getRuleById(targetId)) {
+            err(`[BROKEN_LINK] ${context}: rollDiceWager.${label} "${targetId}" does not exist.`);
+          } else {
+            referencedFollowups.add(targetId);
+          }
+        }
+        break;
       default:
         break;
     }
@@ -143,7 +162,6 @@ for (const d of dupes) {
   err(`[DUPLICATE_RULE] Duplicate dialogue rule id "${d}" registered.`);
 }
 
-const referencedFollowups = new Set<string>();
 const collisionBuckets = new Map<string, string[]>();
 
 for (const rule of allRules) {
@@ -183,6 +201,12 @@ for (const rule of allRules) {
     checkEffects(choice.effects, cCtx);
     if (choice.itemCost && !ITEM_REGISTRY[choice.itemCost.itemId]) {
       err(`[BROKEN_ITEM] ${cCtx}.itemCost: item "${choice.itemCost.itemId}" not found in ITEM_REGISTRY.`);
+    }
+    const wagerEffect = choice.effects?.find((ef) => ef.type === 'rollDiceWager');
+    if (wagerEffect && wagerEffect.type === 'rollDiceWager' && choice.goldCost !== undefined && choice.goldCost !== wagerEffect.stake) {
+      err(
+        `[BAD_WAGER] ${cCtx}: goldCost (${choice.goldCost}) must match rollDiceWager.stake (${wagerEffect.stake}).`,
+      );
     }
 
     if (choice.tag) {
@@ -608,6 +632,17 @@ function ruleReachesService(ruleId: string, visited = new Set<string>()): boolea
   for (const c of r.choices) {
     if (c.effects?.some((ef) => SERVICE_EFFECT_TYPES.has(ef.type))) return true;
     if (c.nextNodeId && ruleReachesService(c.nextNodeId, visited)) return true;
+    for (const ef of c.effects ?? []) {
+      if (ef.type === 'rollDiceWager') {
+        if (
+          ruleReachesService(ef.winNodeId, visited) ||
+          ruleReachesService(ef.tieNodeId, visited) ||
+          ruleReachesService(ef.loseNodeId, visited)
+        ) {
+          return true;
+        }
+      }
+    }
   }
   return false;
 }

@@ -8,7 +8,7 @@ import {
 import { ITEM_REGISTRY, PACK_REGISTRY, QUEST_REGISTRY } from '@/data/registries';
 import { hasRegisteredShop } from '@/data/shops';
 import { gameEvents } from '@/game/events';
-import { audioSystem, type AudioSettings } from '@/game/systems/AudioSystem';
+import { audioSystem, type AudioSettings, type NamedAudioEvent } from '@/game/systems/AudioSystem';
 import { getSavedLocale, persistLocale, translate, type LocaleCode } from '@/i18n';
 import {
   getDisciplineTrackById,
@@ -1498,11 +1498,23 @@ export const useGameStore = create<GameState>((set, get) => {
       const visibleChoices = rule.choices.filter((c) => evaluateWhen(c.when, liveFacts));
       const chosen = visibleChoices[choiceIndex];
       if (!chosen) return;
+
+      const diceEffect = chosen.effects?.find(
+        (ef): ef is Extract<NarrativeEffect, { type: 'rollDiceWager' }> =>
+          ef.type === 'rollDiceWager',
+      );
+      const wagerStake = diceEffect ? Math.max(0, Math.floor(diceEffect.stake)) : 0;
+
       if (chosen.goldCost && chosen.goldCost > 0) {
         if (s.gold < chosen.goldCost) return;
         set((prev) => ({ gold: Math.max(0, prev.gold - chosen.goldCost!) }));
-        audioSystem.playCoin();
-        get().pushToast(tr('toast.goldLoss', { amount: chosen.goldCost }), 'gold');
+        if (!diceEffect) {
+          audioSystem.playCoin();
+          get().pushToast(tr('toast.goldLoss', { amount: chosen.goldCost }), 'gold');
+        }
+      } else if (diceEffect && wagerStake > 0) {
+        if (s.gold < wagerStake) return;
+        set((prev) => ({ gold: Math.max(0, prev.gold - wagerStake) }));
       }
       if (chosen.itemCost && chosen.itemCost.qty > 0) {
         const ownedQty = s.inventory
@@ -1512,12 +1524,47 @@ export const useGameStore = create<GameState>((set, get) => {
         get().removeItemQty(chosen.itemCost.itemId, chosen.itemCost.qty);
       }
 
-      if (chosen.effects?.length) {
-        get().applyEffects(chosen.effects);
+      const otherEffects = diceEffect
+        ? chosen.effects?.filter((ef) => ef.type !== 'rollDiceWager')
+        : chosen.effects;
+      if (otherEffects?.length) {
+        get().applyEffects(otherEffects);
       }
 
-      if (chosen.nextNodeId) {
-        const nextRule = getRuleById(chosen.nextNodeId);
+      let resolvedNextNodeId = chosen.nextNodeId ?? null;
+      if (diceEffect) {
+        const roll2d6 = () =>
+          Math.floor(Math.random() * 6) + 1 + (Math.floor(Math.random() * 6) + 1);
+        const playerRoll = roll2d6();
+        const oppRoll = roll2d6();
+        audioSystem.playEvent('dice_roll');
+        get().pushToast(
+          tr('toast.diceRoll', { player: playerRoll, opponent: oppRoll }),
+          'gold',
+        );
+        if (playerRoll > oppRoll) {
+          if (wagerStake > 0) {
+            set((prev) => ({ gold: prev.gold + wagerStake * 2 }));
+            audioSystem.playCoin();
+            get().pushToast(tr('toast.goldGain', { amount: wagerStake }), 'gold');
+          }
+          resolvedNextNodeId = diceEffect.winNodeId;
+        } else if (playerRoll === oppRoll) {
+          if (wagerStake > 0) {
+            set((prev) => ({ gold: prev.gold + wagerStake }));
+          }
+          resolvedNextNodeId = diceEffect.tieNodeId;
+        } else {
+          if (wagerStake > 0) {
+            audioSystem.playCoin();
+            get().pushToast(tr('toast.goldLoss', { amount: wagerStake }), 'gold');
+          }
+          resolvedNextNodeId = diceEffect.loseNodeId;
+        }
+      }
+
+      if (resolvedNextNodeId) {
+        const nextRule = getRuleById(resolvedNextNodeId);
         if (nextRule) {
           set((prev) => ({
             facts: { ...prev.facts, [`seen.${nextRule.id}`]: true },
@@ -2441,6 +2488,8 @@ export const useGameStore = create<GameState>((set, get) => {
             const dx = typeof payload.dx === 'number' ? payload.dx : 0;
             const dy = typeof payload.dy === 'number' ? payload.dy : 0;
             gameEvents.emit('world:nudgePlayer', { dx, dy });
+          } else if (event === 'fx:sfx' && payload && typeof payload.sound === 'string') {
+            audioSystem.playEvent(payload.sound as NamedAudioEvent);
           }
         },
       });

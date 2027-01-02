@@ -106,6 +106,7 @@ export interface NarrativeEffectActions {
   unlockRune: (element: Exclude<RuneElement, 'none'>) => void;
   unlockTechnique: (techniqueId: string, autoEquip?: boolean) => void;
   petCat: () => void;
+  rollDiceWager?: (effect: Extract<NarrativeEffect, { type: 'rollDiceWager' }>) => void;
   emitEvent: (event: string, payload?: Record<string, unknown>) => void;
 }
 
@@ -167,6 +168,9 @@ export function executeNarrativeEffects(
         break;
       case 'petCat':
         actions.petCat();
+        break;
+      case 'rollDiceWager':
+        actions.rollDiceWager?.(ef);
         break;
       case 'emitEvent':
         actions.emitEvent(ef.event, ef.payload);

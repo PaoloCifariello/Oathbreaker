@@ -51,6 +51,14 @@ export type NarrativeEffect =
   | { type: 'unlockRune'; element: Exclude<RuneElement, 'none'> }
   | { type: 'unlockTechnique'; techniqueId: string; autoEquip?: boolean }
   | { type: 'petCat' }
+  | {
+      type: 'rollDiceWager';
+      stake: number;
+      opponentNameKey: string;
+      winNodeId: string;
+      tieNodeId: string;
+      loseNodeId: string;
+    }
   | { type: 'emitEvent'; event: string; payload?: Record<string, unknown> };
 
 export interface DialogueRuleChoice {

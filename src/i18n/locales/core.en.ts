@@ -98,6 +98,7 @@ export const CORE_EN: LocaleDictionary = {
   'toast.bondDown': 'Trust strained',
   'toast.goldGain': '+{amount} Gold',
   'toast.goldLoss': '-{amount} Gold',
+  'toast.diceRoll': 'Bone dice: you rolled {player} vs {opponent}',
   'toast.itemReceived': 'Received {name}',
   'toast.looted': 'Looted {name}',
   'toast.clueRecorded': 'Clue Recorded: {title}',

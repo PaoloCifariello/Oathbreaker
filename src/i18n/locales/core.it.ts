@@ -98,6 +98,7 @@ export const CORE_IT: LocaleDictionary = {
   'toast.bondDown': 'Fiducia incrinata',
   'toast.goldGain': '+{amount} Oro',
   'toast.goldLoss': '-{amount} Oro',
+  'toast.diceRoll': 'Dadi d\'osso: hai tirato {player} contro {opponent}',
   'toast.itemReceived': 'Ottenuto: {name}',
   'toast.looted': 'Raccolto: {name}',
   'toast.clueRecorded': 'Indizio Annotato: {title}',
