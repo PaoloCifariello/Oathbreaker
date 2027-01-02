@@ -35,6 +35,7 @@ export function CharacterCreator() {
   const beginAdventure = useGameStore((s) => s.beginAdventure);
   const startDevPlayPrologue = useGameStore((s) => s.startDevPlayPrologue);
   const startDevJumpMidnight = useGameStore((s) => s.startDevJumpMidnight);
+  const startDevJumpDawn = useGameStore((s) => s.startDevJumpDawn);
   const startDevPostVault1 = useGameStore((s) => s.startDevPostVault1);
   const startDevShadowCellar = useGameStore((s) => s.startDevShadowCellar);
   const startDevSaltwoodCoast = useGameStore((s) => s.startDevSaltwoodCoast);
@@ -397,6 +398,14 @@ export function CharacterCreator() {
                     onClick={() => startDevJumpMidnight()}
                   >
                     ✦ {t('creator.devJumpMidnight')}
+                  </button>
+                  <button
+                    type="button"
+                    className="btn-dev-jump"
+                    title="Jump straight to Prologue Beat 3 (Dawn Aftermath) in an isolated dev session"
+                    onClick={() => startDevJumpDawn()}
+                  >
+                    ☀ {t('creator.devJumpDawn')}
                   </button>
                   <button
                     type="button"

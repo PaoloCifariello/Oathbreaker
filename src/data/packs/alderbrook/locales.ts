@@ -104,6 +104,18 @@ export const ALDERBROOK_LOCALES = {
       'prologue.rowan.midnight': 'Hey--you! Did someone drop from the watchtower? Sir Haldor\'s door is bolted from inside--he won\'t answer!',
       'prologue.night.stay_square': 'The hooded runner bolted for the brook bridge--don\'t lose them.',
 
+      // Prologue Beat 2C, Beat 3 (Dawn Aftermath) & Progressive Main Quest Discovery
+      'quest.mq_ironbound_silence.title.dusk': 'A Room at Alderbrook',
+      'quest.mq_ironbound_silence.summary.dusk': 'Just arrived in Alderbrook at dusk. Find a warm meal and a bed at The Copper Kettle.',
+      'quest.mq_ironbound_silence.title.night': 'The Runner at Midnight',
+      'quest.mq_ironbound_silence.summary.night': 'Glass shattered across the square past midnight. Someone dropped from the watchtower and bolted east.',
+      'quest.mq_ironbound_silence.stage.dusk_arrival': 'Get a room at The Copper Kettle',
+      'quest.mq_ironbound_silence.stage.night_pursuit': 'Follow the cloaked runner across Alderbrook',
+      'prologue.obj.night_tower': 'Meet Rowan at the watchtower door',
+      'prologue.rowan.tower_bolted': 'Rowan slams his shoulder into the oak door. "Barred solid from inside! Stay close--I\'m ringing the watch bell!"',
+      'prologue.caption.dawn': 'By sunrise, they broke the bar. Sir Haldor lay dead inside--his Vault-Key gone.',
+      'prologue.mirella.dawn': 'Watch found him at sunrise. Funny thing--the quiet guest in The Crow\'s Alcove vanished before first light.',
+
       // The Copper Kettle Tavern Actions, Rooms & Regulars
       'mirella.rent_room': 'Rent The Amber Room for the night (3g)',
       'mirella.rent_room_ok': 'Amber Room\'s aired out, key\'s in the latch. Sleep tight.',
@@ -566,6 +578,21 @@ export const ALDERBROOK_LOCALES = {
       'prologue.runner.bridge': { m: 'Notte sbagliata per restare sveglio.', f: 'Notte sbagliata per restare sveglia.' },
       'prologue.rowan.midnight': 'Ehi, tu! Qualcuno è sceso dalla torre? La porta di Ser Haldor è sbarrata da dentro... non risponde!',
       'prologue.night.stay_square': 'La figura incappucciata è corsa verso il ponte sul ruscello: non perderla.',
+
+      // Prologue Beat 2C, Beat 3 (Dawn Aftermath) & Progressive Main Quest Discovery
+      'quest.mq_ironbound_silence.title.dusk': 'Una Stanza ad Alderbrook',
+      'quest.mq_ironbound_silence.summary.dusk': {
+        m: 'Appena arrivato ad Alderbrook al tramonto. Cerca un pasto caldo e un letto al Paiolo di Rame.',
+        f: 'Appena arrivata ad Alderbrook al tramonto. Cerca un pasto caldo e un letto al Paiolo di Rame.',
+      },
+      'quest.mq_ironbound_silence.title.night': 'L\'Ombra di Mezzanotte',
+      'quest.mq_ironbound_silence.summary.night': 'Oltre mezzanotte sono andati in frantumi dei vetri in piazza. Qualcuno è sceso dalla torre ed è fuggito a est.',
+      'quest.mq_ironbound_silence.stage.dusk_arrival': 'Cerca una stanza al Paiolo di Rame',
+      'quest.mq_ironbound_silence.stage.night_pursuit': 'Insegui la figura incappucciata attraverso Alderbrook',
+      'prologue.obj.night_tower': 'Raggiungi Rowan davanti alla torre',
+      'prologue.rowan.tower_bolted': 'Rowan spinge la porta di quercia con la spalla. "Sbarrata da dentro! Resta qui, suono la campana di guardia!"',
+      'prologue.caption.dawn': 'All\'alba hanno sfondato la sbarra. Ser Haldor era morto dentro, senza la sua Chiave.',
+      'prologue.mirella.dawn': 'La guardia l\'ha trovato all\'alba. Strano: l\'ospite silenzioso dell\'Alcova del Corvo è sparito prima del sole.',
 
       // The Copper Kettle Tavern Actions, Rooms & Regulars
       'mirella.rent_room': 'Affitta la Stanza d\'Ambra per la notte (3g)',

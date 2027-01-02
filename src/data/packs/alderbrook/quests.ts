@@ -8,7 +8,23 @@ export const REGION1_QUESTS: QuestDefinition[] = [
     region: 'Alderbrook',
     summary:
       'Sir Haldor—one of the Five Oathkeepers—was found dead behind his barred tower door, his Vault-Key stolen and an unmarked silver coin on his tongue.',
+    stageTitles: {
+      dusk_arrival: 'quest.mq_ironbound_silence.title.dusk',
+      night_pursuit: 'quest.mq_ironbound_silence.title.night',
+    },
+    stageSummaries: {
+      dusk_arrival: 'quest.mq_ironbound_silence.summary.dusk',
+      night_pursuit: 'quest.mq_ironbound_silence.summary.night',
+    },
     stages: [
+      {
+        id: 'dusk_arrival',
+        text: 'Get a room at The Copper Kettle',
+      },
+      {
+        id: 'night_pursuit',
+        text: 'Follow the cloaked runner across Alderbrook',
+      },
       {
         id: 'gather_threads',
         text: 'Ask Rowan to unbar Haldor\'s tower',

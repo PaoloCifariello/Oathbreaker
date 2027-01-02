@@ -211,6 +211,7 @@ export interface GameState {
   beginAdventure: () => void;
   startDevPlayPrologue: () => void;
   startDevJumpMidnight: () => void;
+  startDevJumpDawn: () => void;
   startDevPostVault1: () => void;
   startDevShadowCellar: () => void;
   startDevSaltwoodCoast: () => void;
@@ -724,7 +725,7 @@ export const useGameStore = create<GameState>((set, get) => {
         quests: {
           mq_ironbound_silence: {
             questId: 'mq_ironbound_silence',
-            currentStageId: 'gather_threads',
+            currentStageId: 'dusk_arrival',
             completed: false,
             completedStageIds: [],
           },
@@ -811,7 +812,7 @@ export const useGameStore = create<GameState>((set, get) => {
         quests: {
           mq_ironbound_silence: {
             questId: 'mq_ironbound_silence',
-            currentStageId: 'gather_threads',
+            currentStageId: 'dusk_arrival',
             completed: false,
             completedStageIds: [],
           },
@@ -912,9 +913,9 @@ export const useGameStore = create<GameState>((set, get) => {
         quests: {
           mq_ironbound_silence: {
             questId: 'mq_ironbound_silence',
-            currentStageId: 'gather_threads',
+            currentStageId: 'night_pursuit',
             completed: false,
-            completedStageIds: [],
+            completedStageIds: ['dusk_arrival'],
           },
         },
         trackedQuestId: 'mq_ironbound_silence',
@@ -926,6 +927,113 @@ export const useGameStore = create<GameState>((set, get) => {
       };
       gameEvents.emit('world:travel', { mapId: 'alderbrook_inn_int', spawnId: 'amber_bed' });
       get().pushToast(tr('toast.devJumpMidnight'), 'clue');
+    },
+
+    startDevJumpDawn: () => {
+      const state = get();
+      const cleanName = state.playerName.trim() || 'Traveler';
+      const fresh = makeStarterInventory();
+      const starterTunicTint = state.appearance.outfitColorIndex ?? 0;
+      const synced = computeSyncedAppearance(
+        {
+          ...DEFAULT_APPEARANCE,
+          bodyFrame: state.bodyFrame,
+          skinIndex: state.appearance.skinIndex,
+          hairStyle: state.appearance.hairStyle,
+          hairColorIndex: state.appearance.hairColorIndex,
+          eyeColorIndex: state.appearance.eyeColorIndex,
+          outfitColorIndex: starterTunicTint,
+        },
+        fresh.inventory,
+        fresh.equipped,
+        starterTunicTint,
+        -1,
+      );
+      pendingSceneStart = null;
+      sceneDirector.stop();
+      gameEvents.emit('player:appearanceChanged', synced);
+      set({
+        screen: 'playing',
+        devSaveMode: true,
+        playerName: cleanName,
+        gold: 62,
+        hp: 60,
+        maxHp: 60,
+        currentMapId: 'alderbrook',
+        spawnPointId: 'from_inn',
+        timeOfDay: 'golden_hour',
+        inventory: fresh.inventory,
+        equipped: fresh.equipped,
+        appearance: synced,
+        styleTag: deriveStyleTag(fresh.inventory, fresh.equipped),
+        tunicDyeIndex: starterTunicTint,
+        cloakDyeIndex: -1,
+        unlockedRunes: [],
+        activeRune: 'none',
+        unlockedTechniques: [],
+        equippedTechniques: [null, null, null],
+        techniqueTiers: {},
+        isCrouching: false,
+        stealthVisibility: 'standing',
+        techniqueCooldowns: {},
+        activeDialogue: null,
+        activeScene: {
+          sequenceId: 'seq_alderbrook_prologue',
+          stepIndex: 0,
+          inputLocked: true,
+          canSkip: false,
+          fadeAlpha: 1,
+          fadeDurationMs: 0,
+          captionKey: null,
+          say: null,
+          objectiveKey: null,
+        },
+        activeModal: null,
+        activeShopId: null,
+        inventoryTab: 'all',
+        bossHud: null,
+        examineNotice: null,
+        facts: {
+          'prologue.stage': 'dawn_wakeup',
+          'prologue.slept_dusk': true,
+          'flag.inn_room_paid': false,
+          'npc.npc_mirella.met': true,
+          'npc.npc_mirella.spoken': true,
+          'npc.npc_rowan.met': true,
+          'npc.npc_rowan.spoken': true,
+        },
+        dialogueTurn: 0,
+        ruleLastPlayedTurn: {},
+        lastDialogueMatch: null,
+        flags: {},
+        clues: [],
+        affinities: {
+          npc_sera: 0,
+          npc_rowan: 0,
+          npc_maren: 0,
+          npc_mirella: 0,
+          npc_bram: 0,
+          npc_corin: 0,
+        },
+        defeatedSpawns: {},
+        packs: buildDefaultPackStates(),
+        quests: {
+          mq_ironbound_silence: {
+            questId: 'mq_ironbound_silence',
+            currentStageId: 'night_pursuit',
+            completed: false,
+            completedStageIds: ['dusk_arrival'],
+          },
+        },
+        trackedQuestId: 'mq_ironbound_silence',
+      });
+      pendingSceneStart = {
+        sequenceId: 'seq_alderbrook_prologue',
+        stepPredicate: (s) => s.type === 'playFx' && s.fx === 'bell_toll',
+        startOpts: { initialFadeAlpha: 1, initialInputLocked: true },
+      };
+      gameEvents.emit('world:travel', { mapId: 'alderbrook', spawnId: 'from_inn' });
+      get().pushToast(tr('toast.devJumpDawn'), 'clue');
     },
 
     startDevPostVault1: () => {
@@ -2755,21 +2863,28 @@ export const useGameStore = create<GameState>((set, get) => {
         }
         const resumingBeat1 = hydratedFacts['prologue.stage'] === 'dusk_arrival';
         const resumingBeat2 = hydratedFacts['prologue.stage'] === 'night_pursuit';
+        const resumingBeat3 = hydratedFacts['prologue.stage'] === 'dawn_wakeup';
         const targetMapId = resumingBeat1
           ? 'alderbrook'
           : resumingBeat2
             ? 'alderbrook_inn_int'
-            : (parsed.currentMapId ?? 'alderbrook');
+            : resumingBeat3
+              ? 'alderbrook'
+              : (parsed.currentMapId ?? 'alderbrook');
         const targetSpawnId = resumingBeat1
           ? 'south_gate'
           : resumingBeat2
             ? 'amber_bed'
-            : (parsed.spawnPointId ?? 'south_gate');
+            : resumingBeat3
+              ? 'from_inn'
+              : (parsed.spawnPointId ?? 'south_gate');
         const targetTimeOfDay: TimeOfDay = resumingBeat1
           ? 'dusk'
           : resumingBeat2
             ? 'night'
-            : (parsed.timeOfDay ?? 'golden_hour');
+            : resumingBeat3
+              ? 'golden_hour'
+              : (parsed.timeOfDay ?? 'golden_hour');
         hydratedPacks[WORLD_MAP_PACK_ID] = hydrateWorldMapSaveState({
           savedPackSlice: parsed.packs?.[WORLD_MAP_PACK_ID],
           facts: hydratedFacts,
@@ -2842,7 +2957,19 @@ export const useGameStore = create<GameState>((set, get) => {
           packs: hydratedPacks,
           catPets: parsed.catPets ?? 0,
           activeDialogue: null,
-          activeScene: null,
+          activeScene: resumingBeat3
+            ? {
+                sequenceId: 'seq_alderbrook_prologue',
+                stepIndex: 0,
+                inputLocked: true,
+                canSkip: false,
+                fadeAlpha: 1,
+                fadeDurationMs: 0,
+                captionKey: null,
+                say: null,
+                objectiveKey: null,
+              }
+            : null,
           examineNotice: null,
           activeModal: null,
           worldMapMode: 'travel',
@@ -2859,6 +2986,12 @@ export const useGameStore = create<GameState>((set, get) => {
           pendingSceneStart = {
             sequenceId: 'seq_alderbrook_prologue',
             stepPredicate: (s) => s.type === 'awaitTrigger' && s.onMapId === 'alderbrook',
+          };
+        } else if (resumingBeat3) {
+          pendingSceneStart = {
+            sequenceId: 'seq_alderbrook_prologue',
+            stepPredicate: (s) => s.type === 'playFx' && s.fx === 'bell_toll',
+            startOpts: { initialFadeAlpha: 1, initialInputLocked: true },
           };
         }
         gameEvents.emit('world:travel', {

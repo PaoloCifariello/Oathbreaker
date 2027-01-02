@@ -595,6 +595,7 @@ export const ALDERBROOK_MAP: MapDefinition = {
       when: [
         { fact: 'prologue.stage', op: 'neq', value: 'dusk_arrival' },
         { fact: 'prologue.stage', op: 'neq', value: 'night_pursuit' },
+        { fact: 'prologue.stage', op: 'neq', value: 'dawn_wakeup' },
         { fact: 'core.timePhase', op: 'neq', value: 'night' },
       ],
       timeAnchors: {

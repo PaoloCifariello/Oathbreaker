@@ -22,11 +22,14 @@ const CLOAKED_RUNNER_APPEARANCE: CharacterAppearance = {
 const ROWAN_APPEARANCE: CharacterAppearance =
   ALDERBROOK_NPCS.find((n) => n.id === 'npc_rowan')?.appearance ?? CLOAKED_RUNNER_APPEARANCE;
 
+const MIRELLA_APPEARANCE: CharacterAppearance =
+  ALDERBROOK_NPCS.find((n) => n.id === 'npc_mirella')?.appearance ?? CLOAKED_RUNNER_APPEARANCE;
+
 /**
- * Pure declarative Alderbrook Prologue sequence:
+ * Pure declarative Alderbrook Prologue sequence (Beats 1-3 complete):
  * - Beat 1: Dusk Arrival -> Living Copper Kettle -> Paid Bed Sleep
- * - Beat 2: Midnight Break-In -> Tower Drop Witness -> Moonlit Bridge Chase & Rowan Arrival
- * Beat 3 (Dawn Aftermath) will extend this sequence in Pass 2C.
+ * - Beat 2: Midnight Break-In -> Empty Tavern -> Tower Drop -> Bridge Chase -> Watchtower Door
+ * - Beat 3: Watch-Bell & Dawn Reveal -> Mirella Dawn Whisper -> Open-World Alderbrook
  */
 export const ALDERBROOK_PROLOGUE_SEQUENCE: SceneSequenceDef = {
   id: 'seq_alderbrook_prologue',
@@ -60,6 +63,7 @@ export const ALDERBROOK_PROLOGUE_SEQUENCE: SceneSequenceDef = {
     { type: 'lockInput' },
     { type: 'fade', direction: 'out', durationMs: 460 },
     { type: 'setFact', fact: 'prologue.stage', value: 'night_pursuit' },
+    { type: 'advanceQuest', questId: 'mq_ironbound_silence', stageId: 'night_pursuit' },
     { type: 'setTimePhase', timeOfDay: 'night' },
     { type: 'transitionMap', mapId: 'alderbrook_inn_int', spawnId: 'amber_bed', fadeMs: 0 },
     { type: 'playFx', fx: 'window_shatter' },
@@ -137,14 +141,53 @@ export const ALDERBROOK_PROLOGUE_SEQUENCE: SceneSequenceDef = {
     { type: 'say', speakerId: 'npc_rowan', textKey: 'prologue.rowan.midnight' },
     { type: 'setFact', fact: 'npc.npc_rowan.met', value: true },
     { type: 'setFact', fact: 'npc.npc_rowan.spoken', value: true },
-    { type: 'despawnActor', actorId: 'rowan_midnight' },
-    { type: 'fade', direction: 'out', durationMs: 460 },
+    {
+      type: 'moveActor',
+      actorId: 'rowan_midnight',
+      waypoints: [
+        { tileX: 21, tileY: 14 },
+        { tileX: 21, tileY: 10 },
+      ],
+      speedPx: 120,
+      endFacing: 'up',
+      awaitArrival: false,
+    },
+    { type: 'unlockInput' },
 
-    // Temporary Pass 2B endpoint (ready for Pass 2C Dawn aftermath)
-    { type: 'setFact', fact: 'prologue.stage', value: 'complete' },
+    // Playable Beat 2C: Follow Rowan ~4s back to Haldor's bolted watchtower steps
+    {
+      type: 'awaitTrigger',
+      onTileRect: { mapId: 'alderbrook', x: 19, y: 9, w: 5, h: 3 },
+      objectiveKey: 'prologue.obj.night_tower',
+    },
+
+    // Watchtower Bolted Door -> Watch-Bell & Dawn Reveal (Beat 3)
+    { type: 'lockInput' },
+    { type: 'say', speakerId: 'npc_rowan', textKey: 'prologue.rowan.tower_bolted' },
+    { type: 'despawnActor', actorId: 'rowan_midnight' },
+    { type: 'fade', direction: 'out', durationMs: 500 },
+
+    // Beat 3: Watch-Bell & Dawn Aftermath outside The Copper Kettle
+    { type: 'setFact', fact: 'prologue.stage', value: 'dawn_wakeup' },
+    { type: 'playFx', fx: 'bell_toll' },
+    { type: 'caption', textKey: 'prologue.caption.dawn' },
     { type: 'setTimePhase', timeOfDay: 'golden_hour' },
+    { type: 'advanceQuest', questId: 'mq_ironbound_silence', stageId: 'gather_threads' },
     { type: 'transitionMap', mapId: 'alderbrook', spawnId: 'from_inn', fadeMs: 0 },
-    { type: 'fade', direction: 'in', durationMs: 460 },
+    { type: 'fade', direction: 'in', durationMs: 500 },
+    {
+      type: 'spawnActor',
+      actorId: 'mirella_dawn',
+      appearance: MIRELLA_APPEARANCE,
+      tileX: 10,
+      tileY: 10,
+      facing: 'left',
+      mapId: 'alderbrook',
+      assetId: 'npc_mirella',
+    },
+    { type: 'say', speakerId: 'npc_mirella', textKey: 'prologue.mirella.dawn' },
+    { type: 'despawnActor', actorId: 'mirella_dawn' },
+    { type: 'setFact', fact: 'prologue.stage', value: 'complete' },
     { type: 'unlockInput' },
   ],
   skipResolution: {
@@ -157,6 +200,7 @@ export const ALDERBROOK_PROLOGUE_SEQUENCE: SceneSequenceDef = {
       'npc.npc_rowan.met': true,
       'npc.npc_rowan.spoken': true,
     },
+    quests: [{ questId: 'mq_ironbound_silence', stageId: 'gather_threads' }],
     timeOfDay: 'golden_hour',
     mapId: 'alderbrook',
     spawnId: 'from_inn',
