@@ -14,6 +14,7 @@ Read this file first before modifying code. You do **not** need to read the enti
 | [docs/ADDING_CONTENT.md](docs/ADDING_CONTENT.md) | Add a new **DLC Pack**, **Region / Dungeon**, **House / Hobby**, **NPC / Companion**, **Quest**, **Dialogue**, **Item / Rune**, or **Enemy**—includes the mandatory **DLC Pack Spec Template**. |
 | [docs/SPRITE_SYSTEM.md](docs/SPRITE_SYSTEM.md) | Work with the `32×40` layered chibi pixel renderer, gear layers, animations, or custom tiles/props without placeholder art. |
 | [docs/STORY_BIBLE.md](docs/STORY_BIBLE.md) | Write punchy dialogue, environmental clues, open-world life-sim moments, quests, or companion/romance arcs (*Blood & Wine* × *Zelda* × *Fable* × *RDR2* agency). |
+| [docs/WRITING_AND_PLAYTEST_GUARDRAILS.md](docs/WRITING_AND_PLAYTEST_GUARDRAILS.md) | Follow permanent Writer/Producer & Builder rules: zero foreshadowing soup, beat-only cutscene Skip, real NPC agency, honest shop hours, input hygiene, and candid mutual pushback. |
 | [docs/ROADMAP.md](docs/ROADMAP.md) | Check core milestone progress and the **Parked Future DLC Backlog** (planned packs that must NOT be built until requested). |
 
 ---
@@ -97,5 +98,6 @@ npm run build              # Typecheck + production bundle
 - **No Skill Vending Machines:** Never unlock 2+ techniques inside a single conversation or use meta labels like `(Lesson 1)` / `(Lezione 2)`; gate each tier behind a short in-world proof (Entry Proof -> Live Drill -> Field/Reagent Proof -> Vault Capstone).
 - **4-Stat & Combat Discipline:** Strictly `ATK`, `DEF`, `RUNE`, signed `STEALTH` (+ weapon-native burst)—zero `TRAITS` pill rows; enforce sane cooldown floors so abilities/Runes cannot be spammed unconditionally.
 - **Visual Affordances & Styled UI:** Every interactive prop/state change (crouch, shadow, snuffable light, target dummy) must read visually on the canvas; every button must use shared game UI styles (never raw default browser buttons).
+- **Mutual Pushback:** Both Writer/Producer and Builder must push back candidly (1–2 lines + trade-off) whenever a request introduces scope bloat, pacing traps, continuity leaks, or fragile UX—see [docs/WRITING_AND_PLAYTEST_GUARDRAILS.md](docs/WRITING_AND_PLAYTEST_GUARDRAILS.md).
 - **Response Brevity:** Keep all chat replies and final reports under 6 short bullets (concise, scannable, no walls of text).
 - **Mandatory Report Self-Check:** When a task adds or edits maps, encounters, NPCs, combat, or UI, include a brief 3–5 line **Adversarial Playtest Check** in the final summary confirming chokepoint cross-sections, cooldowns, stranger intros, and UI styling.
