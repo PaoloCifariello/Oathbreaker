@@ -27,6 +27,7 @@ export function App() {
   // Keep menus silent and gently low-pass muffle music whenever modals or dialogue are open
   useEffect(() => {
     if (screen !== 'playing') {
+      musicSystem.setRoomMuffled(false);
       musicSystem.setTrack('silent');
     }
   }, [screen]);

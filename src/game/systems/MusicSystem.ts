@@ -29,8 +29,8 @@ export function resolveMusicTrack(
 ): MusicTrackId {
   const isMidnight = timeOfDay === 'night' || prologueStage === 'night_pursuit';
 
-  // Taverns (*_inn_int) play warm 3/4 waltz when lively, or tense night_mystery when empty at midnight
-  if (map.id.endsWith('_inn_int')) {
+  // Taverns (*_inn_int & *_inn_upstairs_int) play warm 3/4 waltz when lively, or tense night_mystery at midnight
+  if (map.id.endsWith('_inn_int') || map.id.endsWith('_inn_upstairs_int')) {
     return isMidnight ? 'night_mystery' : 'tavern_hearth';
   }
   if (isMidnight) {
@@ -115,7 +115,8 @@ class AtmosphericMusicSystem {
   private desiredTrack: MusicTrackId = 'silent';
   private activeSlot: ActiveTrackSlot | null = null;
   private runSeq = 1;
-  private muffled = false;
+  private uiMuffled = false;
+  private roomMuffled = false;
   private musicLevel = audioSystem.getSettings().music;
 
   constructor() {
@@ -152,12 +153,24 @@ class AtmosphericMusicSystem {
   }
 
   setMuffled(muffled: boolean): void {
-    if (this.muffled === muffled) return;
-    this.muffled = muffled;
+    if (this.uiMuffled === muffled) return;
+    this.uiMuffled = muffled;
+    this.syncMuffleFilter();
+  }
+
+  /** Applies diegetic room acoustics muffling (e.g. tavern music heard through upstairs floorboards). */
+  setRoomMuffled(muffled: boolean): void {
+    if (this.roomMuffled === muffled) return;
+    this.roomMuffled = muffled;
+    this.syncMuffleFilter();
+  }
+
+  private syncMuffleFilter(): void {
     if (!this.boundCtx || !this.muffleFilter) return;
+    const isMuffled = this.uiMuffled || this.roomMuffled;
     const now = this.boundCtx.currentTime;
     this.muffleFilter.frequency.setTargetAtTime(
-      muffled ? MUFFLE_CLOSED_HZ : MUFFLE_OPEN_HZ,
+      isMuffled ? MUFFLE_CLOSED_HZ : MUFFLE_OPEN_HZ,
       now,
       0.14,
     );
@@ -172,7 +185,8 @@ class AtmosphericMusicSystem {
       const filter = shared.ctx.createBiquadFilter();
       filter.type = 'lowpass';
       filter.Q.value = 0.7;
-      filter.frequency.value = this.muffled ? MUFFLE_CLOSED_HZ : MUFFLE_OPEN_HZ;
+      filter.frequency.value =
+        this.uiMuffled || this.roomMuffled ? MUFFLE_CLOSED_HZ : MUFFLE_OPEN_HZ;
 
       const bus = shared.ctx.createGain();
       bus.gain.value = this.musicLevel;

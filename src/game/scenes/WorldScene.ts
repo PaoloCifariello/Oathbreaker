@@ -545,11 +545,16 @@ export class WorldScene extends Phaser.Scene {
   private syncMusicTrack(): void {
     const st = useGameStore.getState();
     if (st.screen !== 'playing') {
+      musicSystem.setRoomMuffled(false);
       musicSystem.setTrack('silent');
       return;
     }
     const stage = st.getLiveFacts()['prologue.stage'];
-    musicSystem.setTrack(resolveMusicTrack(this.mapDef, st.timeOfDay, stage));
+    const track = resolveMusicTrack(this.mapDef, st.timeOfDay, stage);
+    const isUpstairsTavern =
+      this.mapDef.id.endsWith('_inn_upstairs_int') && track === 'tavern_hearth';
+    musicSystem.setRoomMuffled(isUpstairsTavern);
+    musicSystem.setTrack(track);
   }
 
   private reconcileConditionalNpcs(tod: TimeOfDay) {
