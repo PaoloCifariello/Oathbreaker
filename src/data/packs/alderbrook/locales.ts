@@ -181,7 +181,7 @@ export const ALDERBROOK_LOCALES = {
       'dlg.rowan.intro.c1': 'You haven\'t slept since dawn. Let me look inside so you don\'t carry this alone.',
       'dlg.rowan.intro.c2': 'I\'ll leave you to your vigil for now.',
       'dlg.rowan.intro_shinobi':
-        '"Easy with that face-wrap, {playerName}—folk are jumpy since Haldor died behind a barred door. No one passed these stairs."',
+        '"Easy with that face-wrap--folk are jumpy since Haldor died behind a barred door. No one passed these stairs."',
       'dlg.rowan.intro_shinobi.c0': 'Unbar the door, Rowan. A stealthy eye might spot what guards missed.',
       'dlg.rowan.intro_shinobi.c1': 'You haven\'t slept since dawn. Let me help carry this.',
       'dlg.rowan.intro_spellsword':
@@ -207,8 +207,8 @@ export const ALDERBROOK_LOCALES = {
       // DIALOGUES — SERA VANCE
       // -----------------------------------------------------------------------
       'dlg.sera.first_meet': {
-        m: 'She flips a tarnished silver coin. "New boots, sharp gaze—you\'re not just passing through Alderbrook, {playerName}, are you, lad?"',
-        f: 'She flips a tarnished silver coin. "New boots, sharp gaze—you\'re not just passing through Alderbrook, {playerName}, are you, girl?"',
+        m: 'She flips a tarnished silver coin. "New boots, sharp gaze—you\'re not just passing through Alderbrook, are you, lad?"',
+        f: 'She flips a tarnished silver coin. "New boots, sharp gaze—you\'re not just passing through Alderbrook, are you, girl?"',
       },
       'dlg.sera.first_meet.c0': 'The crest on that silver coin has been chiselled clean off.',
       'dlg.sera.first_meet.c1': 'Careful—flattery like that might make me think you want company.',
@@ -334,7 +334,7 @@ export const ALDERBROOK_LOCALES = {
       'dlg.corin.tip.c0': 'Let\'s see your gear and cider.',
       'dlg.corin.tip.c1': 'Good to know, Corin.',
       'dlg.corin.return_shop':
-        '"Dye vat\'s warm and shelves are stocked, {playerName}. Care to browse?"',
+        '"Dye vat\'s warm and shelves are stocked. Care to browse?"',
       'dlg.corin.open_shop': 'Open Outfitter & Dye Vat',
       'dlg.corin.return_shop.c1': 'Just passing through.',
 
@@ -665,8 +665,8 @@ export const ALDERBROOK_LOCALES = {
       'dlg.rowan.intro.c1': 'Non dormi dall\'alba. Lasciami guardare dentro, non devi reggere tutto da solo.',
       'dlg.rowan.intro.c2': 'Ti lascio alla tua veglia per ora.',
       'dlg.rowan.intro_shinobi': {
-        m: '"Calma con quel volto coperto, {playerName}—siamo tesi dopo la morte di Haldor. Nessuno è passato di qui."',
-        f: '"Calma con quel volto coperto, {playerName}—siamo tesi dopo la morte di Haldor. Nessuno è passato di qui."',
+        m: '"Calma con quel volto coperto--siamo tesi dopo la morte di Haldor. Nessuno è passato di qui."',
+        f: '"Calma con quel volto coperto--siamo tesi dopo la morte di Haldor. Nessuno è passato di qui."',
       },
       'dlg.rowan.intro_shinobi.c0': 'Togli la sbarra, Rowan. Un occhio furtivo nota ciò che sfugge alle guardie.',
       'dlg.rowan.intro_shinobi.c1': 'Non dormi dall\'alba. Lascia che ti aiuti a portare questo peso.',
@@ -774,8 +774,8 @@ export const ALDERBROOK_LOCALES = {
       // DIALOGUES — MIRELLA
       // -----------------------------------------------------------------------
       'dlg.mirella.intro': {
-        m: '"Benvenuto al Paiolo di Rame, {playerName}. Lo stufato è caldo dentro e le dicerie sono gratis se chiedi bene."',
-        f: '"Benvenuta al Paiolo di Rame, {playerName}. Lo stufato è caldo dentro e le dicerie sono gratis se chiedi bene."',
+        m: '"Benvenuto al Paiolo di Rame. Lo stufato è caldo dentro e le dicerie sono gratis se chiedi bene."',
+        f: '"Benvenuta al Paiolo di Rame. Lo stufato è caldo dentro e le dicerie sono gratis se chiedi bene."',
       },
       'dlg.mirella.intro.c0': 'Chi ha preso stanza poco prima della morte di Sir Haldor?',
       'dlg.mirella.intro.c1': 'Chi ha l\'atto del cottage vuoto in Via degli Aceri?',
@@ -841,8 +841,8 @@ export const ALDERBROOK_LOCALES = {
       'dlg.corin.tip.c0': 'Fammi vedere i tuoi abiti e il sidro.',
       'dlg.corin.tip.c1': 'Buono a sapersi, Corin.',
       'dlg.corin.return_shop': {
-        m: '"La tinozza è calda e gli scaffali sono pieni, {playerName}. Benvenuto—vuoi dare un\'occhiata?"',
-        f: '"La tinozza è calda e gli scaffali sono pieni, {playerName}. Benvenuta—vuoi dare un\'occhiata?"',
+        m: '"La tinozza è calda e gli scaffali sono pieni. Benvenuto—vuoi dare un\'occhiata?"',
+        f: '"La tinozza è calda e gli scaffali sono pieni. Benvenuta—vuoi dare un\'occhiata?"',
       },
       'dlg.corin.open_shop': 'Apri Sartoria e Tintoria',
       'dlg.corin.return_shop.c1': 'Ero solo di passaggio.',

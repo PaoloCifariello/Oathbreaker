@@ -643,12 +643,9 @@ for (const rule of allRules) {
   if (rule.isFollowupNode) continue;
   if (!localeUsesPlayerName(rule.textKey)) continue;
   if (hasFamiliarityPredicate(rule.when)) continue;
-  const msg = `[PSYCHIC_STRANGER] Rule "${rule.id}" (${rule.packId ?? 'unknown'}) interpolates {playerName} without a met/familiarity/quest condition.`;
-  if (rule.packId === 'alderbrook') {
-    warn(msg);
-  } else {
-    err(msg);
-  }
+  err(
+    `[PSYCHIC_STRANGER] Rule "${rule.id}" (${rule.packId ?? 'unknown'}) interpolates {playerName} without a met/familiarity/quest condition.`,
+  );
 }
 
 for (const npc of Object.values(NPC_REGISTRY)) {
