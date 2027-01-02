@@ -96,6 +96,14 @@ export const ALDERBROOK_LOCALES = {
       'prologue.choice.checkin_tab': '"Pockets are light--can we settle up in the morning?"',
       'prologue.mirella.checkin_2': 'Been busy since the hills rumbled Tuesday--half the road thinks there\'s old silver up north. Your room\'s down the hall.',
 
+      // Prologue Beat 2 (Midnight Break-In & Bridge Chase)
+      'prologue.caption.night': 'Past midnight. Glass shatters across the square.',
+      'prologue.obj.night_step_out': 'Step outside to see what broke',
+      'prologue.obj.night_chase': 'Follow the cloaked runner to the bridge',
+      'prologue.runner.bridge': 'Wrong night to stay awake.',
+      'prologue.rowan.midnight': 'Hey--you! Did someone drop from the watchtower? Sir Haldor\'s door is bolted from inside--he won\'t answer!',
+      'prologue.night.stay_square': 'The hooded runner bolted for the brook bridge--don\'t lose them.',
+
       // The Copper Kettle Tavern Actions, Rooms & Regulars
       'mirella.rent_room': 'Rent The Amber Room for the night (3g)',
       'mirella.rent_room_ok': 'Amber Room\'s aired out, key\'s in the latch. Sleep tight.',
@@ -550,6 +558,14 @@ export const ALDERBROOK_LOCALES = {
       'prologue.choice.checkin_dry': 'Paga 3g -- "Bel via vai per un borgo piccolo."',
       'prologue.choice.checkin_tab': '"Ho le tasche leggere: regoliamo domattina?"',
       'prologue.mirella.checkin_2': 'Pieno da quando le colline hanno tremato martedì: mezzo mondo cerca argento vecchio a nord. La tua stanza è in fondo.',
+
+      // Prologue Beat 2 (Midnight Break-In & Bridge Chase)
+      'prologue.caption.night': 'Oltre mezzanotte. Vetri in frantumi oltre la piazza.',
+      'prologue.obj.night_step_out': 'Esci in piazza a vedere cos\'è successo',
+      'prologue.obj.night_chase': 'Insegui la figura incappucciata verso il ponte',
+      'prologue.runner.bridge': { m: 'Notte sbagliata per restare sveglio.', f: 'Notte sbagliata per restare sveglia.' },
+      'prologue.rowan.midnight': 'Ehi, tu! Qualcuno è sceso dalla torre? La porta di Ser Haldor è sbarrata da dentro... non risponde!',
+      'prologue.night.stay_square': 'La figura incappucciata è corsa verso il ponte sul ruscello: non perderla.',
 
       // The Copper Kettle Tavern Actions, Rooms & Regulars
       'mirella.rent_room': 'Affitta la Stanza d\'Ambra per la notte (3g)',

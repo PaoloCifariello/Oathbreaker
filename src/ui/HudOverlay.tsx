@@ -54,6 +54,7 @@ export function HudOverlay() {
   const closeExamine = useGameStore((s) => s.closeExamine);
   const saveToLocal = useGameStore((s) => s.saveToLocal);
   const startDevPlayPrologue = useGameStore((s) => s.startDevPlayPrologue);
+  const startDevJumpMidnight = useGameStore((s) => s.startDevJumpMidnight);
 
   const [trackerTucked, setTrackerTucked] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
@@ -413,6 +414,19 @@ export function HudOverlay() {
                     }}
                   >
                     ☾ {t('creator.devPlayPrologue')}
+                  </button>
+                  <button
+                    type="button"
+                    className="popover-save-btn"
+                    onMouseEnter={() => audioSystem.playUiHover()}
+                    onMouseDown={keepCanvasFocus}
+                    onClick={() => {
+                      audioSystem.playUiBlip();
+                      setSettingsOpen(false);
+                      startDevJumpMidnight();
+                    }}
+                  >
+                    ✦ {t('creator.devJumpMidnight')}
                   </button>
                 </>
               )}

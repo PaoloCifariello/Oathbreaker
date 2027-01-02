@@ -287,6 +287,10 @@ export interface DoorPortalDef {
   closedDuringPhases?: TimeOfDay[];
   /** Localized examine copy shown when attempting entry during closedDuringPhases */
   closedTextKey?: string;
+  /** Optional Fact Blackboard predicates that temporarily block entering this door */
+  blockedWhen?: FactPredicate[];
+  /** Localized examine copy shown when blockedWhen evaluates to true */
+  blockedTextKey?: string;
 }
 
 export interface BuildingDef {

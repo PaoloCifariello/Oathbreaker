@@ -34,6 +34,7 @@ export function CharacterCreator() {
   const setStarterTunicColor = useGameStore((s) => s.setStarterTunicColor);
   const beginAdventure = useGameStore((s) => s.beginAdventure);
   const startDevPlayPrologue = useGameStore((s) => s.startDevPlayPrologue);
+  const startDevJumpMidnight = useGameStore((s) => s.startDevJumpMidnight);
   const startDevPostVault1 = useGameStore((s) => s.startDevPostVault1);
   const startDevShadowCellar = useGameStore((s) => s.startDevShadowCellar);
   const startDevSaltwoodCoast = useGameStore((s) => s.startDevSaltwoodCoast);
@@ -388,6 +389,14 @@ export function CharacterCreator() {
                     onClick={() => startDevPlayPrologue()}
                   >
                     ☾ {t('creator.devPlayPrologue')}
+                  </button>
+                  <button
+                    type="button"
+                    className="btn-dev-jump"
+                    title="Jump straight to Prologue Beat 2 (Midnight Break-In & Bridge Chase) in an isolated dev session"
+                    onClick={() => startDevJumpMidnight()}
+                  >
+                    ✦ {t('creator.devJumpMidnight')}
                   </button>
                   <button
                     type="button"

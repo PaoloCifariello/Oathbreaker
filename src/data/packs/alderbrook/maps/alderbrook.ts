@@ -127,6 +127,8 @@ export const ALDERBROOK_MAP: MapDefinition = {
       doorPortal: {
         targetMapId: 'alderbrook_inn_int',
         targetSpawnId: 'entry',
+        blockedWhen: [{ fact: 'prologue.stage', op: 'eq', value: 'night_pursuit' }],
+        blockedTextKey: 'prologue.night.stay_square',
       },
     },
     {
@@ -694,6 +696,8 @@ export const ALDERBROOK_MAP: MapDefinition = {
       label: 'Alderbrook Hills (Old Mill Trail)',
       targetMapId: 'alderbrook_hills',
       targetSpawnId: 'from_alderbrook',
+      blockedWhen: [{ fact: 'prologue.stage', op: 'eq', value: 'night_pursuit' }],
+      blockedTextKey: 'prologue.night.stay_square',
     },
     {
       id: 'portal_east_coastal_road',
@@ -704,6 +708,8 @@ export const ALDERBROOK_MAP: MapDefinition = {
       label: 'Saltwood Cliff Road (East Coast)',
       targetMapId: 'saltwood_cliff_road',
       targetSpawnId: 'west_crossroads',
+      blockedWhen: [{ fact: 'prologue.stage', op: 'eq', value: 'night_pursuit' }],
+      blockedTextKey: 'prologue.night.stay_square',
     },
   ],
 };

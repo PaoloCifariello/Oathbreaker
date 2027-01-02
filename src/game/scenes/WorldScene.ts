@@ -838,6 +838,11 @@ export class WorldScene extends Phaser.Scene {
           onInteract: () => {
             const st = useGameStore.getState();
             const bName = this.tr(`bldg.${b.id}.name`, b.name);
+            if (dp.blockedWhen && evaluateWhen(dp.blockedWhen, st.getLiveFacts())) {
+              audioSystem.playUiBlip();
+              st.showExamine(bName, this.tr(dp.blockedTextKey ?? 'door.lockedDefault'));
+              return;
+            }
             if (this.isClosedForTimePhase(dp.closedDuringPhases)) {
               audioSystem.playUiBlip();
               st.showExamine(bName, this.tr(dp.closedTextKey ?? 'door.lockedDefault'));
