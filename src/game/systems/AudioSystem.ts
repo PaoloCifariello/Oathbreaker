@@ -42,7 +42,10 @@ export type NamedAudioEvent =
   | 'guard_suspicious'
   | 'guard_alert'
   | 'cider_pour'
-  | 'lute_pluck';
+  | 'lute_pluck'
+  | 'window_shatter'
+  | 'smoke_bomb'
+  | 'bell_toll';
 
 export type CombatAudioKind =
   | 'windup_bow'
@@ -1051,6 +1054,35 @@ class ProceduralAudioSystem {
         this.playTone(root, root * 0.996, 0.26, 'triangle', 0.022, 0, 'ambience');
         this.playTone(root * 2, root * 1.99, 0.12, 'sine', 0.01, 0, 'ambience');
         this.playTone(fifth, fifth * 0.996, 0.28, 'triangle', 0.018, 0.22, 'ambience');
+        break;
+      }
+      case 'window_shatter': {
+        // Sharp window-pane fracture + cascading crystalline glass shards
+        this.playNoise(3400, 1.4, 0.14, 0.09, 'highpass', 0);
+        this.playNoise(1950, 1.8, 0.22, 0.065, 'bandpass', 0.02, false, 'sfx', 950);
+        this.playTone(210, 78, 0.12, 'triangle', 0.06, 0);
+        const shards = [2150, 3180, 2640, 3890, 2940, 4220];
+        shards.forEach((f, idx) => {
+          const j = this.jitter(0.08);
+          this.playTone(f * j, f * 0.84 * j, 0.085, 'triangle', 0.04, 0.03 + idx * 0.045);
+        });
+        break;
+      }
+      case 'smoke_bomb': {
+        // Crisp alchemical pop + dense swirling shadow-smoke hiss
+        this.playTone(195, 54, 0.16, 'sine', 0.09, 0);
+        this.playNoise(2600, 1.6, 0.06, 0.065, 'bandpass', 0);
+        this.playNoise(1020, 0.85, 0.42, 0.085, 'lowpass', 0.015, true, 'sfx', 240);
+        this.playTone(340, 145, 0.26, 'triangle', 0.03, 0.03);
+        break;
+      }
+      case 'bell_toll': {
+        // Deep resonant bronze watchtower bell toll with metallic overtones
+        this.playTone(220, 218, 1.25, 'sine', 0.075, 0);
+        this.playTone(261.63, 259, 0.95, 'triangle', 0.042, 0);
+        this.playTone(330, 327, 0.82, 'sine', 0.038, 0.01);
+        this.playTone(660, 648, 0.35, 'triangle', 0.03, 0);
+        this.playNoise(1600, 3.0, 0.05, 0.035, 'bandpass', 0);
         break;
       }
     }

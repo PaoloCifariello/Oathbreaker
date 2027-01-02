@@ -504,7 +504,14 @@ for (const seq of getAllSceneSequences()) {
       if (step.onMapId && !MAP_REGISTRY[step.onMapId]) {
         err(`[BROKEN_SCENE_MAP] ${stCtx}: onMapId "${step.onMapId}" not found.`);
       }
+      if (step.onTileRect && !MAP_REGISTRY[step.onTileRect.mapId]) {
+        err(`[BROKEN_SCENE_MAP] ${stCtx}: onTileRect.mapId "${step.onTileRect.mapId}" not found.`);
+      }
       if (step.onFact) checkFactPrefix(step.onFact.fact, `${stCtx}.onFact`);
+    } else if (step.type === 'spawnActor') {
+      if (step.mapId && !MAP_REGISTRY[step.mapId]) {
+        err(`[BROKEN_SCENE_MAP] ${stCtx}: spawnActor.mapId "${step.mapId}" not found.`);
+      }
     } else if (step.type === 'transitionMap') {
       const dest = MAP_REGISTRY[step.mapId];
       if (!dest) {
@@ -514,6 +521,14 @@ for (const seq of getAllSceneSequences()) {
       }
     }
   });
+}
+
+for (const map of Object.values(MAP_REGISTRY)) {
+  for (const portal of map.portals) {
+    if (portal.blockedTextKey) {
+      checkLocaleKey(portal.blockedTextKey, `Map "${map.id}".portal("${portal.id}").blockedTextKey`);
+    }
+  }
 }
 
 // =============================================================================

@@ -33,6 +33,8 @@ import {
 import {
   SceneDirectorRunner,
   type ActiveSceneUiState,
+  type SceneStartOptions,
+  type SceneStep,
 } from '@/systems/sceneDirector';
 import {
   createDefaultWorldMapSaveState,
@@ -221,6 +223,7 @@ export interface GameState {
   chooseSceneOption: (choiceIndex: number) => void;
   skipActiveScene: () => void;
   notifyWorldSceneReady: (mapId: string) => void;
+  notifyPlayerTile: (mapId: string, tileX: number, tileY: number) => void;
   toggleAudioMute: (showToast?: boolean) => void;
   setAudioSettings: (patch: Partial<AudioSettings>) => void;
   setNearbyPrompt: (prompt: NearbyPrompt | null) => void;
@@ -343,7 +346,12 @@ function hydratePaletteIndex(raw: unknown, allowed: readonly number[], fallback:
 
 let toastSeq = 1;
 let itemSeq = 100;
-let pendingSceneStart: { sequenceId: string; resumeAwaitTrigger?: boolean } | null = null;
+let pendingSceneStart: {
+  sequenceId: string;
+  resumeAwaitTrigger?: boolean;
+  stepPredicate?: (step: SceneStep, index: number) => boolean;
+  startOpts?: SceneStartOptions;
+} | null = null;
 
 function buildDefaultPackStates(): Record<string, Record<string, unknown>> {
   const out: Record<string, Record<string, unknown>> = {};
@@ -497,6 +505,24 @@ export const useGameStore = create<GameState>((set, get) => {
     cancelCamera: () => {
       gameEvents.emit('scene:cancelCamera', {});
     },
+    spawnActor: (cmd) => {
+      gameEvents.emit('scene:spawnActor', cmd);
+    },
+    despawnActor: (actorId) => {
+      gameEvents.emit('scene:despawnActor', { actorId });
+    },
+    moveActor: (cmd) => {
+      gameEvents.emit('scene:moveActor', cmd);
+    },
+    snapActiveActorMoves: () => {
+      gameEvents.emit('scene:snapActorMoves', {});
+    },
+    clearActors: () => {
+      gameEvents.emit('scene:clearActors', {});
+    },
+    playFx: (fx, tileX, tileY) => {
+      gameEvents.emit('scene:playFx', { fx, tileX, tileY });
+    },
     onUiStateChange: (activeScene) => {
       set({ activeScene });
     },
@@ -504,6 +530,10 @@ export const useGameStore = create<GameState>((set, get) => {
 
   gameEvents.on('scene:panComplete', () => {
     sceneDirector.notifyCameraPanDone();
+  });
+
+  gameEvents.on('scene:actorMoveComplete', ({ actorId }) => {
+    sceneDirector.notifyActorMoveDone(actorId);
   });
 
   return {
@@ -1337,15 +1367,23 @@ export const useGameStore = create<GameState>((set, get) => {
       if (pendingSceneStart) {
         const next = pendingSceneStart;
         pendingSceneStart = null;
-        if (next.resumeAwaitTrigger) {
+        if (next.stepPredicate) {
+          sceneDirector.startFromPredicate(next.sequenceId, next.stepPredicate, next.startOpts);
+        } else if (next.resumeAwaitTrigger) {
           sceneDirector.resumeAtAwaitTrigger(next.sequenceId);
         } else {
-          sceneDirector.start(next.sequenceId);
+          sceneDirector.start(next.sequenceId, 0, next.startOpts);
         }
         return;
       }
       if (sceneDirector.isRunning()) {
         sceneDirector.notifyMapEntered(mapId);
+      }
+    },
+
+    notifyPlayerTile: (mapId, tileX, tileY) => {
+      if (sceneDirector.isRunning()) {
+        sceneDirector.notifyPlayerTile(mapId, tileX, tileY);
       }
     },
 

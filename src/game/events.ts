@@ -1,4 +1,9 @@
-import type { SceneCameraTarget } from '@/systems/sceneDirector';
+import type {
+  SceneCameraTarget,
+  SceneFxKind,
+  SceneMoveActorCmd,
+  SceneSpawnActorCmd,
+} from '@/systems/sceneDirector';
 import type { AbilityVfxTier, CharacterAppearance, RuneElement, TimeOfDay } from '@/types/game';
 
 type EventMap = {
@@ -9,6 +14,13 @@ type EventMap = {
   'scene:panCamera': { target: SceneCameraTarget; durationMs: number; snap?: boolean };
   'scene:panComplete': Record<string, never>;
   'scene:cancelCamera': Record<string, never>;
+  'scene:spawnActor': SceneSpawnActorCmd;
+  'scene:despawnActor': { actorId: string };
+  'scene:moveActor': SceneMoveActorCmd;
+  'scene:actorMoveComplete': { actorId: string };
+  'scene:snapActorMoves': Record<string, never>;
+  'scene:clearActors': Record<string, never>;
+  'scene:playFx': { fx: SceneFxKind; tileX?: number; tileY?: number };
   'action:runeCast': { element: Exclude<RuneElement, 'none'>; x: number; y: number; dx: number; dy: number };
   'action:shadowEcho': { x: number; y: number; durationMs: number };
   'ability:triggerSlot': { slotIndex: 0 | 1 | 2 };

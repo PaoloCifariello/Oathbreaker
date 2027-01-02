@@ -4,6 +4,7 @@ import { ensureCharacterSheet } from '@/game/art/characterCompositor';
 import { bakeAutotiledGround, ensureBuildingTexture, TILE_SIZE } from '@/game/art/tilesetBuilder';
 import { gameEvents } from '@/game/events';
 import { AmbientBarkSystem } from '@/game/scene/AmbientBarkSystem';
+import { SceneActorBridge } from '@/game/scene/SceneActorBridge';
 import { SceneCameraBridge } from '@/game/scene/SceneCameraBridge';
 import { WorldStealthOverlay } from '@/game/scene/stealthOverlay';
 import { ActionCombatSystem, type StealthLanternTarget, type StealthOccluderRect, type TrainingDummyTarget } from '@/game/systems/ActionCombatSystem';
@@ -87,6 +88,9 @@ export class WorldScene extends Phaser.Scene {
   private npcSystem!: NpcSystem;
   private ambientBarkSystem!: AmbientBarkSystem;
   private sceneCameraBridge!: SceneCameraBridge;
+  private sceneActorBridge!: SceneActorBridge;
+  private lastPlayerTileX = -1;
+  private lastPlayerTileY = -1;
   private combatSystem!: ActionCombatSystem;
   private puzzleSystem!: PuzzleSystem;
   private staticColliders!: Phaser.Physics.Arcade.StaticGroup;
@@ -132,6 +136,8 @@ export class WorldScene extends Phaser.Scene {
     this.innMugsThisVisit = 0;
     this.tipsySwayRemainingMs = 0;
     this.tipsySwayPhase = 0;
+    this.lastPlayerTileX = -1;
+    this.lastPlayerTileY = -1;
     this.baseCameraZoom = 3;
 
     this.ensurePackFxTextures();
@@ -369,6 +375,7 @@ export class WorldScene extends Phaser.Scene {
       worldW,
       worldH,
     );
+    this.sceneActorBridge = new SceneActorBridge(this, map.id);
     const applyCameraLayout = () => {
       if (map.isInterior) {
         const zoom = 3;
@@ -553,6 +560,7 @@ export class WorldScene extends Phaser.Scene {
       this.unsubEvents.forEach((fn) => fn());
       this.unsubEvents = [];
       this.sceneCameraBridge.destroy();
+      this.sceneActorBridge.destroy();
       this.ambientBarkSystem.destroy();
       this.combatSystem.destroy();
     });
@@ -1379,6 +1387,8 @@ export class WorldScene extends Phaser.Scene {
   private clearTipsySway(): void {
     this.tipsySwayRemainingMs = 0;
     this.tipsySwayPhase = 0;
+    this.lastPlayerTileX = -1;
+    this.lastPlayerTileY = -1;
     const cam = this.cameras?.main;
     if (cam) {
       cam.setRotation(0);
@@ -1519,6 +1529,7 @@ export class WorldScene extends Phaser.Scene {
     const effectiveTime = this.resolveEffectiveTimeOfDay(this.mapDef, store.timeOfDay);
     this.lighting.update(time);
     this.ambiance.update(time, delta, this.player.x, this.player.y, effectiveTime);
+    this.sceneActorBridge.update(delta);
     this.npcSystem.update(
       time,
       delta,
@@ -1581,6 +1592,8 @@ export class WorldScene extends Phaser.Scene {
     if (this.wasLocked) {
       this.wasLocked = false;
       this.postUnlockInputGraceMs = 150;
+      this.lastPlayerTileX = -1;
+      this.lastPlayerTileY = -1;
       this.flushActionKeys();
     }
     if (this.postUnlockInputGraceMs > 0) {
@@ -1724,6 +1737,21 @@ export class WorldScene extends Phaser.Scene {
 
     // Crisp Y-sorting depth
     this.player.setDepth(this.player.y);
+
+    // Notify SceneDirector on tile-boundary crossings for playable onTileRect awaits
+    if (store.activeScene && !store.activeScene.inputLocked) {
+      const pTileX = Math.floor(this.player.x / TILE_SIZE);
+      const pTileY = Math.floor(this.player.y / TILE_SIZE);
+      if (pTileX !== this.lastPlayerTileX || pTileY !== this.lastPlayerTileY) {
+        this.lastPlayerTileX = pTileX;
+        this.lastPlayerTileY = pTileY;
+        store.notifyPlayerTile(this.mapDef.id, pTileX, pTileY);
+        if (useGameStore.getState().isWorldInputLocked()) {
+          this.player.setVelocity(0, 0);
+          return;
+        }
+      }
+    }
 
     // Check seamless map portals when walking across a trail boundary
     if (this.portalCooldown <= 0) {

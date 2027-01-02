@@ -1,4 +1,5 @@
 import { MAP_REGISTRY } from '@/data/registries';
+import { getAllSceneSequences } from '@/systems/sceneDirector';
 import type { GroundTileType, MapDefinition } from '@/types/game';
 
 const IMPASSABLE_TILES = new Set<GroundTileType>([
@@ -221,6 +222,93 @@ export function validateWorldSpatial(
           pr.portalOnInteract.targetMapId,
           pr.portalOnInteract.targetSpawnId,
         );
+      }
+    }
+  }
+
+  // Validate SceneDirector actor spawns & waypoint movement paths against map walkability
+  for (const seq of getAllSceneSequences()) {
+    const actorState = new Map<string, { mapId: string; x: number; y: number }>();
+    let activeMapId: string | undefined;
+
+    for (const step of seq.steps) {
+      if (step.type === 'transitionMap') {
+        activeMapId = step.mapId;
+      } else if (step.type === 'awaitTrigger' && step.onMapId) {
+        activeMapId = step.onMapId;
+      } else if (step.type === 'spawnActor') {
+        const mapId = step.mapId ?? activeMapId;
+        if (!mapId) continue;
+        const map = maps[mapId];
+        if (!map) {
+          errors.push(`[SCENE_ACTOR_MAP] Scene "${seq.id}" actor "${step.actorId}" references unknown map "${mapId}".`);
+          continue;
+        }
+        actorState.set(step.actorId, { mapId, x: step.tileX, y: step.tileY });
+        const checkSceneTile = (label: string, tx: number, ty: number) => {
+          entitiesChecked += 1;
+          if (!isInBounds(map, tx, ty)) {
+            errors.push(`[OUT_OF_BOUNDS] Scene "${seq.id}" ${label} at (${tx},${ty}) on "${mapId}" is out of bounds.`);
+            return;
+          }
+          const tile = tileAt(map, tx, ty);
+          if (tile && IMPASSABLE_TILES.has(tile)) {
+            errors.push(`[IMPASSABLE_TILE] Scene "${seq.id}" ${label} at (${tx},${ty}) on "${mapId}" sits on impassable tile "${tile}".`);
+          }
+          for (const pr of map.props) {
+            if (pr.solid && pr.tileX === tx && pr.tileY === ty) {
+              errors.push(`[PROP_COLLISION] Scene "${seq.id}" ${label} at (${tx},${ty}) on "${mapId}" overlaps solid prop "${pr.id}".`);
+            }
+          }
+          for (const b of map.buildings) {
+            if (tx >= b.tileX && tx < b.tileX + b.tileW && ty >= b.tileY && ty < b.tileY + b.tileH) {
+              errors.push(`[BUILDING_OVERLAP] Scene "${seq.id}" ${label} at (${tx},${ty}) on "${mapId}" sits inside building "${b.id}".`);
+            }
+          }
+        };
+        checkSceneTile(`actor "${step.actorId}" spawn`, step.tileX, step.tileY);
+      } else if (step.type === 'moveActor') {
+        const st = actorState.get(step.actorId);
+        if (!st) continue;
+        const map = maps[st.mapId];
+        if (!map) continue;
+        let curX = st.x;
+        let curY = st.y;
+        const checkSegTile = (tx: number, ty: number) => {
+          entitiesChecked += 1;
+          if (!isInBounds(map, tx, ty)) {
+            errors.push(`[OUT_OF_BOUNDS] Scene "${seq.id}" actor "${step.actorId}" path (${tx},${ty}) on "${st.mapId}" is out of bounds.`);
+            return;
+          }
+          const tile = tileAt(map, tx, ty);
+          if (tile && IMPASSABLE_TILES.has(tile)) {
+            errors.push(`[IMPASSABLE_TILE] Scene "${seq.id}" actor "${step.actorId}" path (${tx},${ty}) on "${st.mapId}" clips impassable tile "${tile}".`);
+          }
+          for (const pr of map.props) {
+            if (pr.solid && pr.tileX === tx && pr.tileY === ty) {
+              errors.push(`[PROP_COLLISION] Scene "${seq.id}" actor "${step.actorId}" path (${tx},${ty}) on "${st.mapId}" clips solid prop "${pr.id}".`);
+            }
+          }
+          for (const b of map.buildings) {
+            if (tx >= b.tileX && tx < b.tileX + b.tileW && ty >= b.tileY && ty < b.tileY + b.tileH) {
+              errors.push(`[BUILDING_OVERLAP] Scene "${seq.id}" actor "${step.actorId}" path (${tx},${ty}) on "${st.mapId}" clips building "${b.id}".`);
+            }
+          }
+        };
+        for (const wp of step.waypoints) {
+          const stepsCount = Math.max(Math.abs(wp.tileX - curX), Math.abs(wp.tileY - curY));
+          for (let s = 1; s <= stepsCount; s++) {
+            const tx = Math.round(curX + ((wp.tileX - curX) * s) / stepsCount);
+            const ty = Math.round(curY + ((wp.tileY - curY) * s) / stepsCount);
+            checkSegTile(tx, ty);
+          }
+          curX = wp.tileX;
+          curY = wp.tileY;
+        }
+        st.x = curX;
+        st.y = curY;
+      } else if (step.type === 'despawnActor') {
+        actorState.delete(step.actorId);
       }
     }
   }

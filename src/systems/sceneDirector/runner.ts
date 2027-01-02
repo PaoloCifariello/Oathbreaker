@@ -4,12 +4,17 @@ import type {
   ActiveSceneUiState,
   SceneDirectorHost,
   SceneSequenceDef,
+  SceneStartOptions,
   SceneStep,
+  SceneTileRect,
 } from './types';
+
+const DEFAULT_ACTOR_SPEED_PX = 110;
 
 /**
  * Deterministic, pack-agnostic SceneDirector state machine.
- * Owns step progression, timers, cross-map awaits, and atomic 1-click Skip recovery.
+ * Owns step progression, timers, actor choreography, cross-map/tile-rect awaits,
+ * and beat-only Skip recovery that never skips playable gameplay.
  */
 export class SceneDirectorRunner {
   private host: SceneDirectorHost;
@@ -20,8 +25,14 @@ export class SceneDirectorRunner {
   private awaiting:
     | null
     | { kind: 'fade' | 'pan' | 'caption' | 'say' }
+    | { kind: 'actorMove'; actorId: string }
     | { kind: 'transitionMap'; mapId: string }
-    | { kind: 'trigger'; onMapId?: string; onFact?: { fact: string; value: FactValue } } = null;
+    | {
+        kind: 'trigger';
+        onMapId?: string;
+        onFact?: { fact: string; value: FactValue };
+        onTileRect?: SceneTileRect;
+      } = null;
 
   constructor(host: SceneDirectorHost) {
     this.host = host;
@@ -35,7 +46,7 @@ export class SceneDirectorRunner {
     return this.uiState;
   }
 
-  start(sequenceId: string, startIndex = 0): boolean {
+  start(sequenceId: string, startIndex = 0, opts?: SceneStartOptions): boolean {
     const seq = getSceneSequence(sequenceId);
     if (!seq || seq.steps.length === 0) return false;
 
@@ -45,9 +56,9 @@ export class SceneDirectorRunner {
     this.uiState = {
       sequenceId: seq.id,
       stepIndex: this.stepIndex,
-      inputLocked: false,
+      inputLocked: Boolean(opts?.initialInputLocked),
       canSkip: seq.canSkip !== false,
-      fadeAlpha: 0,
+      fadeAlpha: opts?.initialFadeAlpha ?? 0,
       fadeDurationMs: 0,
       captionKey: null,
       say: null,
@@ -60,11 +71,20 @@ export class SceneDirectorRunner {
 
   /** Starts a sequence directly at its first `awaitTrigger` step (safe mid-prologue reload resume). */
   resumeAtAwaitTrigger(sequenceId: string): boolean {
+    return this.startFromPredicate(sequenceId, (s) => s.type === 'awaitTrigger');
+  }
+
+  /** Starts a sequence at the first step matching a predicate (e.g. stage-specific checkpoint resume). */
+  startFromPredicate(
+    sequenceId: string,
+    predicate: (step: SceneStep, index: number) => boolean,
+    opts?: SceneStartOptions,
+  ): boolean {
     const seq = getSceneSequence(sequenceId);
     if (!seq) return false;
-    const idx = seq.steps.findIndex((s) => s.type === 'awaitTrigger');
+    const idx = seq.steps.findIndex(predicate);
     if (idx < 0) return false;
-    return this.start(sequenceId, idx);
+    return this.start(sequenceId, idx, opts);
   }
 
   advance(): void {
@@ -99,6 +119,12 @@ export class SceneDirectorRunner {
     this.stepForward();
   }
 
+  notifyActorMoveDone(actorId: string): void {
+    if (this.awaiting?.kind !== 'actorMove' || this.awaiting.actorId !== actorId) return;
+    this.clearPending();
+    this.stepForward();
+  }
+
   notifyMapEntered(mapId: string): void {
     if (!this.activeSeq || !this.awaiting) return;
     if (this.awaiting.kind === 'transitionMap' && this.awaiting.mapId === mapId) {
@@ -121,6 +147,23 @@ export class SceneDirectorRunner {
     }
   }
 
+  notifyPlayerTile(mapId: string, tileX: number, tileY: number): void {
+    if (!this.activeSeq || this.awaiting?.kind !== 'trigger') return;
+    const rect = this.awaiting.onTileRect;
+    if (
+      rect &&
+      rect.mapId === mapId &&
+      tileX >= rect.x &&
+      tileX < rect.x + rect.w &&
+      tileY >= rect.y &&
+      tileY < rect.y + rect.h
+    ) {
+      if (this.uiState) this.uiState = { ...this.uiState, objectiveKey: null };
+      this.clearPending();
+      this.stepForward();
+    }
+  }
+
   /** True only while paused inside a locked non-interactive cutscene beat (never during playable awaitTrigger). */
   canSkipCurrentBeat(): boolean {
     const seq = this.activeSeq;
@@ -131,8 +174,9 @@ export class SceneDirectorRunner {
 
   /**
    * Beat-only Skip: fast-forwards ONLY through the current contiguous locked cutscene block,
-   * applying any state mutations (setFact / setTimePhase / transitionMap) inside that block,
-   * and stops cleanly at the next unlockInput / awaitTrigger step so playable gameplay is never skipped.
+   * applying state mutations (`setFact` / `setTimePhase` / `transitionMap`) and snapping any
+   * in-flight or remaining actor steps inside that block, then stops cleanly at the next
+   * `unlockInput` / `awaitTrigger` step so playable gameplay is never skipped.
    */
   skipCurrentBeat(): void {
     const seq = this.activeSeq;
@@ -140,6 +184,7 @@ export class SceneDirectorRunner {
 
     this.clearPending();
     this.host.cancelCamera();
+    this.host.snapActiveActorMoves();
 
     const steps = seq.steps;
     let i = this.stepIndex + 1;
@@ -160,6 +205,26 @@ export class SceneDirectorRunner {
         this.host.setTimePhase(s.timeOfDay);
       } else if (s.type === 'transitionMap') {
         pendingTransition = { mapId: s.mapId, spawnId: s.spawnId };
+      } else if (s.type === 'spawnActor') {
+        this.host.spawnActor({
+          actorId: s.actorId,
+          appearance: s.appearance,
+          tileX: s.tileX,
+          tileY: s.tileY,
+          facing: s.facing,
+          mapId: s.mapId,
+          assetId: s.assetId,
+        });
+      } else if (s.type === 'moveActor') {
+        this.host.moveActor({
+          actorId: s.actorId,
+          waypoints: s.waypoints,
+          speedPx: s.speedPx ?? DEFAULT_ACTOR_SPEED_PX,
+          endFacing: s.endFacing,
+          snap: true,
+        });
+      } else if (s.type === 'despawnActor') {
+        this.host.despawnActor(s.actorId);
       }
       i += 1;
     }
@@ -176,6 +241,7 @@ export class SceneDirectorRunner {
     }
 
     if (pendingTransition) {
+      this.host.clearActors();
       this.host.travelToMap(pendingTransition.mapId, pendingTransition.spawnId);
     }
 
@@ -196,6 +262,7 @@ export class SceneDirectorRunner {
 
     this.clearPending();
     this.host.cancelCamera();
+    this.host.clearActors();
     this.activeSeq = null;
     this.stepIndex = 0;
     this.uiState = null;
@@ -219,6 +286,7 @@ export class SceneDirectorRunner {
     if (!this.activeSeq && !this.uiState) return;
     this.clearPending();
     this.host.cancelCamera();
+    this.host.clearActors();
     this.activeSeq = null;
     this.stepIndex = 0;
     this.uiState = null;
@@ -266,6 +334,53 @@ export class SceneDirectorRunner {
           this.stepIndex += 1;
           break;
 
+        case 'spawnActor':
+          this.host.spawnActor({
+            actorId: step.actorId,
+            appearance: step.appearance,
+            tileX: step.tileX,
+            tileY: step.tileY,
+            facing: step.facing,
+            mapId: step.mapId,
+            assetId: step.assetId,
+          });
+          this.stepIndex += 1;
+          break;
+
+        case 'despawnActor':
+          this.host.despawnActor(step.actorId);
+          this.stepIndex += 1;
+          break;
+
+        case 'moveActor': {
+          const speedPx = step.speedPx ?? DEFAULT_ACTOR_SPEED_PX;
+          this.host.moveActor({
+            actorId: step.actorId,
+            waypoints: step.waypoints,
+            speedPx,
+            endFacing: step.endFacing,
+            snap: false,
+          });
+          if (step.awaitArrival) {
+            this.awaiting = { kind: 'actorMove', actorId: step.actorId };
+            this.pendingTimer = setTimeout(() => {
+              this.pendingTimer = null;
+              if (this.awaiting?.kind === 'actorMove' && this.awaiting.actorId === step.actorId) {
+                this.host.snapActiveActorMoves();
+                this.stepForward();
+              }
+            }, 5000);
+            return;
+          }
+          this.stepIndex += 1;
+          break;
+        }
+
+        case 'playFx':
+          this.host.playFx(step.fx, step.tileX, step.tileY);
+          this.stepIndex += 1;
+          break;
+
         case 'fade': {
           const durationMs = Math.max(0, step.durationMs ?? 380);
           const fadeAlpha = step.direction === 'out' ? 1 : 0;
@@ -305,6 +420,7 @@ export class SceneDirectorRunner {
 
         case 'transitionMap': {
           this.awaiting = { kind: 'transitionMap', mapId: step.mapId };
+          this.host.clearActors();
           this.host.travelToMap(step.mapId, step.spawnId);
           this.pendingTimer = setTimeout(() => {
             this.pendingTimer = null;
@@ -359,7 +475,12 @@ export class SceneDirectorRunner {
               objectiveKey: step.objectiveKey ?? null,
             };
           }
-          this.awaiting = { kind: 'trigger', onMapId: step.onMapId, onFact: step.onFact };
+          this.awaiting = {
+            kind: 'trigger',
+            onMapId: step.onMapId,
+            onFact: step.onFact,
+            onTileRect: step.onTileRect,
+          };
           this.emitUi();
           return;
         }
@@ -369,6 +490,7 @@ export class SceneDirectorRunner {
 
   private finish(): void {
     this.clearPending();
+    this.host.clearActors();
     this.activeSeq = null;
     this.stepIndex = 0;
     this.uiState = null;
