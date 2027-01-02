@@ -507,6 +507,7 @@ export const SALTWOOD_HARBOR_MAP: MapDefinition = {
       tileX: 9,
       tileY: 11,
       facing: 'down',
+      activity: 'bar_tend',
       timeAnchors: {
         day: {
           x: 9,
@@ -533,6 +534,7 @@ export const SALTWOOD_HARBOR_MAP: MapDefinition = {
       tileX: 21,
       tileY: 11,
       facing: 'down',
+      activity: 'craft',
       timeAnchors: {
         day: {
           x: 21,
@@ -558,6 +560,7 @@ export const SALTWOOD_HARBOR_MAP: MapDefinition = {
       tileX: 33,
       tileY: 11,
       facing: 'down',
+      activity: 'craft',
       timeAnchors: {
         day: {
           x: 33,

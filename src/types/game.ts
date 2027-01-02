@@ -191,6 +191,14 @@ export type InventoryTab = 'all' | 'gear' | 'items' | 'techniques';
 
 export type NpcRole = 'villager' | 'companion' | 'merchant' | 'romance' | 'guard';
 export type NpcBehavior = 'idle' | 'smith' | 'bard' | 'patrol' | 'watch' | 'cat';
+export type NpcActivity =
+  | 'bard'
+  | 'drink'
+  | 'dice'
+  | 'bar_tend'
+  | 'smith'
+  | 'craft'
+  | 'watch';
 
 export type BarkTimePhase = 'day' | 'dusk' | TimeOfDay;
 
@@ -211,6 +219,8 @@ export interface NpcDefinition {
   role: NpcRole;
   appearance: CharacterAppearance;
   behavior: NpcBehavior;
+  /** Optional default systemic role micro-activity (can be overridden per map spawn) */
+  activity?: NpcActivity;
   defaultDialogueId: string;
   ambientLines: string[];
   /** Optional declarative overheard barks supporting timePhase & fact predicates */
@@ -509,6 +519,8 @@ export interface MapNpcSpawn {
   whenAny?: FactPredicate[][];
   /** Optional gentle idle sway animation (e.g. tipsy tavern regular) */
   tipsySway?: boolean;
+  /** Optional role-specific idle micro-activity (overrides NpcDefinition.activity for this map) */
+  activity?: NpcActivity;
   /** Optional custom interaction radius in world px (e.g. innkeeper behind a bar counter) */
   interactRadius?: number;
   /** Optional override to suppress overhead story/shop badges for this NPC spawn */

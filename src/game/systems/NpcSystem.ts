@@ -7,6 +7,7 @@ import { evaluateWhen } from '@/systems/narrative';
 import type {
   Direction,
   MapNpcSpawn,
+  NpcActivity,
   NpcDefinition,
   NpcWaypoint,
   TimeOfDay,
@@ -42,6 +43,12 @@ export interface ActiveNpc {
   sidestepDx: number;
   sidestepDy: number;
   strikeBounceMs: number;
+  activity?: NpcActivity;
+  idlePhase: number;
+  microActionTimerMs: number;
+  microBounceMs: number;
+  microBounceDurationMs: number;
+  microBounceKind: 'none' | 'drink' | 'dice' | 'bar_tend' | 'craft';
   baseX: number;
   baseY: number;
   isMoving: boolean;
@@ -70,6 +77,30 @@ function dirFromDelta(dx: number, dy: number): Direction {
     return dx < 0 ? 'left' : 'right';
   }
   return dy < 0 ? 'up' : 'down';
+}
+
+function facingVector(dir: Direction): { x: number; y: number } {
+  if (dir === 'left') return { x: -1, y: 0 };
+  if (dir === 'right') return { x: 1, y: 0 };
+  if (dir === 'up') return { x: 0, y: -1 };
+  return { x: 0, y: 1 };
+}
+
+function resolveActivity(def: NpcDefinition, spawn: MapNpcSpawn): NpcActivity | undefined {
+  if (spawn.activity) return spawn.activity;
+  if (def.activity) return def.activity;
+  if (def.behavior === 'bard') return 'bard';
+  if (def.behavior === 'smith') return 'smith';
+  if (def.behavior === 'watch') return 'watch';
+  return undefined;
+}
+
+function nextMicroActionDelay(activity?: NpcActivity): number {
+  if (activity === 'drink') return 3500 + Math.random() * 2000;
+  if (activity === 'dice') return 4000 + Math.random() * 2000;
+  if (activity === 'bar_tend') return 3600 + Math.random() * 1800;
+  if (activity === 'craft') return 3800 + Math.random() * 1800;
+  return 4500 + Math.random() * 2000;
 }
 
 /**
@@ -128,6 +159,7 @@ export class NpcSystem {
       }
     }
 
+    const activity = resolveActivity(def, sp);
     const active: ActiveNpc = {
       def,
       spawn: sp,
@@ -148,6 +180,12 @@ export class NpcSystem {
       sidestepDx: 0,
       sidestepDy: 0,
       strikeBounceMs: 0,
+      activity,
+      idlePhase: Math.random() * Math.PI * 2,
+      microActionTimerMs: 1400 + Math.random() * 2600,
+      microBounceMs: 0,
+      microBounceDurationMs: 340,
+      microBounceKind: 'none',
       baseX: px,
       baseY: py,
       isMoving: false,
@@ -269,6 +307,8 @@ export class NpcSystem {
       npc.blockedByPlayerMs = 0;
       npc.sidestepTimerMs = 0;
       npc.strikeBounceMs = 0;
+      npc.microBounceMs = 0;
+      npc.microBounceKind = 'none';
       npc.isMoving = false;
       npc.sprite.play(`${npc.sheetKey}_idle_${npc.facing}`, true);
       this.syncNpcVisuals(npc, 0);
@@ -342,6 +382,7 @@ export class NpcSystem {
       if (isLocked) {
         npc.haltCooldownMs = POST_DIALOGUE_RESUME_MS;
         npc.blockedByPlayerMs = 0;
+        npc.microBounceMs = 0;
         if (npc.isMoving) {
           npc.isMoving = false;
           npc.sprite.play(`${npc.sheetKey}_idle_${npc.facing}`, true);
@@ -389,7 +430,7 @@ export class NpcSystem {
         this.stepGentleStroll(npc, delta, playerX, playerY);
       }
 
-      // 2. Natural head-turning toward passing player + smooth hold/return to homeFacing
+      // 2. Natural head-turning toward passing player, nearby companions/music & return to homeFacing
       if (!npc.isMoving) {
         let desiredFacing: Direction = npc.facing;
         if (dist < 50) {
@@ -397,14 +438,26 @@ export class NpcSystem {
           npc.lookHoldMs = Math.max(npc.lookHoldMs, 420);
         } else if (npc.lookHoldMs > 0) {
           npc.lookHoldMs = Math.max(0, npc.lookHoldMs - delta);
-        } else if (npc.def.behavior === 'idle' || npc.def.behavior === 'watch') {
+        } else if (npc.activity !== 'smith') {
           npc.glanceTimer -= delta;
           if (npc.glanceTimer <= 0) {
-            npc.glanceTimer = 4200 + Math.random() * 5200;
-            desiredFacing =
-              Math.random() < 0.55
-                ? npc.homeFacing
-                : glanceDirs[Math.floor(Math.random() * glanceDirs.length)]!;
+            npc.glanceTimer = 4200 + Math.random() * 4800;
+            const homeBias =
+              npc.activity === 'dice' || npc.activity === 'bar_tend' ? 0.68 : 0.48;
+            const roll = Math.random();
+            if (roll < homeBias) {
+              desiredFacing = npc.homeFacing;
+            } else {
+              const focusPeer = this.findSocialFocusNpc(npc);
+              if (focusPeer && roll < homeBias + 0.34) {
+                desiredFacing = dirFromDelta(
+                  focusPeer.baseX - npc.baseX,
+                  focusPeer.baseY - npc.baseY,
+                );
+              } else {
+                desiredFacing = glanceDirs[Math.floor(Math.random() * glanceDirs.length)]!;
+              }
+            }
           }
         } else {
           desiredFacing = npc.homeFacing;
@@ -416,22 +469,23 @@ export class NpcSystem {
         }
       }
 
-      // 3. Role micro-behaviors:
-      // - Bard emits subtle floating music-note pixels & gentle periodic lute plucks
-      // - Smith alternates anvil hammer strikes with brief forge-spark bursts during the day
+      // 3. Systemic role micro-behaviors (clean stepped pixel tells, paused on talk/bump)
+      const activity = npc.activity;
+      const canRunMicro = !isLocked && npc.haltCooldownMs <= 0;
       npc.behaviorTimer += delta;
       const bardInterval = npc.isMoving ? 2350 : 1850;
-      if (npc.def.behavior === 'bard' && npc.behaviorTimer > bardInterval) {
+      if (activity === 'bard' && canRunMicro && npc.behaviorTimer > bardInterval) {
         npc.behaviorTimer = 0;
         this.ambiance.spawnMusicNote(npc.sprite.x, npc.sprite.y - 6);
-        if (!isLocked && dist < 190 && Math.random() < 0.65) {
+        if (dist < 190 && Math.random() < 0.65) {
           audioSystem.playEvent('lute_pluck');
         }
       } else if (
+        activity === 'smith' &&
+        canRunMicro &&
         !npc.isMoving &&
         !npc.isDuskSlot &&
         !this.isInteriorMap &&
-        npc.def.behavior === 'smith' &&
         npc.behaviorTimer > 1950
       ) {
         npc.behaviorTimer = 0;
@@ -440,9 +494,57 @@ export class NpcSystem {
         if (npc.facing === 'right' || npc.facing === 'up') {
           this.ambiance.spawnForgeStrikeBurst(npc.baseX + 10, npc.baseY - 12);
         }
+      } else if (
+        canRunMicro &&
+        !npc.isMoving &&
+        (activity === 'drink' ||
+          activity === 'dice' ||
+          activity === 'bar_tend' ||
+          activity === 'craft')
+      ) {
+        npc.microActionTimerMs -= delta;
+        if (npc.microActionTimerMs <= 0) {
+          npc.microActionTimerMs = nextMicroActionDelay(activity);
+          const fv = facingVector(npc.facing);
+          if (activity === 'drink') {
+            npc.microBounceKind = 'drink';
+            npc.microBounceDurationMs = 340;
+            npc.microBounceMs = 340;
+            this.ambiance.spawnDrinkSparkle(
+              npc.baseX + fv.x * 6,
+              npc.baseY - 12 + fv.y * 3,
+            );
+          } else if (activity === 'dice') {
+            npc.microBounceKind = 'dice';
+            npc.microBounceDurationMs = 380;
+            npc.microBounceMs = 380;
+            const tableX = npc.baseX + fv.x * 16;
+            const tableY = npc.baseY - 10 + fv.y * 12;
+            this.ambiance.spawnDiceGlint(tableX, tableY);
+          } else if (activity === 'bar_tend') {
+            npc.microBounceKind = 'bar_tend';
+            npc.microBounceDurationMs = 380;
+            npc.microBounceMs = 380;
+            this.ambiance.spawnBarSteam(
+              npc.baseX + fv.x * 6,
+              npc.baseY - 8 + fv.y * 8,
+            );
+          } else if (activity === 'craft') {
+            npc.microBounceKind = 'craft';
+            npc.microBounceDurationMs = 320;
+            npc.microBounceMs = 320;
+            const isArcane =
+              npc.def.id === 'npc_orla' || npc.def.appearance.weapon === 'staff';
+            this.ambiance.spawnCraftShimmer(
+              npc.baseX + fv.x * 7,
+              npc.baseY - 12 + fv.y * 4,
+              isArcane,
+            );
+          }
+        }
       }
 
-      // Apply temporary bump sidestep & smith hammer-strike visual offsets without drifting off lane
+      // Apply pixel-aligned idle presence, bump sidestep & role micro-offsets without drifting off lane
       let offX = 0;
       let offY = 0;
       if (npc.sidestepTimerMs > 0) {
@@ -457,6 +559,36 @@ export class NpcSystem {
         const strikeCurve = Math.sin((1 - npc.strikeBounceMs / 210) * Math.PI);
         offY -= Math.round(strikeCurve * 2);
       }
+      if (npc.microBounceMs > 0) {
+        npc.microBounceMs = Math.max(0, npc.microBounceMs - delta);
+        const p = 1 - npc.microBounceMs / Math.max(1, npc.microBounceDurationMs);
+        if (npc.microBounceKind === 'dice') {
+          // Crisp 2-beat wrist-rattle bounce
+          const rattle = Math.sin(p * Math.PI * 2);
+          offY -= rattle > 0.25 ? 1 : 0;
+          offX += rattle < -0.35 ? 1 : 0;
+        } else if (npc.microBounceKind === 'bar_tend') {
+          // Subtle lateral counter-wipe bob
+          offX += p < 0.5 ? -1 : 1;
+          offY -= p > 0.2 && p < 0.8 ? 1 : 0;
+        } else {
+          // Gentle 1px mug-lift or craft nod
+          offY -= Math.sin(p * Math.PI) > 0.35 ? 1 : 0;
+        }
+      } else if (!npc.isMoving && canRunMicro && npc.sidestepTimerMs <= 0 && npc.strikeBounceMs <= 0) {
+        if (activity === 'bard') {
+          // Rhythmic 2-beat musical sway (strictly integer pixel steps)
+          const beat = Math.floor((time + npc.idlePhase * 400) / 520) % 4;
+          offX += beat === 0 ? -1 : beat === 2 ? 1 : 0;
+          offY += beat === 0 || beat === 2 ? -1 : 0;
+        } else {
+          // Subtle 1px rhythmic idle breath/nod so idle NPCs never look bolted to the floor
+          const breath = Math.sin(time * 0.0021 + npc.idlePhase);
+          if (breath > 0.78) {
+            offY -= 1;
+          }
+        }
+      }
       if (npc.spawn.tipsySway && !npc.isMoving) {
         npc.sprite.setAngle(Math.sin(time * 0.0022) * 2.4);
       } else if (npc.sprite.angle !== 0) {
@@ -465,6 +597,25 @@ export class NpcSystem {
       npc.sprite.setPosition(Math.round(npc.baseX + offX), Math.round(npc.baseY + offY));
       this.syncNpcVisuals(npc, time);
     }
+  }
+
+  /** Finds a nearby playing bard or companion within earshot for natural idle head-turns. */
+  private findSocialFocusNpc(self: ActiveNpc): ActiveNpc | null {
+    let nearestPeer: ActiveNpc | null = null;
+    let bestDist = 128;
+    for (const other of this.npcs) {
+      if (other === self) continue;
+      const d = Phaser.Math.Distance.Between(self.baseX, self.baseY, other.baseX, other.baseY);
+      if (d > 128) continue;
+      if (other.activity === 'bard') {
+        return other;
+      }
+      if (d < bestDist) {
+        bestDist = d;
+        nearestPeer = other;
+      }
+    }
+    return nearestPeer;
   }
 
   private stepGentleStroll(

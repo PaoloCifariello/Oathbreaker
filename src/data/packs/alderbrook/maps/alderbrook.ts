@@ -519,6 +519,7 @@ export const ALDERBROOK_MAP: MapDefinition = {
       tileX: 22,
       tileY: 10,
       facing: 'down',
+      activity: 'watch',
       when: [
         { fact: 'prologue.stage', op: 'neq', value: 'night_pursuit' },
         { fact: 'core.timePhase', op: 'neq', value: 'night' },
@@ -566,6 +567,7 @@ export const ALDERBROOK_MAP: MapDefinition = {
       tileX: 10,
       tileY: 17,
       facing: 'right',
+      activity: 'smith',
       when: [
         { fact: 'prologue.stage', op: 'neq', value: 'dusk_arrival' },
         { fact: 'prologue.stage', op: 'neq', value: 'night_pursuit' },
@@ -592,6 +594,7 @@ export const ALDERBROOK_MAP: MapDefinition = {
       tileX: 9,
       tileY: 10,
       facing: 'down',
+      activity: 'bar_tend',
       when: [
         { fact: 'prologue.stage', op: 'neq', value: 'dusk_arrival' },
         { fact: 'prologue.stage', op: 'neq', value: 'night_pursuit' },
@@ -617,6 +620,7 @@ export const ALDERBROOK_MAP: MapDefinition = {
       tileX: 10,
       tileY: 11,
       facing: 'down',
+      activity: 'bard',
       when: [
         { fact: 'prologue.stage', op: 'neq', value: 'dusk_arrival' },
         { fact: 'prologue.stage', op: 'neq', value: 'night_pursuit' },
@@ -646,6 +650,7 @@ export const ALDERBROOK_MAP: MapDefinition = {
       tileX: 20,
       tileY: 16,
       facing: 'left',
+      activity: 'craft',
       when: [
         { fact: 'prologue.stage', op: 'neq', value: 'night_pursuit' },
         { fact: 'core.timePhase', op: 'neq', value: 'night' },

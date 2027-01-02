@@ -229,13 +229,110 @@ export class AmbianceSystem {
     note.setDepth(1450);
     this.scene.tweens.add({
       targets: note,
-      y: y - 34,
-      x: note.x + (Math.random() * 14 - 7),
+      y: Math.round(y - 34),
+      x: Math.round(note.x + (Math.random() * 14 - 7)),
       alpha: 0,
       duration: 1400,
-      ease: 'Sine.easeOut',
+      ease: 'Stepped',
+      easeParams: [8],
       onComplete: () => note.destroy(),
     });
+  }
+
+  /** Tiny warm amber clink/foam sparkle for tavern drinkers */
+  spawnDrinkSparkle(x: number, y: number): void {
+    for (let i = 0; i < 2; i++) {
+      const px = Math.round(x + (i === 0 ? -2 : 2) + (Math.random() * 2 - 1));
+      const py = Math.round(y - i * 2);
+      const drop = this.scene.add.image(px, py, 'fx_pixel');
+      drop.setTint(i === 0 ? 0xffd97d : 0xfff2cc);
+      drop.setAlpha(0.85);
+      drop.setDepth(Math.round(y + 24));
+      this.scene.tweens.add({
+        targets: drop,
+        x: Math.round(px + (i === 0 ? -3 : 3)),
+        y: Math.round(py - 7 - i * 2),
+        alpha: 0,
+        duration: 520 + i * 110,
+        ease: 'Stepped',
+        easeParams: [4],
+        onComplete: () => drop.destroy(),
+      });
+    }
+  }
+
+  /** Crisp ivory pixel dice-pip glint above an adjacent dice table */
+  spawnDiceGlint(x: number, y: number): void {
+    for (let i = 0; i < 3; i++) {
+      const px = Math.round(x + (i - 1) * 4);
+      const py = Math.round(y + (i % 2 === 0 ? 0 : -2));
+      const pip = this.scene.add.image(px, py, 'fx_pixel');
+      pip.setTint(i === 1 ? 0xfff9e8 : 0xe3d6b8);
+      pip.setAlpha(0.9);
+      pip.setDepth(Math.round(y + 26));
+      this.scene.tweens.add({
+        targets: pip,
+        x: Math.round(px + (i - 1) * 2),
+        y: Math.round(py - 5 - (i % 2) * 3),
+        alpha: 0,
+        duration: 460 + i * 80,
+        ease: 'Stepped',
+        easeParams: [4],
+        onComplete: () => pip.destroy(),
+      });
+    }
+  }
+
+  /** Subtle warm steam/shimmer glint rising along a tavern bar counter */
+  spawnBarSteam(x: number, y: number): void {
+    for (let i = 0; i < 2; i++) {
+      const px = Math.round(x + (i === 0 ? -3 : 3));
+      const py = Math.round(y);
+      const wisp = this.scene.add.image(px, py, 'fx_pixel');
+      wisp.setTint(i === 0 ? 0xffe6b8 : 0xfff4dc);
+      wisp.setAlpha(0.68);
+      wisp.setDepth(Math.round(y + 22));
+      this.scene.tweens.add({
+        targets: wisp,
+        x: Math.round(px + (i === 0 ? 2 : -1)),
+        y: Math.round(py - 10 - i * 3),
+        alpha: 0,
+        duration: 760 + i * 140,
+        ease: 'Stepped',
+        easeParams: [5],
+        onComplete: () => wisp.destroy(),
+      });
+    }
+  }
+
+  /** Subtle craft glint (soft indigo/chalk shimmer for arcane scholars; warm linen/gold for outfitters) */
+  spawnCraftShimmer(x: number, y: number, isArcane = false): void {
+    for (let i = 0; i < 2; i++) {
+      const px = Math.round(x + (i === 0 ? -3 : 3));
+      const py = Math.round(y - i * 2);
+      const speck = this.scene.add.image(px, py, 'fx_pixel');
+      speck.setTint(
+        isArcane
+          ? i === 0
+            ? 0x9aaeff
+            : 0xe8eeff
+          : i === 0
+            ? 0xf5d792
+            : 0xd9c2e8,
+      );
+      speck.setAlpha(isArcane ? 0.85 : 0.72);
+      speck.setDepth(Math.round(y + 24));
+      this.scene.tweens.add({
+        targets: speck,
+        x: Math.round(px + (i === 0 ? -2 : 3)),
+        y: Math.round(py - 8 - i * 2),
+        alpha: 0,
+        duration: 620 + i * 120,
+        ease: 'Stepped',
+        easeParams: [4],
+        onComplete: () => speck.destroy(),
+      });
+    }
   }
 
   spawnStepFeedback(x: number, y: number, tileType: GroundTileType, delta: number): void {
