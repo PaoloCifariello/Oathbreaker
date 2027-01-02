@@ -422,7 +422,8 @@ export const INN_INTERIOR: MapDefinition = {
     { id: 'inn_amber_stool', kind: 'wood_stool', tileX: 18, tileY: 12, solid: true },
   ],
   npcs: [
-    // Mirella paces behind the U-shaped bar between taps, center bar, and ledger side (asleep at midnight)
+    // Mirella paces behind the U-shaped bar between taps, center bar, and ledger side
+    // (awake afternoon/golden_hour/dusk/dusk_arrival; asleep during night & night_pursuit)
     {
       npcId: 'npc_mirella',
       tileX: 4,
@@ -437,6 +438,10 @@ export const INN_INTERIOR: MapDefinition = {
         { x: 3, y: 3, facing: 'down', pauseMs: 3600 },
       ],
       when: [{ fact: 'prologue.stage', op: 'neq', value: 'night_pursuit' }],
+      whenAny: [
+        [{ fact: 'core.timePhase', op: 'neq', value: 'night' }],
+        [{ fact: 'prologue.stage', op: 'eq', value: 'dusk_arrival' }],
+      ],
     },
     // Permanent tavern regulars (gone to bed during midnight pursuit)
     {

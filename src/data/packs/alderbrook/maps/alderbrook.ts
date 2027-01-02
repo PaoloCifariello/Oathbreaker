@@ -590,32 +590,6 @@ export const ALDERBROOK_MAP: MapDefinition = {
       },
     },
     {
-      npcId: 'npc_mirella',
-      tileX: 9,
-      tileY: 10,
-      facing: 'down',
-      activity: 'bar_tend',
-      when: [
-        { fact: 'prologue.stage', op: 'neq', value: 'dusk_arrival' },
-        { fact: 'prologue.stage', op: 'neq', value: 'night_pursuit' },
-        { fact: 'prologue.stage', op: 'neq', value: 'dawn_wakeup' },
-        { fact: 'core.timePhase', op: 'neq', value: 'night' },
-      ],
-      timeAnchors: {
-        day: {
-          x: 9,
-          y: 10,
-          facing: 'down',
-          waypoints: [
-            { x: 9, y: 10, facing: 'down', pauseMs: 4200 },
-            { x: 7, y: 10, facing: 'down', pauseMs: 3200 },
-            { x: 11, y: 10, facing: 'down', pauseMs: 3400 },
-          ],
-        },
-        dusk: { x: 9, y: 10, facing: 'right' },
-      },
-    },
-    {
       npcId: 'npc_pip',
       tileX: 10,
       tileY: 11,
