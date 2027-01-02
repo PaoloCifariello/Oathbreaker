@@ -182,8 +182,12 @@ export function HudOverlay() {
       ? t(`quest.${trackedDef?.id}.stage.${activeStage.id}`, undefined, activeStage.text)
       : '';
 
+  const bannerToasts = toasts.filter((toast) => Boolean(toast.banner));
+  const cornerToasts = toasts.filter((toast) => !toast.banner);
+
   return (
-    <div className="hud-layer">
+    <>
+      <div className="hud-layer">
       {/* Top-Left Compact Pixel-Beveled Location, Health & Tuckable 1-Line Objective */}
       <div className={`hud-top-left ${bossHud ? 'hud-top-left--boss' : ''}`}>
         <div className="location-plaque">
@@ -556,10 +560,10 @@ export function HudOverlay() {
       </div>
       )}
 
-      {/* Subtle Corner Toasts */}
-      {toasts.length > 0 && (
+      {/* Hardened Corner Toasts (gold, items, dice, affinity, minor feedback) */}
+      {cornerToasts.length > 0 && (
         <div className="toast-stack">
-          {toasts.map((toast) => (
+          {cornerToasts.map((toast) => (
             <div key={toast.id} className={`toast-item toast-${toast.tone}`}>
               {toast.text}
             </div>
@@ -718,5 +722,20 @@ export function HudOverlay() {
       {/* Bottom-Left Compact High-Contrast Controls Strip */}
       {!activeDialogue && !sceneLocked && <div className="controls-whisper">{t('hud.controls')}</div>}
     </div>
+
+    {/* Centered Top-of-Viewport Clue & Quest Discovery Banner (outside .hud-layer stacking context) */}
+    {bannerToasts.length > 0 && (
+      <div className="discovery-banner-stack" aria-live="polite">
+        {bannerToasts.map((toast) => (
+          <div key={toast.id} className={`discovery-banner discovery-banner-${toast.tone}`}>
+            <span className="discovery-banner-icon" aria-hidden="true">
+              ✦
+            </span>
+            <span className="discovery-banner-text">{toast.text}</span>
+          </div>
+        ))}
+      </div>
+    )}
+    </>
   );
 }

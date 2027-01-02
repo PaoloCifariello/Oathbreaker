@@ -715,23 +715,85 @@ body,
   text-align: right;
 }
 
+.discovery-banner-stack {
+  position: absolute;
+  top: 68px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: max-content;
+  max-width: min(560px, 88vw);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  pointer-events: none;
+  z-index: 38;
+}
+
+.discovery-banner {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  max-width: 100%;
+  padding: 9px 18px;
+  background: linear-gradient(180deg, rgba(46, 31, 26, 0.96) 0%, rgba(26, 18, 16, 0.97) 100%);
+  border: 2px solid var(--brass);
+  border-radius: 5px;
+  box-shadow:
+    0 0 0 2px #160f0e,
+    0 10px 26px rgba(0, 0, 0, 0.72);
+  font-family: 'Cinzel', Georgia, serif;
+  font-size: 0.94rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  color: var(--parchment);
+  text-align: center;
+  white-space: normal;
+  word-break: break-word;
+}
+
+.discovery-banner-clue {
+  border-color: var(--brass-bright);
+}
+
+.discovery-banner-icon {
+  color: var(--brass-bright);
+  font-size: 0.92rem;
+  flex-shrink: 0;
+}
+
+.discovery-banner-clue .discovery-banner-icon {
+  color: var(--frost);
+}
+
+.discovery-banner-text {
+  line-height: 1.25;
+}
+
 .toast-stack {
   position: absolute;
   top: 96px;
-  right: 16px;
+  right: 14px;
+  max-width: min(320px, calc(100vw - 28px));
   display: flex;
   flex-direction: column;
+  align-items: flex-end;
   gap: 6px;
+  pointer-events: none;
   z-index: 28;
 }
 
 .toast-item {
+  max-width: 100%;
   padding: 7px 14px;
   border-radius: 4px;
   background: rgba(31, 21, 19, 0.93);
   border-left: 3px solid var(--brass-bright);
   font-family: 'Cinzel', Georgia, serif;
   font-size: 0.88rem;
+  white-space: normal;
+  word-break: break-word;
   box-shadow: 0 4px 12px rgba(0, 0, 0, 0.45);
 }
 

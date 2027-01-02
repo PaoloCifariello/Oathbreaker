@@ -95,7 +95,8 @@ export interface NearbyPrompt {
 export interface ToastMessage {
   id: number;
   text: string;
-  tone: 'gold' | 'clue' | 'affinity';
+  tone: 'gold' | 'clue' | 'quest' | 'affinity';
+  banner?: boolean;
 }
 
 export interface BossHudState {
@@ -298,7 +299,7 @@ export interface GameState {
   // Narrative & Persistence
   setFlag: (flag: string, value: boolean) => void;
   recordCatPet: () => void;
-  pushToast: (text: string, tone?: 'gold' | 'clue' | 'affinity') => void;
+  pushToast: (text: string, tone?: 'gold' | 'clue' | 'quest' | 'affinity', banner?: boolean) => void;
   applyEffects: (effects?: NarrativeEffect[]) => void;
   isWorldInputLocked: () => boolean;
   saveToLocal: () => void;
@@ -2593,12 +2594,21 @@ export const useGameStore = create<GameState>((set, get) => {
       get().showExamine(tr('cat.cinder.title'), tr(`cat.cinder.${idx}`));
     },
 
-    pushToast: (text, tone = 'gold') => {
+    pushToast: (text, tone = 'gold', banner = false) => {
       const id = toastSeq++;
-      set((s) => ({ toasts: [...s.toasts.slice(-3), { id, text, tone }] }));
-      window.setTimeout(() => {
-        set((s) => ({ toasts: s.toasts.filter((t) => t.id !== id) }));
-      }, 3400);
+      set((s) => {
+        const banners = s.toasts.filter((t) => Boolean(t.banner));
+        const corners = s.toasts.filter((t) => !t.banner);
+        const nextBanners = banner ? [...banners.slice(-1), { id, text, tone, banner }] : banners;
+        const nextCorners = banner ? corners : [...corners.slice(-2), { id, text, tone, banner }];
+        return { toasts: [...nextCorners, ...nextBanners] };
+      });
+      window.setTimeout(
+        () => {
+          set((s) => ({ toasts: s.toasts.filter((t) => t.id !== id) }));
+        },
+        banner ? 4200 : 3400,
+      );
     },
 
     applyEffects: (effects) => {
@@ -2643,7 +2653,7 @@ export const useGameStore = create<GameState>((set, get) => {
             ],
           }));
           audioSystem.playClueChord();
-          get().pushToast(tr('toast.clueRecorded', { title }), 'clue');
+          get().pushToast(tr('toast.clueRecorded', { title }), 'clue', true);
         },
         startQuest: (questId, stageId) => {
           const def = QUEST_REGISTRY[questId];
@@ -2662,7 +2672,7 @@ export const useGameStore = create<GameState>((set, get) => {
           const titleKey = def.stageTitles?.[stageId] ?? `quest.${questId}.title`;
           const title = tr(titleKey, undefined, def.title);
           audioSystem.playQuestChord(false);
-          get().pushToast(tr('toast.newQuest', { title }), 'gold');
+          get().pushToast(tr('toast.newQuest', { title }), 'quest', true);
         },
         advanceQuest: (questId, stageId) => {
           const existing = get().quests[questId];
@@ -2691,7 +2701,7 @@ export const useGameStore = create<GameState>((set, get) => {
             const titleKey = def.stageTitles?.[stageId] ?? `quest.${questId}.title`;
             const title = tr(titleKey, undefined, def.title);
             audioSystem.playQuestChord(false);
-            get().pushToast(tr('toast.questUpdated', { title }), 'gold');
+            get().pushToast(tr('toast.questUpdated', { title }), 'quest', true);
           }
         },
         completeQuest: (questId) => {
@@ -2713,7 +2723,7 @@ export const useGameStore = create<GameState>((set, get) => {
           if (def) {
             const title = tr(`quest.${questId}.title`, undefined, def.title);
             audioSystem.playQuestChord(true);
-            get().pushToast(tr('toast.questCompleted', { title }), 'gold');
+            get().pushToast(tr('toast.questCompleted', { title }), 'quest', true);
           }
         },
         adjustBond: (npcId, delta) => {
