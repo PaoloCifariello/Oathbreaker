@@ -83,6 +83,7 @@ export type SceneStep =
   | { type: 'playFx'; fx: SceneFxKind; tileX?: number; tileY?: number }
   | { type: 'say'; speakerId?: string; textKey: string; choices?: SceneSayChoice[] }
   | { type: 'setFact'; fact: string; value: FactValue }
+  | { type: 'advanceQuest'; questId: string; stageId: string }
   | {
       type: 'awaitTrigger';
       onMapId?: string;
@@ -93,6 +94,7 @@ export type SceneStep =
 
 export interface SceneSkipResolution {
   facts?: Record<string, FactValue>;
+  quests?: Array<{ questId: string; stageId: string }>;
   mapId?: string;
   spawnId?: string;
   timeOfDay?: TimeOfDay;
@@ -125,6 +127,7 @@ export interface ActiveSceneUiState {
 export interface SceneDirectorHost {
   setFact: (fact: string, value: FactValue) => void;
   getFact: (fact: string) => FactValue | undefined;
+  advanceQuest: (questId: string, stageId: string) => void;
   setTimePhase: (timeOfDay: TimeOfDay) => void;
   travelToMap: (mapId: string, spawnId: string) => void;
   getCurrentMapId: () => string;

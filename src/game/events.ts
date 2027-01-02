@@ -9,6 +9,7 @@ import type { AbilityVfxTier, CharacterAppearance, RuneElement, TimeOfDay } from
 type EventMap = {
   'player:appearanceChanged': CharacterAppearance;
   'world:timeChanged': TimeOfDay;
+  'world:syncNpcs': Record<string, never>;
   'world:travel': { mapId: string; spawnId: string };
   'world:nudgePlayer': { dx: number; dy: number };
   'scene:panCamera': { target: SceneCameraTarget; durationMs: number; snap?: boolean };

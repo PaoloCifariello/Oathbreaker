@@ -476,39 +476,17 @@ export class WorldScene extends Phaser.Scene {
         if (!this.scene.isActive()) return;
         const effTod = this.resolveEffectiveTimeOfDay(this.mapDef, tod);
         this.lighting.setTimeOfDay(effTod);
-        const hideBadges = this.mapDef.hideNpcBadges ?? Boolean(this.mapDef.isInterior);
-        const { added, removedIds } = this.npcSystem.syncConditionalSpawns(
-          this.mapDef.npcs,
-          this.staticColliders,
-          Boolean(this.mapDef.isSafeZone),
-          tod,
-          hideBadges,
-          this.player,
-        );
-        if (removedIds.length > 0) {
-          const removedSet = new Set(removedIds);
-          this.interactables = this.interactables.filter((t) => !removedSet.has(t.id));
-          if (this.currentTarget && removedSet.has(this.currentTarget.id)) {
-            this.currentTarget = null;
-            useGameStore.getState().setNearbyPrompt(null);
-          }
-        }
-        for (const npc of added) {
-          this.interactables.push({
-            id: npc.def.id,
-            x: npc.sprite.x,
-            y: npc.sprite.y,
-            getPosition: () => ({ x: npc.sprite.x, y: npc.sprite.y }),
-            radius: npc.spawn.interactRadius ?? 28,
-            label: npc.def.name,
-            actionHint: 'Speak',
-            onInteract: () => {
-              useGameStore.getState().openDialogue(npc.def.id);
-            },
-          });
-        }
+        const { added, removedIds } = this.reconcileConditionalNpcs(tod);
         const phaseChanged = this.npcSystem.applyTimeOfDay(tod, this.player);
         if (phaseChanged || added.length > 0 || removedIds.length > 0) {
+          this.ambientBarkSystem.onTimeChanged();
+        }
+      }),
+      gameEvents.on('world:syncNpcs', () => {
+        if (!this.scene.isActive()) return;
+        const tod = useGameStore.getState().timeOfDay;
+        const { added, removedIds } = this.reconcileConditionalNpcs(tod);
+        if (added.length > 0 || removedIds.length > 0) {
           this.ambientBarkSystem.onTimeChanged();
         }
       }),
@@ -567,6 +545,41 @@ export class WorldScene extends Phaser.Scene {
 
     // Notify SceneDirector once the scene, player, and camera bridge are live
     useGameStore.getState().notifyWorldSceneReady(map.id);
+  }
+
+  private reconcileConditionalNpcs(tod: TimeOfDay) {
+    const hideBadges = this.mapDef.hideNpcBadges ?? Boolean(this.mapDef.isInterior);
+    const { added, removedIds } = this.npcSystem.syncConditionalSpawns(
+      this.mapDef.npcs,
+      this.staticColliders,
+      Boolean(this.mapDef.isSafeZone),
+      tod,
+      hideBadges,
+      this.player,
+    );
+    if (removedIds.length > 0) {
+      const removedSet = new Set(removedIds);
+      this.interactables = this.interactables.filter((t) => !removedSet.has(t.id));
+      if (this.currentTarget && removedSet.has(this.currentTarget.id)) {
+        this.currentTarget = null;
+        useGameStore.getState().setNearbyPrompt(null);
+      }
+    }
+    for (const npc of added) {
+      this.interactables.push({
+        id: npc.def.id,
+        x: npc.sprite.x,
+        y: npc.sprite.y,
+        getPosition: () => ({ x: npc.sprite.x, y: npc.sprite.y }),
+        radius: npc.spawn.interactRadius ?? 28,
+        label: npc.def.name,
+        actionHint: 'Speak',
+        onInteract: () => {
+          useGameStore.getState().openDialogue(npc.def.id);
+        },
+      });
+    }
+    return { added, removedIds };
   }
 
   private resolveEffectiveTimeOfDay(

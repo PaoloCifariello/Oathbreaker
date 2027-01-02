@@ -237,6 +237,10 @@ export interface QuestDefinition {
   category: QuestCategory;
   region: string;
   summary: string;
+  /** Optional stage-specific localized title key overrides (e.g. progressive mystery discovery) */
+  stageTitles?: Record<string, string>;
+  /** Optional stage-specific localized summary key overrides */
+  stageSummaries?: Record<string, string>;
   stages: QuestStage[];
 }
 

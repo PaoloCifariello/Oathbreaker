@@ -499,6 +499,15 @@ for (const seq of getAllSceneSequences()) {
       });
     } else if (step.type === 'setFact') {
       checkFactPrefix(step.fact, stCtx);
+    } else if (step.type === 'advanceQuest') {
+      const qDef = QUEST_REGISTRY[step.questId];
+      if (!qDef) {
+        err(`[BROKEN_QUEST] ${stCtx}: quest "${step.questId}" not found in QUEST_REGISTRY.`);
+      } else if (!qDef.stages.some((st) => st.id === step.stageId)) {
+        err(
+          `[BROKEN_QUEST_STAGE] ${stCtx}: stage "${step.stageId}" not found in quest "${step.questId}".`,
+        );
+      }
     } else if (step.type === 'awaitTrigger') {
       if (step.objectiveKey) checkLocaleKey(step.objectiveKey, `${stCtx}.objectiveKey`);
       if (step.onMapId && !MAP_REGISTRY[step.onMapId]) {
@@ -523,10 +532,34 @@ for (const seq of getAllSceneSequences()) {
   });
 }
 
+for (const q of Object.values(QUEST_REGISTRY)) {
+  const stageIds = new Set(q.stages.map((st) => st.id));
+  for (const [stId, key] of Object.entries(q.stageTitles ?? {})) {
+    if (!stageIds.has(stId)) {
+      err(`[BROKEN_QUEST_STAGE] Quest "${q.id}".stageTitles references unknown stage "${stId}".`);
+    }
+    checkLocaleKey(key, `Quest "${q.id}".stageTitles["${stId}"]`);
+  }
+  for (const [stId, key] of Object.entries(q.stageSummaries ?? {})) {
+    if (!stageIds.has(stId)) {
+      err(`[BROKEN_QUEST_STAGE] Quest "${q.id}".stageSummaries references unknown stage "${stId}".`);
+    }
+    checkLocaleKey(key, `Quest "${q.id}".stageSummaries["${stId}"]`);
+  }
+}
+
 for (const map of Object.values(MAP_REGISTRY)) {
   for (const portal of map.portals) {
     if (portal.blockedTextKey) {
       checkLocaleKey(portal.blockedTextKey, `Map "${map.id}".portal("${portal.id}").blockedTextKey`);
+    }
+  }
+  for (const b of map.buildings) {
+    if (b.doorPortal?.blockedTextKey) {
+      checkLocaleKey(
+        b.doorPortal.blockedTextKey,
+        `Map "${map.id}".building("${b.id}").doorPortal.blockedTextKey`,
+      );
     }
   }
 }

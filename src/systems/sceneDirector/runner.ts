@@ -201,6 +201,8 @@ export class SceneDirectorRunner {
       }
       if (s.type === 'setFact') {
         this.host.setFact(s.fact, s.value);
+      } else if (s.type === 'advanceQuest') {
+        this.host.advanceQuest(s.questId, s.stageId);
       } else if (s.type === 'setTimePhase') {
         this.host.setTimePhase(s.timeOfDay);
       } else if (s.type === 'transitionMap') {
@@ -274,6 +276,11 @@ export class SceneDirectorRunner {
         this.host.setFact(k, v);
       }
     }
+    if (res.quests) {
+      for (const q of res.quests) {
+        this.host.advanceQuest(q.questId, q.stageId);
+      }
+    }
     if (res.timeOfDay) {
       this.host.setTimePhase(res.timeOfDay);
     }
@@ -326,6 +333,11 @@ export class SceneDirectorRunner {
 
         case 'setFact':
           this.host.setFact(step.fact, step.value);
+          this.stepIndex += 1;
+          break;
+
+        case 'advanceQuest':
+          this.host.advanceQuest(step.questId, step.stageId);
           this.stepIndex += 1;
           break;
 

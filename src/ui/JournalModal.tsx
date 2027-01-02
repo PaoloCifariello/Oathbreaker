@@ -251,13 +251,19 @@ export function JournalModal() {
                 const def = QUEST_REGISTRY[qState.questId];
                 if (!def) return null;
                 const isTracked = !qState.completed && trackedQuestId === def.id;
+                const titleKey =
+                  (!qState.completed && def.stageTitles?.[qState.currentStageId]) ||
+                  `quest.${def.id}.title`;
+                const summaryKey =
+                  (!qState.completed && def.stageSummaries?.[qState.currentStageId]) ||
+                  `quest.${def.id}.summary`;
                 return (
                   <article key={def.id} className="journal-card">
                     <div className="journal-card-head">
                       <span className={`quest-badge badge-${def.category}`}>
                         {t(`quest.cat.${def.category}`, undefined, def.category)}
                       </span>
-                      <h3>{t(`quest.${def.id}.title`, undefined, def.title)}</h3>
+                      <h3>{t(titleKey, undefined, def.title)}</h3>
                       {qState.completed ? (
                         <span className="completed-pill">{t('journal.completed')}</span>
                       ) : (
@@ -271,7 +277,7 @@ export function JournalModal() {
                       )}
                     </div>
                     <p className="journal-summary">
-                      {t(`quest.${def.id}.summary`, undefined, def.summary)}
+                      {t(summaryKey, undefined, def.summary)}
                     </p>
                     <ul className="stage-list">
                       {def.stages.map((st) => {

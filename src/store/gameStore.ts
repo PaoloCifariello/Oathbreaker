@@ -497,6 +497,9 @@ export const useGameStore = create<GameState>((set, get) => {
   const sceneDirector = new SceneDirectorRunner({
     setFact: (fact, value) => get().setFact(fact, value),
     getFact: (fact) => get().getLiveFacts()[fact],
+    advanceQuest: (questId, stageId) => {
+      get().applyEffects([{ type: 'advanceQuest', questId, stageId }]);
+    },
     setTimePhase: (tod) => get().setTimeOfDay(tod),
     travelToMap: (mapId, spawnId) => get().travelToMap(mapId, spawnId),
     getCurrentMapId: () => get().currentMapId,
@@ -1430,7 +1433,7 @@ export const useGameStore = create<GameState>((set, get) => {
 
     cycleTimeOfDay: () => {
       const stage = get().getLiveFacts()['prologue.stage'];
-      if (stage === 'dusk_arrival' || stage === 'night_pursuit') return;
+      if (stage === 'dusk_arrival' || stage === 'night_pursuit' || stage === 'dawn_wakeup') return;
       const order: TimeOfDay[] = ['afternoon', 'golden_hour', 'dusk', 'night'];
       const current = get().timeOfDay;
       const next = order[(order.indexOf(current) + 1) % order.length] ?? 'golden_hour';
@@ -1590,6 +1593,9 @@ export const useGameStore = create<GameState>((set, get) => {
           affinities: nextAffinities,
         };
       });
+      if (fact === 'prologue.stage') {
+        gameEvents.emit('world:syncNpcs', {});
+      }
       if (sceneDirector.isRunning()) {
         sceneDirector.notifyFactChanged(fact, value);
       }
@@ -2545,14 +2551,22 @@ export const useGameStore = create<GameState>((set, get) => {
               },
             },
           }));
-          const title = tr(`quest.${questId}.title`, undefined, def.title);
+          const titleKey = def.stageTitles?.[stageId] ?? `quest.${questId}.title`;
+          const title = tr(titleKey, undefined, def.title);
           audioSystem.playQuestChord(false);
           get().pushToast(tr('toast.newQuest', { title }), 'gold');
         },
         advanceQuest: (questId, stageId) => {
           const existing = get().quests[questId];
           const def = QUEST_REGISTRY[questId];
-          if (!existing || existing.completed || existing.currentStageId === stageId) return;
+          if (
+            !existing ||
+            existing.completed ||
+            existing.currentStageId === stageId ||
+            existing.completedStageIds.includes(stageId)
+          ) {
+            return;
+          }
           set((s) => ({
             quests: {
               ...s.quests,
@@ -2566,7 +2580,8 @@ export const useGameStore = create<GameState>((set, get) => {
             },
           }));
           if (def) {
-            const title = tr(`quest.${questId}.title`, undefined, def.title);
+            const titleKey = def.stageTitles?.[stageId] ?? `quest.${questId}.title`;
+            const title = tr(titleKey, undefined, def.title);
             audioSystem.playQuestChord(false);
             get().pushToast(tr('toast.questUpdated', { title }), 'gold');
           }
