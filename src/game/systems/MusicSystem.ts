@@ -206,8 +206,10 @@ class AtmosphericMusicSystem {
     if (ctx) {
       const now = ctx.currentTime;
       try {
+        // Capture current ramp gain BEFORE cancelling scheduled values so rapid switches never pop
+        const currentGain = Math.max(0.0001, prev.gain.gain.value);
         prev.gain.gain.cancelScheduledValues(now);
-        prev.gain.gain.setValueAtTime(Math.max(0.0001, prev.gain.gain.value), now);
+        prev.gain.gain.setValueAtTime(currentGain, now);
         prev.gain.gain.linearRampToValueAtTime(0.0001, now + CROSSFADE_SEC);
       } catch {
         // Ignore if context closed
@@ -448,6 +450,12 @@ class AtmosphericMusicSystem {
     for (let i = 0; i < len; i++) {
       acc = acc * 0.96 + (Math.random() * 2 - 1) * 0.04;
       data[i] = acc;
+    }
+    // Crossfade loop seam (80ms) so the warm tavern room murmur loops without clicks
+    const seam = Math.min(Math.floor(ctx.sampleRate * 0.08), Math.floor(len / 4));
+    for (let i = 0; i < seam; i++) {
+      const t = i / seam;
+      data[i] = data[i]! * t + data[len - seam + i]! * (1 - t);
     }
     const src = ctx.createBufferSource();
     src.buffer = buf;

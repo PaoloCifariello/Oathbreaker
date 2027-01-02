@@ -197,6 +197,8 @@ class ProceduralAudioSystem {
       if (notified) return;
       notified = true;
       window.removeEventListener('pointerdown', unlock);
+      window.removeEventListener('click', unlock);
+      window.removeEventListener('touchend', unlock);
       window.removeEventListener('keydown', unlock);
       if (this.desiredProfile !== 'silent' && this.activeBed?.profile !== this.desiredProfile) {
         this.startAmbientBed(this.desiredProfile, this.desiredWaterLevel);
@@ -218,6 +220,8 @@ class ProceduralAudioSystem {
       }
     };
     window.addEventListener('pointerdown', unlock, { passive: true });
+    window.addEventListener('click', unlock, { passive: true });
+    window.addEventListener('touchend', unlock, { passive: true });
     window.addEventListener('keydown', unlock, { passive: true });
   }
 
