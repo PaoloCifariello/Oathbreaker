@@ -36,7 +36,7 @@ export const MIRELLA_DIALOGUE_RULES: DialogueRule[] = [
       },
       {
         labelKey: 'prologue.choice.checkin_dry',
-        tag: 'blunt',
+        tag: 'action',
         goldCost: 3,
         nextNodeId: 'mirella_dusk_checkin_ok',
         effects: [

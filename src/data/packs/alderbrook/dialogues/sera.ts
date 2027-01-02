@@ -40,7 +40,6 @@ export const SERA_DIALOGUE_RULES: DialogueRule[] = [
     priority: 0,
     isFollowupNode: true,
     textKey: 'dlg.sera.inn_cider_lead',
-    onEnterEffects: [{ type: 'set', fact: 'flag.heard_sera_bridge_lead', value: true }],
     choices: [{ labelKey: 'dlg.sera.inn_cider_leave', tag: 'leave', nextNodeId: null }],
   },
   {

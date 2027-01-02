@@ -42,13 +42,11 @@ export const BRAM_DIALOGUE_RULES: DialogueRule[] = [
     priority: 0,
     isFollowupNode: true,
     textKey: 'dlg.bram.inn_ale_story',
-    onEnterEffects: [{ type: 'set', fact: 'flag.heard_bram_clasp_rumor', value: true }],
     choices: [
       {
         labelKey: 'dlg.bram.inn_ask_oath',
-        tag: 'oath',
+        tag: 'insight',
         nextNodeId: 'bram_inn_oath_reply',
-        effects: [{ type: 'set', fact: 'flag.heard_bram_clasp_rumor', value: true }],
       },
       { labelKey: 'dlg.bram.inn_ale_leave', tag: 'leave', nextNodeId: null },
     ],

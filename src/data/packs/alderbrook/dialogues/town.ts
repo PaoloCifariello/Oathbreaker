@@ -19,12 +19,11 @@ export const TOWN_DIALOGUE_RULES: DialogueRule[] = [
     choices: [
       {
         labelKey: 'dlg.pip.inn_tip',
-        tag: 'oath',
+        tag: 'action',
         goldCost: 2,
         nextNodeId: 'pip_inn_sixth_verse',
         effects: [
           { type: 'set', fact: 'npc.npc_pip.met', value: true },
-          { type: 'set', fact: 'flag.heard_pip_sixth_verse', value: true },
           { type: 'emitEvent', event: 'fx:sfx', payload: { sound: 'lute_pluck' } },
         ],
       },
