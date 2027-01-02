@@ -207,41 +207,22 @@ export const SMITHY_INTERIOR: MapDefinition = {
 };
 
 /**
- * Builds the 26x16 Copper Kettle layout:
- * - West/Center Taproom (x: 1..15, y: 1..14) with hearthside bard rug & south exit mat
- * - East Guest Wing (x: 16..24, y: 1..14) with north corridor (The Crow's Alcove & The Hearth Bunk)
- *   and south open-doorway suite (The Amber Room)
+ * Builds the 22x14 Copper Kettle Ground Floor Taproom:
+ * - Wide, wall-to-wall open social hall with zero bedroom partitions
+ * - West/center hearthside bard rug & south exit doorway at x=10..11
  */
 function buildCopperKettleGrid(): GroundTileType[][] {
-  const w = 26;
-  const h = 16;
+  const w = 22;
+  const h = 14;
   return Array.from({ length: h }, (_, y) =>
     Array.from({ length: w }, (_, x) => {
-      // Outer perimeter walls (2-tile upper wall band + bottom exit doorway at x=7..8)
+      // Outer perimeter walls (2-tile upper wall band + bottom exit doorway at x=10..11)
       if (x === 0 || x === w - 1 || y <= 1 || y === h - 1) {
-        if (y === h - 1 && (x === 7 || x === 8)) return 'wood_floor';
+        if (y === h - 1 && (x === 10 || x === 11)) return 'wood_floor';
         return 'int_wall';
       }
-      // Interior wall separating taproom (x: 1..15) from east guest wing (x: 17..24),
-      // with a clean 2-tile archway at y=4..5
-      if (x === 16 && y !== 4 && y !== 5) {
-        return 'int_wall';
-      }
-      // Interior wall separating guest corridor (y: 2..5) from The Amber Room (y: 7..14),
-      // with a clean 2-tile open doorway at x=19..20
-      if (y === 6 && x >= 17 && x <= 24 && x !== 19 && x !== 20) {
-        return 'int_wall';
-      }
-      // Hearthside bard rug in taproom
-      if (x >= 8 && x <= 12 && y >= 4 && y <= 6) {
-        return 'rug';
-      }
-      // East guest hallway runner rug
-      if (x >= 17 && x <= 23 && y === 4) {
-        return 'rug';
-      }
-      // Cozy rug inside The Amber Room
-      if (x >= 19 && x <= 22 && y >= 9 && y <= 12) {
+      // Cozy hearthside bard rug on west/center floor
+      if (x >= 2 && x <= 7 && y >= 4 && y <= 6) {
         return 'rug';
       }
       return 'wood_floor';
@@ -250,47 +231,102 @@ function buildCopperKettleGrid(): GroundTileType[][] {
 }
 
 /**
- * 3. The Copper Kettle Inn Interior — Lively 26x16 taproom + east guest wing with 3 named rooms.
+ * Builds the 20x12 Copper Kettle Second Floor:
+ * - West stair landing & central carpeted guest hallway (x: 1..12, y: 2..10)
+ * - East open-doorway suite: The Amber Room (x: 14..18, y: 2..10), doorway at (13, 5..6)
+ */
+function buildCopperKettleUpstairsGrid(): GroundTileType[][] {
+  const w = 20;
+  const h = 12;
+  return Array.from({ length: h }, (_, y) =>
+    Array.from({ length: w }, (_, x) => {
+      if (x === 0 || x === w - 1 || y <= 1 || y === h - 1) {
+        return 'int_wall';
+      }
+      // Partition wall separating central hallway from The Amber Room (2-tile doorway at y=5..6)
+      if (x === 13 && y !== 5 && y !== 6) {
+        return 'int_wall';
+      }
+      // Warm carpeted hallway runner leading from stair landing to The Amber Room
+      if (x >= 4 && x <= 12 && (y === 5 || y === 6)) {
+        return 'rug';
+      }
+      // Cozy bedroom rug inside The Amber Room
+      if (x >= 14 && x <= 17 && y >= 5 && y <= 8) {
+        return 'rug';
+      }
+      return 'wood_floor';
+    }),
+  );
+}
+
+/**
+ * 3. The Copper Kettle Inn — Ground Floor Taproom (22x14 open hall, staircase to 2nd floor).
  */
 export const INN_INTERIOR: MapDefinition = {
   id: 'alderbrook_inn_int',
   name: 'The Copper Kettle Inn',
-  subtitle: 'Taproom & East Guest Wing',
+  subtitle: 'Taproom & Hearth',
   region: 'Region I — Alderbrook',
   isSafeZone: true,
   isInterior: true,
   hideNpcBadges: true,
-  width: 26,
-  height: 16,
+  width: 22,
+  height: 14,
   lightingPreset: 'interior_warm',
   spawnPoints: {
-    entry: { tileX: 7, tileY: 13, facing: 'up' },
-    amber_bed: { tileX: 20, tileY: 10, facing: 'left' },
+    entry: { tileX: 10, tileY: 11, facing: 'up' },
+    from_upstairs: { tileX: 18, tileY: 4, facing: 'down' },
   },
   ground: buildCopperKettleGrid(),
   buildings: [],
   props: [
-    // Back-bar tall oak casks, stocked bottle shelf, grand hearth & staircase to future 2nd floor
-    { id: 'inn_back_cask_1', kind: 'tall_oak_cask', tileX: 2, tileY: 2, solid: true },
-    { id: 'inn_bottles_1', kind: 'bottle_shelf', tileX: 4, tileY: 2, solid: true },
-    { id: 'inn_back_cask_2', kind: 'tall_oak_cask', tileX: 6, tileY: 2, solid: true },
+    // West/Center Hearthside focal point
+    { id: 'inn_woodpile', kind: 'woodpile', tileX: 2, tileY: 2, solid: true },
     {
       id: 'inn_hearth',
       kind: 'hearth_fire',
-      tileX: 10,
+      tileX: 4,
       tileY: 2,
       solid: true,
       lightRadius: 92,
       examineTitle: 'The Copper Kettle Hearth',
       examineText: 'Rosemary stew simmers over crackling applewood.',
     },
-    { id: 'inn_stairs_up', kind: 'inn_stairs_up', tileX: 14, tileY: 2, solid: true },
+    {
+      id: 'inn_hearth_candle',
+      kind: 'inn_candle',
+      tileX: 6,
+      tileY: 2,
+      solid: true,
+      lightRadius: 52,
+    },
 
-    // Modular U-shaped oak bar counter framing Mirella + drinkable cider tap (2g) & guest ledger
+    // North-Center back-bar tall oak casks & stocked bottle shelf
+    { id: 'inn_back_cask_1', kind: 'tall_oak_cask', tileX: 9, tileY: 2, solid: true },
+    { id: 'inn_bottles_1', kind: 'bottle_shelf', tileX: 11, tileY: 2, solid: true },
+    { id: 'inn_back_cask_2', kind: 'tall_oak_cask', tileX: 13, tileY: 2, solid: true },
+
+    // North-East wooden staircase ascending to the 2nd floor guest rooms
+    {
+      id: 'inn_stairs_up',
+      kind: 'inn_stairs_up',
+      tileX: 19,
+      tileY: 2,
+      solid: false,
+      examineTitleKey: 'portal.inn_stairs_up',
+      portalOnInteract: {
+        targetMapId: 'alderbrook_inn_upstairs_int',
+        targetSpawnId: 'from_downstairs',
+        actionHint: 'Climb',
+      },
+    },
+
+    // Modular U-shaped oak bar counter framing Mirella + west cider tap (2g) & east guest ledger
     {
       id: 'inn_cask',
       kind: 'cider_cask',
-      tileX: 1,
+      tileX: 8,
       tileY: 4,
       solid: true,
       examineTitle: 'Spiced Apple Cider Cask',
@@ -305,16 +341,17 @@ export const INN_INTERIOR: MapDefinition = {
         flagToSet: 'flag.sipped_inn_cider',
       },
     },
-    { id: 'inn_bar_left_v', kind: 'bar_counter_v', tileX: 2, tileY: 3, solid: true },
-    { id: 'inn_bar_corner_bl', kind: 'bar_counter_corner_bl', tileX: 2, tileY: 4, solid: true },
-    { id: 'inn_bar_front_l', kind: 'bar_counter_h', tileX: 3, tileY: 4, solid: true },
-    { id: 'inn_bar_front_mid', kind: 'bar_counter_h', tileX: 4, tileY: 4, solid: true },
-    { id: 'inn_bar_corner_br', kind: 'bar_counter_corner_br', tileX: 5, tileY: 4, solid: true },
-    { id: 'inn_bar_right_v', kind: 'bar_counter_v', tileX: 5, tileY: 3, solid: true },
+    { id: 'inn_bar_left_v', kind: 'bar_counter_v', tileX: 9, tileY: 3, solid: true },
+    { id: 'inn_bar_corner_bl', kind: 'bar_counter_corner_bl', tileX: 9, tileY: 4, solid: true },
+    { id: 'inn_bar_front_l', kind: 'bar_counter_h', tileX: 10, tileY: 4, solid: true },
+    { id: 'inn_bar_front_mid', kind: 'bar_counter_h', tileX: 11, tileY: 4, solid: true },
+    { id: 'inn_bar_front_r', kind: 'bar_counter_h', tileX: 12, tileY: 4, solid: true },
+    { id: 'inn_bar_corner_br', kind: 'bar_counter_corner_br', tileX: 13, tileY: 4, solid: true },
+    { id: 'inn_bar_right_v', kind: 'bar_counter_v', tileX: 13, tileY: 3, solid: true },
     {
       id: 'inn_ledger',
       kind: 'ledger_desk',
-      tileX: 7,
+      tileX: 15,
       tileY: 4,
       solid: true,
       examineTitle: 'Mirella\'s Guest Ledger',
@@ -328,9 +365,10 @@ export const INN_INTERIOR: MapDefinition = {
       onExamineFlag: 'mirella_ledger_seen',
       onExamineEffects: [{ type: 'unlockClue', clueId: 'clue_inn_ledger', region: 'Alderbrook' }],
     },
-    { id: 'inn_bar_stool_1', kind: 'wood_stool', tileX: 5, tileY: 5, solid: true },
+    { id: 'inn_bar_stool_1', kind: 'wood_stool', tileX: 10, tileY: 5, solid: true },
+    { id: 'inn_bar_stool_2', kind: 'wood_stool', tileX: 12, tileY: 5, solid: true },
 
-    // Three dressed tavern tables (cards, linen cloth & plates, scout maps) with clustered stools
+    // Spacious seating zones: four dressed tavern tables with neatly tucked stools
     {
       id: 'inn_table_1',
       kind: 'inn_table_cards',
@@ -345,97 +383,60 @@ export const INN_INTERIOR: MapDefinition = {
     {
       id: 'inn_table_2',
       kind: 'inn_table_cloth',
-      tileX: 10,
+      tileX: 9,
       tileY: 9,
       solid: true,
       examineTitle: 'Hearthside Table',
       examineText: 'Warm applewood embers cast long amber shadows across the scarred oak.',
     },
-    { id: 'inn_stool_2', kind: 'wood_stool', tileX: 9, tileY: 11, solid: true },
-    { id: 'inn_stool_2b', kind: 'wood_stool', tileX: 11, tileY: 8, solid: true },
+    { id: 'inn_stool_2', kind: 'wood_stool', tileX: 8, tileY: 11, solid: true },
+    { id: 'inn_stool_2b', kind: 'wood_stool', tileX: 10, tileY: 8, solid: true },
+    {
+      id: 'inn_table_4',
+      kind: 'inn_table_cloth',
+      tileX: 15,
+      tileY: 7,
+      solid: true,
+      examineTitleKey: 'prop.inn_table_2.title',
+      examineTextKey: 'prop.inn_table_2.text',
+    },
+    { id: 'inn_stool_4', kind: 'wood_stool', tileX: 14, tileY: 8, solid: true },
+    { id: 'inn_stool_4b', kind: 'wood_stool', tileX: 16, tileY: 6, solid: true },
     {
       id: 'inn_table_3',
       kind: 'inn_table_maps',
-      tileX: 12,
-      tileY: 12,
+      tileX: 17,
+      tileY: 10,
       solid: true,
       examineTitle: 'Corner Table',
       examineText: 'Someone scratched five tiny stars into the tabletop—one crossed out.',
     },
-    { id: 'inn_mat', kind: 'door_mat', tileX: 7, tileY: 15, solid: false },
-
-    // East Guest Wing — Corridor doors (The Crow's Alcove & The Hearth Bunk)
+    { id: 'inn_stool_3', kind: 'wood_stool', tileX: 16, tileY: 12, solid: true },
     {
-      id: 'inn_crow_alcove_door',
-      kind: 'inn_door',
-      tileX: 19,
-      tileY: 2,
-      solid: true,
-      examineTitleKey: 'prop.inn_crow_alcove_door.title',
-      examineTextKey: 'inn.crow_alcove.dawn',
-      conditionalExamine: {
-        when: [{ fact: 'prologue.stage', op: 'eq', value: 'dusk_arrival' }],
-        textKey: 'inn.crow_alcove.dusk',
-      },
-    },
-    {
-      id: 'inn_hearth_bunk_door',
-      kind: 'inn_door',
-      tileX: 23,
-      tileY: 2,
-      solid: true,
-      examineTitleKey: 'prop.inn_hearth_bunk_door.title',
-      examineTextKey: 'inn.hearth_bunk.locked',
-    },
-
-    // East Guest Wing — The Amber Room (player's rentable room & upgraded full-size oak bed)
-    {
-      id: 'inn_bed',
-      kind: 'inn_bed',
-      tileX: 22,
-      tileY: 10,
-      solid: true,
-      examineTitleKey: 'inn.bed.title',
-      innAction: {
-        kind: 'paid_bed',
-        paidFact: 'flag.inn_room_paid',
-        titleKey: 'inn.bed.title',
-        unrentedKey: 'inn.bed.unrented',
-        sleepLabelKey: 'inn.bed.sleep_now',
-        stayLabelKey: 'inn.bed.stay_up',
-        prologueStageFact: 'prologue.stage',
-        prologueStageValue: 'dusk_arrival',
-        prologueSleepFact: 'prologue.slept_dusk',
-        wakeMapId: 'alderbrook_inn_int',
-        wakeSpawnId: 'amber_bed',
-      },
-    },
-    {
-      id: 'inn_amber_candle',
+      id: 'inn_east_candle',
       kind: 'inn_candle',
-      tileX: 24,
+      tileX: 20,
       tileY: 9,
       solid: true,
       lightRadius: 56,
     },
-    { id: 'inn_amber_shelf', kind: 'wall_shelf', tileX: 22, tileY: 7, solid: true },
-    { id: 'inn_amber_stool', kind: 'wood_stool', tileX: 18, tileY: 12, solid: true },
+    { id: 'inn_mat', kind: 'door_mat', tileX: 10, tileY: 13, solid: false },
   ],
   npcs: [
     // Mirella paces behind the U-shaped bar between taps, center bar, and ledger side
     // (awake afternoon/golden_hour/dusk/dusk_arrival; asleep during night & night_pursuit)
     {
       npcId: 'npc_mirella',
-      tileX: 4,
+      tileX: 11,
       tileY: 3,
       facing: 'down',
       activity: 'bar_tend',
       interactRadius: 42,
       waypoints: [
-        { x: 4, y: 3, facing: 'down', pauseMs: 4000 },
-        { x: 3, y: 3, facing: 'left', pauseMs: 3200 },
-        { x: 4, y: 3, facing: 'right', pauseMs: 3400 },
-        { x: 3, y: 3, facing: 'down', pauseMs: 3600 },
+        { x: 11, y: 3, facing: 'down', pauseMs: 4000 },
+        { x: 10, y: 3, facing: 'left', pauseMs: 3200 },
+        { x: 12, y: 3, facing: 'right', pauseMs: 3400 },
+        { x: 10, y: 3, facing: 'down', pauseMs: 3600 },
       ],
       when: [{ fact: 'prologue.stage', op: 'neq', value: 'night_pursuit' }],
       whenAny: [
@@ -461,14 +462,14 @@ export const INN_INTERIOR: MapDefinition = {
     // Dusk patrons (spawn when timePhase === 'dusk' OR prologue.stage === 'dusk_arrival'; absent at midnight)
     {
       npcId: 'npc_pip',
-      tileX: 10,
+      tileX: 4,
       tileY: 4,
       facing: 'down',
       activity: 'bard',
       waypoints: [
-        { x: 10, y: 4, facing: 'down', pauseMs: 4200 },
-        { x: 9, y: 4, facing: 'down', pauseMs: 3600 },
-        { x: 11, y: 4, facing: 'down', pauseMs: 3800 },
+        { x: 4, y: 4, facing: 'down', pauseMs: 4200 },
+        { x: 3, y: 4, facing: 'down', pauseMs: 3600 },
+        { x: 5, y: 4, facing: 'down', pauseMs: 3800 },
       ],
       when: [{ fact: 'prologue.stage', op: 'neq', value: 'night_pursuit' }],
       whenAny: [
@@ -478,15 +479,15 @@ export const INN_INTERIOR: MapDefinition = {
     },
     {
       npcId: 'npc_bram',
-      tileX: 12,
+      tileX: 7,
       tileY: 5,
       facing: 'left',
       activity: 'drink',
       waypoints: [
-        { x: 12, y: 5, facing: 'left', pauseMs: 4800 },
-        { x: 12, y: 7, facing: 'left', pauseMs: 4200 },
-        { x: 7, y: 7, facing: 'up', pauseMs: 4400 },
-        { x: 7, y: 6, facing: 'left', pauseMs: 3600 },
+        { x: 7, y: 5, facing: 'left', pauseMs: 4600 },
+        { x: 7, y: 7, facing: 'right', pauseMs: 4000 },
+        { x: 12, y: 7, facing: 'up', pauseMs: 4200 },
+        { x: 12, y: 6, facing: 'up', pauseMs: 3600 },
       ],
       when: [{ fact: 'prologue.stage', op: 'neq', value: 'night_pursuit' }],
       whenAny: [
@@ -496,14 +497,14 @@ export const INN_INTERIOR: MapDefinition = {
     },
     {
       npcId: 'npc_sera',
-      tileX: 14,
-      tileY: 11,
+      tileX: 19,
+      tileY: 10,
       facing: 'left',
       activity: 'drink',
       waypoints: [
-        { x: 14, y: 11, facing: 'left', pauseMs: 4800 },
-        { x: 14, y: 13, facing: 'left', pauseMs: 4200 },
-        { x: 13, y: 14, facing: 'up', pauseMs: 4000 },
+        { x: 19, y: 10, facing: 'left', pauseMs: 4800 },
+        { x: 19, y: 11, facing: 'left', pauseMs: 4200 },
+        { x: 18, y: 12, facing: 'up', pauseMs: 4000 },
       ],
       when: [{ fact: 'prologue.stage', op: 'neq', value: 'night_pursuit' }],
       whenAny: [
@@ -516,7 +517,7 @@ export const INN_INTERIOR: MapDefinition = {
     // Cinder pads lazily between the hearthside rug and taproom tables at dusk (never cloned outdoors!)
     {
       kind: 'cat',
-      tileX: 9,
+      tileX: 3,
       tileY: 5,
       name: 'Cinder',
       when: [{ fact: 'prologue.stage', op: 'neq', value: 'night_pursuit' }],
@@ -525,18 +526,28 @@ export const INN_INTERIOR: MapDefinition = {
         [{ fact: 'prologue.stage', op: 'eq', value: 'dusk_arrival' }],
       ],
       waypoints: [
-        { tileX: 9, tileY: 5, restMs: 7600 },
-        { tileX: 8, tileY: 10, restMs: 6400 },
-        { tileX: 12, tileY: 10, restMs: 6800 },
-        { tileX: 12, tileY: 6, restMs: 6600 },
+        { tileX: 3, tileY: 5, restMs: 7600 },
+        { tileX: 3, tileY: 7, restMs: 6200 },
+        { tileX: 7, tileY: 7, restMs: 6600 },
+        { tileX: 7, tileY: 5, restMs: 6400 },
       ],
     },
   ],
   portals: [
     {
+      id: 'inn_stairs_up',
+      tileX: 19,
+      tileY: 2,
+      tileW: 2,
+      tileH: 1,
+      label: 'Upstairs to Guest Rooms',
+      targetMapId: 'alderbrook_inn_upstairs_int',
+      targetSpawnId: 'from_downstairs',
+    },
+    {
       id: 'exit_inn',
-      tileX: 7,
-      tileY: 15,
+      tileX: 10,
+      tileY: 13,
       tileW: 2,
       tileH: 1,
       label: 'Step outside to Alderbrook',
@@ -546,8 +557,138 @@ export const INN_INTERIOR: MapDefinition = {
   ],
 };
 
+/**
+ * 4. The Copper Kettle Inn — Second Floor Guest Hallway & 3 Named Rooms (20x12).
+ * Houses The Amber Room (player's paid bed), The Crow's Alcove, and The Hearth Bunk.
+ */
+export const INN_UPSTAIRS_INTERIOR: MapDefinition = {
+  id: 'alderbrook_inn_upstairs_int',
+  name: 'The Copper Kettle -- Upstairs',
+  subtitle: 'Guest Hallway & Rooms',
+  region: 'Region I — Alderbrook',
+  isSafeZone: true,
+  isInterior: true,
+  hideNpcBadges: true,
+  width: 20,
+  height: 12,
+  lightingPreset: 'interior_warm',
+  spawnPoints: {
+    from_downstairs: { tileX: 4, tileY: 5, facing: 'right' },
+    amber_bed: { tileX: 15, tileY: 6, facing: 'left' },
+  },
+  ground: buildCopperKettleUpstairsGrid(),
+  buildings: [],
+  props: [
+    // West Landing descending stairwell back to ground-floor taproom
+    {
+      id: 'inn_stairs_down',
+      kind: 'inn_stairs_down',
+      tileX: 2,
+      tileY: 5,
+      solid: false,
+      examineTitleKey: 'portal.inn_stairs_down',
+      portalOnInteract: {
+        targetMapId: 'alderbrook_inn_int',
+        targetSpawnId: 'from_upstairs',
+        actionHint: 'Descend',
+      },
+    },
+
+    // Central Hallway candles, doors (The Crow's Alcove & The Hearth Bunk) & cozy details
+    {
+      id: 'inn_up_candle_west',
+      kind: 'inn_candle',
+      tileX: 4,
+      tileY: 2,
+      solid: true,
+      lightRadius: 56,
+    },
+    {
+      id: 'inn_crow_alcove_door',
+      kind: 'inn_door',
+      tileX: 6,
+      tileY: 2,
+      solid: true,
+      examineTitleKey: 'prop.inn_crow_alcove_door.title',
+      examineTextKey: 'inn.crow_alcove.dawn',
+      conditionalExamine: {
+        when: [{ fact: 'prologue.stage', op: 'eq', value: 'dusk_arrival' }],
+        textKey: 'inn.crow_alcove.dusk',
+      },
+    },
+    {
+      id: 'inn_up_candle_mid',
+      kind: 'inn_candle',
+      tileX: 8,
+      tileY: 2,
+      solid: true,
+      lightRadius: 56,
+    },
+    {
+      id: 'inn_hearth_bunk_door',
+      kind: 'inn_door',
+      tileX: 10,
+      tileY: 2,
+      solid: true,
+      examineTitleKey: 'prop.inn_hearth_bunk_door.title',
+      examineTextKey: 'inn.hearth_bunk.locked',
+    },
+    { id: 'inn_up_shelf_hall', kind: 'wall_shelf', tileX: 12, tileY: 2, solid: true },
+    { id: 'inn_up_bench', kind: 'bench', tileX: 7, tileY: 9, solid: true },
+    { id: 'inn_up_barrel', kind: 'barrel', tileX: 2, tileY: 9, solid: true },
+
+    // The Amber Room (open east guest suite with player's rentable oak bed)
+    {
+      id: 'inn_bed',
+      kind: 'inn_bed',
+      tileX: 16,
+      tileY: 5,
+      solid: true,
+      examineTitleKey: 'inn.bed.title',
+      innAction: {
+        kind: 'paid_bed',
+        paidFact: 'flag.inn_room_paid',
+        titleKey: 'inn.bed.title',
+        unrentedKey: 'inn.bed.unrented',
+        sleepLabelKey: 'inn.bed.sleep_now',
+        stayLabelKey: 'inn.bed.stay_up',
+        prologueStageFact: 'prologue.stage',
+        prologueStageValue: 'dusk_arrival',
+        prologueSleepFact: 'prologue.slept_dusk',
+        wakeMapId: 'alderbrook_inn_upstairs_int',
+        wakeSpawnId: 'amber_bed',
+      },
+    },
+    {
+      id: 'inn_amber_candle',
+      kind: 'inn_candle',
+      tileX: 18,
+      tileY: 4,
+      solid: true,
+      lightRadius: 56,
+    },
+    { id: 'inn_amber_shelf', kind: 'wall_shelf', tileX: 16, tileY: 2, solid: true },
+    { id: 'inn_amber_stool', kind: 'wood_stool', tileX: 15, tileY: 9, solid: true },
+  ],
+  npcs: [],
+  wildlife: [],
+  portals: [
+    {
+      id: 'inn_stairs_down',
+      tileX: 1,
+      tileY: 5,
+      tileW: 2,
+      tileH: 2,
+      label: 'Downstairs to Taproom',
+      targetMapId: 'alderbrook_inn_int',
+      targetSpawnId: 'from_upstairs',
+    },
+  ],
+};
+
 export const ALDERBROOK_INTERIORS: MapDefinition[] = [
   HALDOR_TOWER_INTERIOR,
   SMITHY_INTERIOR,
   INN_INTERIOR,
+  INN_UPSTAIRS_INTERIOR,
 ];

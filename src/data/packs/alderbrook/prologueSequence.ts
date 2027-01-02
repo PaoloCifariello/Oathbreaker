@@ -65,7 +65,7 @@ export const ALDERBROOK_PROLOGUE_SEQUENCE: SceneSequenceDef = {
     { type: 'setFact', fact: 'prologue.stage', value: 'night_pursuit' },
     { type: 'advanceQuest', questId: 'mq_ironbound_silence', stageId: 'night_pursuit' },
     { type: 'setTimePhase', timeOfDay: 'night' },
-    { type: 'transitionMap', mapId: 'alderbrook_inn_int', spawnId: 'amber_bed', fadeMs: 0 },
+    { type: 'transitionMap', mapId: 'alderbrook_inn_upstairs_int', spawnId: 'amber_bed', fadeMs: 0 },
     { type: 'playFx', fx: 'window_shatter' },
     { type: 'caption', textKey: 'prologue.caption.night' },
     { type: 'fade', direction: 'in', durationMs: 420 },

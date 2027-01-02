@@ -12,6 +12,10 @@ export const ALDERBROOK_LOCALES = {
       'map.alderbrook_tower_int.name': 'Sir Haldor\'s Watchtower',
       'map.alderbrook_smithy_int.name': 'Ironfoot\'s Workshop',
       'map.alderbrook_inn_int.name': 'The Copper Kettle Inn',
+      'map.alderbrook_inn_upstairs_int.name': 'The Copper Kettle -- Upstairs',
+      'map.alderbrook_inn_upstairs_int.subtitle': 'Guest Hallway & Rooms',
+      'portal.inn_stairs_up': 'Upstairs to Guest Rooms',
+      'portal.inn_stairs_down': 'Downstairs to Taproom',
 
       // NPC Role Subtitles, Locations & Bios
       'npc.npc_sera.title': 'Relic Hunter',
@@ -94,7 +98,7 @@ export const ALDERBROOK_LOCALES = {
       'prologue.choice.checkin_pay': 'Pay 3g -- "Just a bed and a quiet night."',
       'prologue.choice.checkin_dry': 'Pay 3g -- "Lively crowd for a small village."',
       'prologue.choice.checkin_tab': '"Pockets are light--can we settle up in the morning?"',
-      'prologue.mirella.checkin_2': 'Been busy since the hills rumbled Tuesday--half the road thinks there\'s old silver up north. Your room\'s down the hall.',
+      'prologue.mirella.checkin_2': 'Been busy since the hills rumbled Tuesday--half the road thinks there\'s old silver up north. Your room\'s right up the stairs.',
 
       // Prologue Beat 2 (Midnight Break-In & Bridge Chase)
       'prologue.caption.night': 'Past midnight. Glass shatters across the square.',
@@ -485,6 +489,10 @@ export const ALDERBROOK_LOCALES = {
       'map.alderbrook_tower_int.name': 'Torre di Sir Haldor',
       'map.alderbrook_smithy_int.name': 'Bottega di Ironfoot',
       'map.alderbrook_inn_int.name': 'Locanda del Paiolo di Rame',
+      'map.alderbrook_inn_upstairs_int.name': 'Paiolo di Rame -- Piano Superiore',
+      'map.alderbrook_inn_upstairs_int.subtitle': 'Corridoio e Stanze degli Ospiti',
+      'portal.inn_stairs_up': 'Sali alle Stanze degli Ospiti',
+      'portal.inn_stairs_down': 'Scendi in Locanda',
 
       // NPC Role Subtitles, Locations & Bios
       'npc.npc_sera.title': 'Cacciatrice di Reliquie',
@@ -570,7 +578,7 @@ export const ALDERBROOK_LOCALES = {
       'prologue.choice.checkin_pay': 'Paga 3g -- "Solo un letto e una notte quieta."',
       'prologue.choice.checkin_dry': 'Paga 3g -- "Bel via vai per un borgo piccolo."',
       'prologue.choice.checkin_tab': '"Ho le tasche leggere: regoliamo domattina?"',
-      'prologue.mirella.checkin_2': 'Pieno da quando le colline hanno tremato martedì: mezzo mondo cerca argento vecchio a nord. La tua stanza è in fondo.',
+      'prologue.mirella.checkin_2': 'Pieno da quando le colline hanno tremato martedì: mezzo mondo cerca argento vecchio a nord. La tua stanza è su per le scale.',
 
       // Prologue Beat 2 (Midnight Break-In & Bridge Chase)
       'prologue.caption.night': 'Oltre mezzanotte. Vetri in frantumi oltre la piazza.',

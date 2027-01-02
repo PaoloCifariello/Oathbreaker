@@ -1241,16 +1241,17 @@ export class WorldScene extends Phaser.Scene {
       } else if (effectivePortal) {
         const poi = effectivePortal;
         const alreadyDiscovered = !pr.onExamineFlag || Boolean(initialFlags[pr.onExamineFlag]);
+        const titleKey = pr.examineTitleKey ?? `prop.${pr.id}.title`;
         const targetEntry: InteractableTarget = {
           id: pr.id,
           x: px,
           y: py,
           radius: pr.kind === 'tunnel_grille' || pr.kind === 'harbor_arch_stub' ? 36 : 28,
-          label: `prop.${pr.id}.title`,
+          label: titleKey,
           actionHint: alreadyDiscovered ? (poi.actionHint ?? 'Enter') : 'Examine',
           onInteract: () => {
             const st = useGameStore.getState();
-            const pTitle = this.tr(`prop.${pr.id}.title`, pr.examineTitle ?? 'Passage');
+            const pTitle = this.tr(titleKey, pr.examineTitle ?? 'Passage');
             if (pr.examineText && pr.onExamineFlag && !st.flags[pr.onExamineFlag]) {
               if (pr.onExamineEffects) {
                 st.applyEffects(pr.onExamineEffects);

@@ -855,7 +855,7 @@ export const useGameStore = create<GameState>((set, get) => {
         gold: 62,
         hp: 60,
         maxHp: 60,
-        currentMapId: 'alderbrook_inn_int',
+        currentMapId: 'alderbrook_inn_upstairs_int',
         spawnPointId: 'amber_bed',
         timeOfDay: 'night',
         inventory: fresh.inventory,
@@ -926,7 +926,10 @@ export const useGameStore = create<GameState>((set, get) => {
         stepPredicate: (s) => s.type === 'playFx' && s.fx === 'window_shatter' && s.tileX === undefined,
         startOpts: { initialFadeAlpha: 1, initialInputLocked: true },
       };
-      gameEvents.emit('world:travel', { mapId: 'alderbrook_inn_int', spawnId: 'amber_bed' });
+      gameEvents.emit('world:travel', {
+        mapId: 'alderbrook_inn_upstairs_int',
+        spawnId: 'amber_bed',
+      });
       get().pushToast(tr('toast.devJumpMidnight'), 'clue');
     },
 
@@ -2874,20 +2877,25 @@ export const useGameStore = create<GameState>((set, get) => {
         const resumingBeat1 = hydratedFacts['prologue.stage'] === 'dusk_arrival';
         const resumingBeat2 = hydratedFacts['prologue.stage'] === 'night_pursuit';
         const resumingBeat3 = hydratedFacts['prologue.stage'] === 'dawn_wakeup';
-        const targetMapId = resumingBeat1
+        let targetMapId = resumingBeat1
           ? 'alderbrook'
           : resumingBeat2
-            ? 'alderbrook_inn_int'
+            ? 'alderbrook_inn_upstairs_int'
             : resumingBeat3
               ? 'alderbrook'
               : (parsed.currentMapId ?? 'alderbrook');
-        const targetSpawnId = resumingBeat1
+        let targetSpawnId = resumingBeat1
           ? 'south_gate'
           : resumingBeat2
             ? 'amber_bed'
             : resumingBeat3
               ? 'from_inn'
               : (parsed.spawnPointId ?? 'south_gate');
+        // Save-safe M-A3 migration: older saves with amber_bed on ground floor route cleanly upstairs
+        if (targetMapId === 'alderbrook_inn_int' && targetSpawnId === 'amber_bed') {
+          targetMapId = 'alderbrook_inn_upstairs_int';
+          targetSpawnId = 'amber_bed';
+        }
         const targetTimeOfDay: TimeOfDay = resumingBeat1
           ? 'dusk'
           : resumingBeat2
