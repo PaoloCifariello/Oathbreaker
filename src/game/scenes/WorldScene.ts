@@ -1113,7 +1113,7 @@ export class WorldScene extends Phaser.Scene {
       } else if (pr.kind === 'hearth_fire') {
         this.ambiance.registerHearth(px, py - 10);
       } else if (pr.kind === 'inn_candle') {
-        this.ambiance.registerCandle(px, py - 11);
+        this.ambiance.registerCandle(px, py - 14);
       }
 
       if (pr.lightRadius) {

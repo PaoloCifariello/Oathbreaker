@@ -151,11 +151,12 @@ export class AmbianceSystem {
 
   /** Registers an interior candle for a crisp 2x2 pixel wick flame micro-pulse */
   registerCandle(x: number, y: number): void {
-    const rx = Math.round(x);
-    const ry = Math.round(y);
+    const rx = Math.round(x) - 1;
+    const ry = Math.round(y) - 1;
     const rect = this.scene.add
-      .rectangle(rx, ry, 2, 2, 0xffe799, 0.9)
-      .setOrigin(0.5)
+      .rectangle(rx, ry, 2, 2, 0xffe799, 1)
+      .setOrigin(0, 0)
+      .setAlpha(0.9)
       .setDepth(ry + 18);
     this.candleGlints.push({
       x: rx,
@@ -180,8 +181,8 @@ export class AmbianceSystem {
     if (this.emberPool.length > 0) return;
     for (let i = 0; i < 20; i++) {
       const rect = this.scene.add
-        .rectangle(0, 0, 2, 2, 0xffae42, 0)
-        .setOrigin(0.5)
+        .rectangle(0, 0, 2, 2, 0xffae42, 1)
+        .setOrigin(0, 0)
         .setVisible(false);
       this.emberPool.push({
         rect,
@@ -204,8 +205,8 @@ export class AmbianceSystem {
     for (let i = 0; i < 16; i++) {
       const size = i % 3 === 0 ? 2 : 1;
       const rect = this.scene.add
-        .rectangle(0, 0, size, size, 0xffe9b5, 0)
-        .setOrigin(0.5)
+        .rectangle(0, 0, size, size, 0xffe9b5, 1)
+        .setOrigin(0, 0)
         .setDepth(1400)
         .setVisible(false);
       this.dustMotePool.push({
@@ -239,7 +240,9 @@ export class AmbianceSystem {
     slot.baseAlpha = 0.88;
     slot.swayPhase = Math.random() * Math.PI * 2;
     slot.swayAmp = 1.5 + Math.random() * 1.5;
-    slot.rect.setFillStyle(color, slot.baseAlpha);
+    const steppedAlpha = (Math.ceil((1 - initialProgress) * 4) / 4) * slot.baseAlpha;
+    slot.rect.setFillStyle(color, 1);
+    slot.rect.setAlpha(steppedAlpha);
     slot.rect.setDepth(Math.round(hy + 18));
     slot.rect.setPosition(Math.round(slot.x), Math.round(slot.y));
     slot.rect.setVisible(true);
@@ -266,7 +269,15 @@ export class AmbianceSystem {
     slot.baseAlpha = isNight ? 0.24 : 0.36;
     slot.swayPhase = Math.random() * Math.PI * 2;
     slot.swayAmp = 1.2 + Math.random() * 1.4;
-    slot.rect.setFillStyle(color, slot.baseAlpha);
+    const env =
+      initialProgress < 0.25
+        ? initialProgress / 0.25
+        : initialProgress > 0.7
+          ? (1 - initialProgress) / 0.3
+          : 1;
+    const steppedAlpha = (Math.ceil(Math.max(0.05, env) * 4) / 4) * slot.baseAlpha;
+    slot.rect.setFillStyle(color, 1);
+    slot.rect.setAlpha(steppedAlpha);
     slot.rect.setPosition(Math.round(slot.x), Math.round(slot.y));
     slot.rect.setVisible(true);
   }
@@ -700,7 +711,8 @@ export class AmbianceSystem {
         const yStep = w > 0.35 ? -1 : 0;
         const alpha = w > 0.35 ? 1 : w < -0.35 ? 0.68 : 0.86;
         c.rect.setPosition(c.x, c.y + yStep);
-        c.rect.setFillStyle(w > 0.35 ? 0xfff0b3 : 0xffca63, alpha);
+        c.rect.setFillStyle(w > 0.35 ? 0xfff0b3 : 0xffca63, 1);
+        c.rect.setAlpha(alpha);
       }
     }
 
