@@ -1,5 +1,6 @@
 import { useEffect } from 'react';
 import { PhaserGame } from '@/game/PhaserGame';
+import { musicSystem } from '@/game/systems/MusicSystem';
 import { useGameStore } from '@/store/gameStore';
 import { preloadAssetPacks } from '@/systems/assets';
 import { CharacterCreator } from '@/ui/CharacterCreator';
@@ -15,12 +16,24 @@ import { WorldMapModal } from '@/ui/WorldMapModal';
 export function App() {
   const screen = useGameStore((s) => s.screen);
   const activeModal = useGameStore((s) => s.activeModal);
+  const activeDialogue = useGameStore((s) => s.activeDialogue);
   const openModal = useGameStore((s) => s.openModal);
 
   // Preload pack-scoped PNG sprite sheets & JSON manifests once on app mount
   useEffect(() => {
     void preloadAssetPacks();
   }, []);
+
+  // Keep menus silent and gently low-pass muffle music whenever modals or dialogue are open
+  useEffect(() => {
+    if (screen !== 'playing') {
+      musicSystem.setTrack('silent');
+    }
+  }, [screen]);
+
+  useEffect(() => {
+    musicSystem.setMuffled(Boolean(activeModal || activeDialogue));
+  }, [activeModal, activeDialogue]);
 
   // Global [M] mute hotkey (strictly guarded when focus is in any text/form input)
   useEffect(() => {

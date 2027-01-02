@@ -377,6 +377,20 @@ export function HudOverlay() {
                   <span className="popover-slider-pct">{Math.round(audioSettings.master * 100)}%</span>
                 </label>
                 <label className="popover-slider-row">
+                  <span className="popover-slider-label">{t('audio.music')}</span>
+                  <input
+                    type="range"
+                    min={0}
+                    max={100}
+                    step={5}
+                    className="audio-range-slider"
+                    value={Math.round(audioSettings.music * 100)}
+                    onChange={(e) => setAudioSettings({ music: Number(e.target.value) / 100 })}
+                    onPointerUp={(e) => e.currentTarget.blur()}
+                  />
+                  <span className="popover-slider-pct">{Math.round(audioSettings.music * 100)}%</span>
+                </label>
+                <label className="popover-slider-row">
                   <span className="popover-slider-label">{t('audio.sfx')}</span>
                   <input
                     type="range"

@@ -11,6 +11,7 @@ import { ActionCombatSystem, type StealthLanternTarget, type StealthOccluderRect
 import { AmbianceSystem } from '@/game/systems/AmbianceSystem';
 import { audioSystem, type AmbientSceneProfile } from '@/game/systems/AudioSystem';
 import { LightingSystem } from '@/game/systems/LightingSystem';
+import { musicSystem, resolveMusicTrack } from '@/game/systems/MusicSystem';
 import { NpcSystem } from '@/game/systems/NpcSystem';
 import { PuzzleSystem } from '@/game/systems/PuzzleSystem';
 import { translate } from '@/i18n';
@@ -212,6 +213,7 @@ export class WorldScene extends Phaser.Scene {
       { waterLevel: 'high' },
     );
     audioSystem.setAmbientScene(ambientProfile, vaultState.waterLevel ?? 'high');
+    this.syncMusicTrack();
 
     // 1. Render organic multi-variant ground tiles & water colliders
     this.renderGround(map, staticColliders);
@@ -476,6 +478,7 @@ export class WorldScene extends Phaser.Scene {
         if (!this.scene.isActive()) return;
         const effTod = this.resolveEffectiveTimeOfDay(this.mapDef, tod);
         this.lighting.setTimeOfDay(effTod);
+        this.syncMusicTrack();
         const { added, removedIds } = this.reconcileConditionalNpcs(tod);
         const phaseChanged = this.npcSystem.applyTimeOfDay(tod, this.player);
         if (phaseChanged || added.length > 0 || removedIds.length > 0) {
@@ -484,6 +487,7 @@ export class WorldScene extends Phaser.Scene {
       }),
       gameEvents.on('world:syncNpcs', () => {
         if (!this.scene.isActive()) return;
+        this.syncMusicTrack();
         const tod = useGameStore.getState().timeOfDay;
         const { added, removedIds } = this.reconcileConditionalNpcs(tod);
         if (added.length > 0 || removedIds.length > 0) {
@@ -545,6 +549,16 @@ export class WorldScene extends Phaser.Scene {
 
     // Notify SceneDirector once the scene, player, and camera bridge are live
     useGameStore.getState().notifyWorldSceneReady(map.id);
+  }
+
+  private syncMusicTrack(): void {
+    const st = useGameStore.getState();
+    if (st.screen !== 'playing') {
+      musicSystem.setTrack('silent');
+      return;
+    }
+    const stage = st.getLiveFacts()['prologue.stage'];
+    musicSystem.setTrack(resolveMusicTrack(this.mapDef, st.timeOfDay, stage));
   }
 
   private reconcileConditionalNpcs(tod: TimeOfDay) {

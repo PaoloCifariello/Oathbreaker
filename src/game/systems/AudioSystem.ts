@@ -4,6 +4,7 @@ import './audioLocales';
 export interface AudioSettings {
   muted: boolean;
   master: number; // 0..1
+  music: number; // 0..1
   sfx: number; // 0..1
   ambience: number; // 0..1
 }
@@ -67,6 +68,7 @@ const AUDIO_STORAGE_KEY = 'oath_and_vault_audio_v1';
 export const DEFAULT_AUDIO_SETTINGS: AudioSettings = {
   muted: false,
   master: 0.85,
+  music: 0.48,
   sfx: 0.85,
   ambience: 0.65,
 };
@@ -85,6 +87,7 @@ export function loadSavedAudioSettings(): AudioSettings {
     return {
       muted: Boolean(parsed.muted),
       master: clamp01(parsed.master, DEFAULT_AUDIO_SETTINGS.master),
+      music: clamp01(parsed.music, DEFAULT_AUDIO_SETTINGS.music),
       sfx: clamp01(parsed.sfx, DEFAULT_AUDIO_SETTINGS.sfx),
       ambience: clamp01(parsed.ambience, DEFAULT_AUDIO_SETTINGS.ambience),
     };
@@ -131,6 +134,8 @@ class ProceduralAudioSystem {
   private settings: AudioSettings = loadSavedAudioSettings();
   private lastPlayedByTag = new Map<string, number>();
   private unlockListenersBound = false;
+  private unlockCallbacks = new Set<() => void>();
+  private settingsCallbacks = new Set<(settings: AudioSettings) => void>();
 
   private activeBed: ActiveAmbientBed | null = null;
   private desiredProfile: AmbientSceneProfile = 'silent';
@@ -150,6 +155,7 @@ class ProceduralAudioSystem {
     this.settings = {
       muted: next.muted !== undefined ? Boolean(next.muted) : this.settings.muted,
       master: next.master !== undefined ? clamp01(next.master, this.settings.master) : this.settings.master,
+      music: next.music !== undefined ? clamp01(next.music, this.settings.music) : this.settings.music,
       sfx: next.sfx !== undefined ? clamp01(next.sfx, this.settings.sfx) : this.settings.sfx,
       ambience:
         next.ambience !== undefined
@@ -158,20 +164,57 @@ class ProceduralAudioSystem {
     };
     persistAudioSettings(this.settings);
     this.syncBusGains();
-    return { ...this.settings };
+    const snapshot = { ...this.settings };
+    this.settingsCallbacks.forEach((cb) => cb(snapshot));
+    return snapshot;
+  }
+
+  /** Shared Web Audio context + soft-limiter bus for sibling systems like MusicSystem. */
+  getSharedOutput(): { ctx: AudioContext; destination: AudioNode } | null {
+    if (!this.ctx || !this.compressor || this.ctx.state !== 'running') return null;
+    return { ctx: this.ctx, destination: this.compressor };
+  }
+
+  onContextUnlocked(cb: () => void): () => void {
+    this.unlockCallbacks.add(cb);
+    return () => {
+      this.unlockCallbacks.delete(cb);
+    };
+  }
+
+  onSettingsChange(cb: (settings: AudioSettings) => void): () => void {
+    this.settingsCallbacks.add(cb);
+    return () => {
+      this.settingsCallbacks.delete(cb);
+    };
   }
 
   private bindGestureUnlock(): void {
     if (typeof window === 'undefined' || this.unlockListenersBound) return;
     this.unlockListenersBound = true;
+    let notified = false;
+    const onUnlocked = () => {
+      if (notified) return;
+      notified = true;
+      window.removeEventListener('pointerdown', unlock);
+      window.removeEventListener('keydown', unlock);
+      if (this.desiredProfile !== 'silent' && this.activeBed?.profile !== this.desiredProfile) {
+        this.startAmbientBed(this.desiredProfile, this.desiredWaterLevel);
+      }
+      this.unlockCallbacks.forEach((cb) => cb());
+    };
     const unlock = () => {
       const ctx = this.ensureContext(true);
-      if (ctx && ctx.state === 'running') {
-        window.removeEventListener('pointerdown', unlock);
-        window.removeEventListener('keydown', unlock);
-        if (this.desiredProfile !== 'silent' && this.activeBed?.profile !== this.desiredProfile) {
-          this.startAmbientBed(this.desiredProfile, this.desiredWaterLevel);
-        }
+      if (!ctx) return;
+      if (ctx.state === 'running') {
+        onUnlocked();
+      } else {
+        ctx
+          .resume()
+          .then(() => {
+            if (ctx.state === 'running') onUnlocked();
+          })
+          .catch(() => {});
       }
     };
     window.addEventListener('pointerdown', unlock, { passive: true });

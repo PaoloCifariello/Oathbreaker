@@ -3,6 +3,7 @@ import { registerLocaleSlice, type LocaleSlice } from '@/i18n';
 export const AUDIO_PACK_LOCALES = {
   en: {
     'audio.master': 'Master',
+    'audio.music': 'Music',
     'audio.sfx': 'SFX',
     'audio.ambience': 'Ambience',
     'audio.muteHint': '[M] Mute',
@@ -11,6 +12,7 @@ export const AUDIO_PACK_LOCALES = {
   },
   it: {
     'audio.master': 'Generale',
+    'audio.music': 'Musica',
     'audio.sfx': 'Effetti',
     'audio.ambience': 'Ambiente',
     'audio.muteHint': '[M] Muto',
