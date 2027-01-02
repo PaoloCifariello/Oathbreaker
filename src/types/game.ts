@@ -407,6 +407,7 @@ export type PropInnAction =
       toastKey: string;
       tipsyKey: string;
       brokeKey: string;
+      closedNightKey?: string;
       flagToSet?: string;
     }
   | {

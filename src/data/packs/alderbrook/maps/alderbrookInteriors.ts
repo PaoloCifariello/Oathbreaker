@@ -301,6 +301,7 @@ export const INN_INTERIOR: MapDefinition = {
         toastKey: 'inn.drink.toast',
         tipsyKey: 'inn.drink.tipsy',
         brokeKey: 'inn.drink.broke',
+        closedNightKey: 'inn.drink.closed_night',
         flagToSet: 'flag.sipped_inn_cider',
       },
     },

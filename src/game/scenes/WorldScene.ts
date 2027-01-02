@@ -1304,7 +1304,13 @@ export class WorldScene extends Phaser.Scene {
           actionHint: 'Drink',
           onInteract: () => {
             const st = useGameStore.getState();
+            const liveFacts = st.getLiveFacts();
             const title = this.tr(titleKey, pr.examineTitle ?? 'Cask');
+            if (liveFacts['prologue.stage'] === 'night_pursuit' || st.timeOfDay === 'night') {
+              audioSystem.playUiBlip();
+              st.showExamine(title, this.tr(act.closedNightKey ?? 'inn.drink.closed_night'));
+              return;
+            }
             if (st.gold < act.goldCost) {
               audioSystem.playUiBlip();
               st.showExamine(title, this.tr(act.brokeKey));
