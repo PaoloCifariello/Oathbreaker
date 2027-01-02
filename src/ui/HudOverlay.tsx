@@ -56,12 +56,39 @@ export function HudOverlay() {
   const startDevPlayPrologue = useGameStore((s) => s.startDevPlayPrologue);
   const startDevJumpMidnight = useGameStore((s) => s.startDevJumpMidnight);
   const startDevJumpDawn = useGameStore((s) => s.startDevJumpDawn);
+  const startDevPostVault1 = useGameStore((s) => s.startDevPostVault1);
+  const startDevShadowCellar = useGameStore((s) => s.startDevShadowCellar);
+  const startDevSaltwoodCoast = useGameStore((s) => s.startDevSaltwoodCoast);
 
   const [trackerTucked, setTrackerTucked] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
+  const [devMenuOpen, setDevMenuOpen] = useState(false);
   const [showRuneRoleCue, setShowRuneRoleCue] = useState(false);
   const prevRuneRef = useRef<RuneElement>(activeRune);
+  const devMenuRef = useRef<HTMLDivElement | null>(null);
   const isDev = Boolean((import.meta as unknown as { env?: { DEV?: boolean } }).env?.DEV);
+
+  useEffect(() => {
+    if (!devMenuOpen) return;
+    const onPointerDown = (e: PointerEvent) => {
+      if (devMenuRef.current && !devMenuRef.current.contains(e.target as Node)) {
+        setDevMenuOpen(false);
+      }
+    };
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        e.stopImmediatePropagation();
+        setDevMenuOpen(false);
+      }
+    };
+    document.addEventListener('pointerdown', onPointerDown);
+    window.addEventListener('keydown', onKeyDown, { capture: true });
+    return () => {
+      document.removeEventListener('pointerdown', onPointerDown);
+      window.removeEventListener('keydown', onKeyDown, { capture: true });
+    };
+  }, [devMenuOpen]);
 
   useEffect(() => {
     if (prevRuneRef.current !== activeRune && activeRune !== 'none') {
@@ -270,6 +297,7 @@ export function HudOverlay() {
             onMouseDown={keepCanvasFocus}
             onClick={() => {
               audioSystem.playUiBlip();
+              setDevMenuOpen(false);
               setSettingsOpen((v) => !v);
             }}
           >
@@ -382,71 +410,135 @@ export function HudOverlay() {
                   </span>
                 </label>
               </div>
-              {isDev && (
-                <>
-                  <div className="popover-row">
-                    <span className="popover-label">{t('combat.vfxTier')}</span>
-                    <div className="lang-toggle-group">
-                      {([1, 2, 3] as const).map((tier) => (
-                        <button
-                          key={tier}
-                          type="button"
-                          className={`lang-btn ${abilityVfxTier === tier ? 'active' : ''}`}
-                          onMouseDown={keepCanvasFocus}
-                          onClick={() => {
-                            audioSystem.playUiBlip();
-                            setAbilityVfxTier(tier);
-                          }}
-                        >
-                          T{tier}
-                        </button>
-                      ))}
-                    </div>
-                  </div>
-                  <button
-                    type="button"
-                    className="popover-save-btn"
-                    onMouseEnter={() => audioSystem.playUiHover()}
-                    onMouseDown={keepCanvasFocus}
-                    onClick={() => {
-                      audioSystem.playUiBlip();
-                      setSettingsOpen(false);
-                      startDevPlayPrologue();
-                    }}
-                  >
-                    ☾ {t('creator.devPlayPrologue')}
-                  </button>
-                  <button
-                    type="button"
-                    className="popover-save-btn"
-                    onMouseEnter={() => audioSystem.playUiHover()}
-                    onMouseDown={keepCanvasFocus}
-                    onClick={() => {
-                      audioSystem.playUiBlip();
-                      setSettingsOpen(false);
-                      startDevJumpMidnight();
-                    }}
-                  >
-                    ✦ {t('creator.devJumpMidnight')}
-                  </button>
-                  <button
-                    type="button"
-                    className="popover-save-btn"
-                    onMouseEnter={() => audioSystem.playUiHover()}
-                    onMouseDown={keepCanvasFocus}
-                    onClick={() => {
-                      audioSystem.playUiBlip();
-                      setSettingsOpen(false);
-                      startDevJumpDawn();
-                    }}
-                  >
-                    ☀ {t('creator.devJumpDawn')}
-                  </button>
-                </>
-              )}
             </div>
           )}
         </div>
+        {isDev && (
+          <div className="dev-popover-anchor" ref={devMenuRef}>
+            <button
+              type="button"
+              className={`hud-btn btn-dev-toggle ${devMenuOpen ? 'active' : ''}`}
+              aria-expanded={devMenuOpen}
+              aria-haspopup="menu"
+              onMouseEnter={() => audioSystem.playUiHover()}
+              onMouseDown={keepCanvasFocus}
+              onClick={() => {
+                audioSystem.playUiBlip();
+                setSettingsOpen(false);
+                setDevMenuOpen((v) => !v);
+              }}
+            >
+              DEV ▾
+            </button>
+            {devMenuOpen && (
+              <div className="dev-popover-menu" role="menu">
+                <div className="popover-row">
+                  <span className="popover-label">{t('combat.vfxTier')}</span>
+                  <div className="lang-toggle-group">
+                    {([1, 2, 3] as const).map((tier) => (
+                      <button
+                        key={tier}
+                        type="button"
+                        className={`lang-btn ${abilityVfxTier === tier ? 'active' : ''}`}
+                        onMouseDown={keepCanvasFocus}
+                        onClick={() => {
+                          audioSystem.playUiBlip();
+                          setAbilityVfxTier(tier);
+                        }}
+                      >
+                        T{tier}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  role="menuitem"
+                  className="dev-popover-item"
+                  onMouseEnter={() => audioSystem.playUiHover()}
+                  onMouseDown={keepCanvasFocus}
+                  onClick={() => {
+                    audioSystem.playUiBlip();
+                    setDevMenuOpen(false);
+                    startDevPlayPrologue();
+                  }}
+                >
+                  ☾ {t('creator.devPlayPrologue')}
+                </button>
+                <button
+                  type="button"
+                  role="menuitem"
+                  className="dev-popover-item"
+                  onMouseEnter={() => audioSystem.playUiHover()}
+                  onMouseDown={keepCanvasFocus}
+                  onClick={() => {
+                    audioSystem.playUiBlip();
+                    setDevMenuOpen(false);
+                    startDevJumpMidnight();
+                  }}
+                >
+                  ✦ {t('creator.devJumpMidnight')}
+                </button>
+                <button
+                  type="button"
+                  role="menuitem"
+                  className="dev-popover-item"
+                  onMouseEnter={() => audioSystem.playUiHover()}
+                  onMouseDown={keepCanvasFocus}
+                  onClick={() => {
+                    audioSystem.playUiBlip();
+                    setDevMenuOpen(false);
+                    startDevJumpDawn();
+                  }}
+                >
+                  ☀ {t('creator.devJumpDawn')}
+                </button>
+                <button
+                  type="button"
+                  role="menuitem"
+                  className="dev-popover-item"
+                  onMouseEnter={() => audioSystem.playUiHover()}
+                  onMouseDown={keepCanvasFocus}
+                  onClick={() => {
+                    audioSystem.playUiBlip();
+                    setDevMenuOpen(false);
+                    startDevPostVault1();
+                  }}
+                >
+                  ⚡ {t('creator.devPostVault1')}
+                </button>
+                <button
+                  type="button"
+                  role="menuitem"
+                  className="dev-popover-item"
+                  onMouseEnter={() => audioSystem.playUiHover()}
+                  onMouseDown={keepCanvasFocus}
+                  onClick={() => {
+                    audioSystem.playUiBlip();
+                    setDevMenuOpen(false);
+                    startDevShadowCellar();
+                  }}
+                >
+                  🌙 {t('creator.devShadowCellar')}
+                </button>
+                <button
+                  type="button"
+                  role="menuitem"
+                  className="dev-popover-item"
+                  onMouseEnter={() => audioSystem.playUiHover()}
+                  onMouseDown={keepCanvasFocus}
+                  onClick={() => {
+                    audioSystem.playUiBlip();
+                    setDevMenuOpen(false);
+                    startDevSaltwoodCoast();
+                  }}
+                >
+                  ☀ {t('creator.devSaltwoodCoast')}
+                </button>
+              </div>
+            )}
+          </div>
+        )}
       </div>
       )}
 

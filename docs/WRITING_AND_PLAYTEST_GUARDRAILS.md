@@ -27,6 +27,7 @@ Permanent quality rules shared by **both** the Writer/Producer and Builder agent
 - Always flush Phaser `JustDown` input buffers when closing or unlocking overlays so a single `[E]`, `[Space]`, or `[Esc]` press never double-triggers a world action.
 - Never render raw dotted i18n keys (`dlg.*`, `prologue.*`) or curly smart quotes; keep straight ASCII `'` / `"` quotes and verified EN/IT parity (`npm run validate:narrative`).
 - Flag procedural-art ceilings early instead of iterating endlessly on `fillRect()` loops—use baked pack PNG/JSON sheets or propose a scoped art pass.
+- Never stack `DEV:` buttons directly in player-facing footers or HUD bars—always tuck them inside the single `isDev`-only `DEV ▾` popover.
 
 ## 6. Candid Mutual Pushback
 - Both Writer/Producer and Builder are expected to push back candidly (1–2 concise lines + concrete trade-off) whenever a request introduces scope bloat, pacing traps, continuity leaks, or fragile UX.

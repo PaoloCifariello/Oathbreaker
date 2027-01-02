@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { ANCESTRY_BY_ID } from '@/data/ancestries';
 import {
   CREATOR_EYE_INDICES,
@@ -46,6 +46,29 @@ export function CharacterCreator() {
   const [previewDirIdx, setPreviewDirIdx] = useState(0);
   const [sheathedPreview, setSheathedPreview] = useState(true);
   const [animFrame, setAnimFrame] = useState(0);
+  const [devMenuOpen, setDevMenuOpen] = useState(false);
+  const devMenuRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    if (!devMenuOpen) return;
+    const onPointerDown = (e: PointerEvent) => {
+      if (devMenuRef.current && !devMenuRef.current.contains(e.target as Node)) {
+        setDevMenuOpen(false);
+      }
+    };
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        setDevMenuOpen(false);
+      }
+    };
+    document.addEventListener('pointerdown', onPointerDown);
+    window.addEventListener('keydown', onKeyDown);
+    return () => {
+      document.removeEventListener('pointerdown', onPointerDown);
+      window.removeEventListener('keydown', onKeyDown);
+    };
+  }, [devMenuOpen]);
 
   useEffect(() => {
     const seq = [0, 1, 0, 3];
@@ -156,14 +179,92 @@ export function CharacterCreator() {
                 IT
               </button>
             </div>
-            {hasSave && (
-              <button type="button" className="btn-secondary" onClick={() => loadFromLocal()}>
-                {t('creator.continue')}
-              </button>
-            )}
             <button type="button" className="btn-secondary" onClick={randomizeHero}>
               {t('creator.randomize')}
             </button>
+            {isDev && (
+              <div className="dev-popover-anchor" ref={devMenuRef}>
+                <button
+                  type="button"
+                  className={`btn-dev-toggle ${devMenuOpen ? 'active' : ''}`}
+                  aria-expanded={devMenuOpen}
+                  aria-haspopup="menu"
+                  onClick={() => setDevMenuOpen((v) => !v)}
+                >
+                  DEV ▾
+                </button>
+                {devMenuOpen && (
+                  <div className="dev-popover-menu" role="menu">
+                    <button
+                      type="button"
+                      role="menuitem"
+                      className="dev-popover-item"
+                      onClick={() => {
+                        setDevMenuOpen(false);
+                        startDevPlayPrologue();
+                      }}
+                    >
+                      ☾ {t('creator.devPlayPrologue')}
+                    </button>
+                    <button
+                      type="button"
+                      role="menuitem"
+                      className="dev-popover-item"
+                      onClick={() => {
+                        setDevMenuOpen(false);
+                        startDevJumpMidnight();
+                      }}
+                    >
+                      ✦ {t('creator.devJumpMidnight')}
+                    </button>
+                    <button
+                      type="button"
+                      role="menuitem"
+                      className="dev-popover-item"
+                      onClick={() => {
+                        setDevMenuOpen(false);
+                        startDevJumpDawn();
+                      }}
+                    >
+                      ☀ {t('creator.devJumpDawn')}
+                    </button>
+                    <button
+                      type="button"
+                      role="menuitem"
+                      className="dev-popover-item"
+                      onClick={() => {
+                        setDevMenuOpen(false);
+                        startDevPostVault1();
+                      }}
+                    >
+                      ⚡ {t('creator.devPostVault1')}
+                    </button>
+                    <button
+                      type="button"
+                      role="menuitem"
+                      className="dev-popover-item"
+                      onClick={() => {
+                        setDevMenuOpen(false);
+                        startDevShadowCellar();
+                      }}
+                    >
+                      🌙 {t('creator.devShadowCellar')}
+                    </button>
+                    <button
+                      type="button"
+                      role="menuitem"
+                      className="dev-popover-item"
+                      onClick={() => {
+                        setDevMenuOpen(false);
+                        startDevSaltwoodCoast();
+                      }}
+                    >
+                      ☀ {t('creator.devSaltwoodCoast')}
+                    </button>
+                  </div>
+                )}
+              </div>
+            )}
           </div>
         </header>
 
@@ -381,57 +482,14 @@ export function CharacterCreator() {
             </div>
 
             <div className="creator-footer">
-              {isDev && (
-                <>
-                  <button
-                    type="button"
-                    className="btn-dev-jump"
-                    title="Replay Prologue Beat 1 in an isolated dev session without overwriting your manual save"
-                    onClick={() => startDevPlayPrologue()}
-                  >
-                    ☾ {t('creator.devPlayPrologue')}
-                  </button>
-                  <button
-                    type="button"
-                    className="btn-dev-jump"
-                    title="Jump straight to Prologue Beat 2 (Midnight Break-In & Bridge Chase) in an isolated dev session"
-                    onClick={() => startDevJumpMidnight()}
-                  >
-                    ✦ {t('creator.devJumpMidnight')}
-                  </button>
-                  <button
-                    type="button"
-                    className="btn-dev-jump"
-                    title="Jump straight to Prologue Beat 3 (Dawn Aftermath) in an isolated dev session"
-                    onClick={() => startDevJumpDawn()}
-                  >
-                    ☀ {t('creator.devJumpDawn')}
-                  </button>
-                  <button
-                    type="button"
-                    className="btn-dev-jump"
-                    title="Start a separate Post-Vault I dev session without overwriting your manual save"
-                    onClick={() => startDevPostVault1()}
-                  >
-                    ⚡ {t('creator.devPostVault1')}
-                  </button>
-                  <button
-                    type="button"
-                    className="btn-dev-jump"
-                    title="Jump straight to Saltwood Quay Back Alley in a separate dev save slot"
-                    onClick={() => startDevShadowCellar()}
-                  >
-                    🌙 {t('creator.devShadowCellar')}
-                  </button>
-                  <button
-                    type="button"
-                    className="btn-dev-jump"
-                    title="Jump straight to Saltwood Cliff Road (Region II) in a separate dev save slot"
-                    onClick={() => startDevSaltwoodCoast()}
-                  >
-                    ☀ {t('creator.devSaltwoodCoast')}
-                  </button>
-                </>
+              {hasSave && (
+                <button
+                  type="button"
+                  className="btn-secondary btn-footer-continue"
+                  onClick={() => loadFromLocal()}
+                >
+                  {t('creator.continue')}
+                </button>
               )}
               <button
                 type="button"
