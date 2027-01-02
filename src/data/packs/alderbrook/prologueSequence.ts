@@ -174,7 +174,6 @@ export const ALDERBROOK_PROLOGUE_SEQUENCE: SceneSequenceDef = {
     { type: 'setTimePhase', timeOfDay: 'golden_hour' },
     { type: 'advanceQuest', questId: 'mq_ironbound_silence', stageId: 'gather_threads' },
     { type: 'transitionMap', mapId: 'alderbrook', spawnId: 'from_inn', fadeMs: 0 },
-    { type: 'fade', direction: 'in', durationMs: 500 },
     {
       type: 'spawnActor',
       actorId: 'mirella_dawn',
@@ -185,6 +184,7 @@ export const ALDERBROOK_PROLOGUE_SEQUENCE: SceneSequenceDef = {
       mapId: 'alderbrook',
       assetId: 'npc_mirella',
     },
+    { type: 'fade', direction: 'in', durationMs: 500 },
     { type: 'say', speakerId: 'npc_mirella', textKey: 'prologue.mirella.dawn' },
     { type: 'despawnActor', actorId: 'mirella_dawn' },
     { type: 'setFact', fact: 'prologue.stage', value: 'complete' },

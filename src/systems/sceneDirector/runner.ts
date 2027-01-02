@@ -231,6 +231,29 @@ export class SceneDirectorRunner {
       i += 1;
     }
 
+    if (pendingTransition && i >= steps.length) {
+      if (this.uiState) {
+        this.uiState = {
+          ...this.uiState,
+          inputLocked: true,
+          fadeAlpha: 1,
+          fadeDurationMs: 0,
+          captionKey: null,
+          say: null,
+        };
+      }
+      this.stepIndex = steps.length - 1;
+      this.awaiting = { kind: 'transitionMap', mapId: pendingTransition.mapId };
+      this.emitUi();
+      this.host.clearActors();
+      this.host.travelToMap(pendingTransition.mapId, pendingTransition.spawnId);
+      this.pendingTimer = setTimeout(() => {
+        this.pendingTimer = null;
+        if (this.awaiting?.kind === 'transitionMap') this.finish();
+      }, 600);
+      return;
+    }
+
     if (this.uiState) {
       this.uiState = {
         ...this.uiState,

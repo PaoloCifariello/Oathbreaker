@@ -344,6 +344,7 @@ body,
   margin-top: auto;
   padding-top: 8px;
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: flex-end;
   gap: 10px;
