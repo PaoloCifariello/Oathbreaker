@@ -1,6 +1,28 @@
 import { MAP_REGISTRY } from '@/data/registries';
+import { evaluateWhen } from '@/systems/narrative';
+import type { FactBlackboard, FactPredicate } from '@/systems/narrative/types';
 import { getAllSceneSequences } from '@/systems/sceneDirector';
 import type { GroundTileType, MapDefinition } from '@/types/game';
+
+const PRESENCE_TIME_PHASES = ['afternoon', 'golden_hour', 'dusk', 'night'] as const;
+const PRESENCE_PROLOGUE_STAGES = [
+  'dusk_arrival',
+  'night_pursuit',
+  'dawn_wakeup',
+  'complete',
+] as const;
+const PRESENCE_TWIST_STATES = [false, true] as const;
+
+function matchesSpawnPredicates(
+  entry: { when?: FactPredicate[]; whenAny?: FactPredicate[][] },
+  facts: FactBlackboard,
+): boolean {
+  if (entry.when && !evaluateWhen(entry.when, facts)) return false;
+  if (entry.whenAny && !entry.whenAny.some((group) => evaluateWhen(group, facts))) {
+    return false;
+  }
+  return true;
+}
 
 const IMPASSABLE_TILES = new Set<GroundTileType>([
   'water',
@@ -16,6 +38,7 @@ export interface WorldValidationResult {
   mapsScanned: number;
   entitiesChecked: number;
   portalsChecked: number;
+  presenceStatesChecked: number;
 }
 
 /**
@@ -326,12 +349,69 @@ export function validateWorldSpatial(
     }
   }
 
+  // Enforce single-location continuity across all maps over the 32-state world matrix
+  let presenceStatesChecked = 0;
+  const allMaps = Object.values(maps);
+  for (const timePhase of PRESENCE_TIME_PHASES) {
+    for (const prologueStage of PRESENCE_PROLOGUE_STAGES) {
+      for (const twistWitnessed of PRESENCE_TWIST_STATES) {
+        presenceStatesChecked += 1;
+        const facts: FactBlackboard = {
+          'core.timePhase': timePhase,
+          'prologue.stage': prologueStage,
+          'vault1.twistWitnessed': twistWitnessed,
+        };
+        const stateLabel = `(core.timePhase=${timePhase}, prologue.stage=${prologueStage}, vault1.twistWitnessed=${String(twistWitnessed)})`;
+        const npcActiveMaps = new Map<string, Set<string>>();
+        const namedWildlifeActiveMaps = new Map<string, Set<string>>();
+
+        for (const map of allMaps) {
+          for (const npc of map.npcs) {
+            if (!matchesSpawnPredicates(npc, facts)) continue;
+            let mapSet = npcActiveMaps.get(npc.npcId);
+            if (!mapSet) {
+              mapSet = new Set<string>();
+              npcActiveMaps.set(npc.npcId, mapSet);
+            }
+            mapSet.add(map.id);
+          }
+          for (const w of map.wildlife) {
+            if (!w.name) continue;
+            if (!matchesSpawnPredicates(w, facts)) continue;
+            let mapSet = namedWildlifeActiveMaps.get(w.name);
+            if (!mapSet) {
+              mapSet = new Set<string>();
+              namedWildlifeActiveMaps.set(w.name, mapSet);
+            }
+            mapSet.add(map.id);
+          }
+        }
+
+        for (const [npcId, mapSet] of npcActiveMaps) {
+          if (mapSet.size >= 2) {
+            errors.push(
+              `[CLONED_NPC_PRESENCE] NPC "${npcId}" is active on multiple maps [${[...mapSet].sort().join(', ')}] in state ${stateLabel}.`,
+            );
+          }
+        }
+        for (const [wildlifeName, mapSet] of namedWildlifeActiveMaps) {
+          if (mapSet.size >= 2) {
+            errors.push(
+              `[CLONED_NPC_PRESENCE] Named wildlife "${wildlifeName}" is active on multiple maps [${[...mapSet].sort().join(', ')}] in state ${stateLabel}.`,
+            );
+          }
+        }
+      }
+    }
+  }
+
   return {
     errors,
     warnings,
     mapsScanned: Object.keys(maps).length,
     entitiesChecked,
     portalsChecked,
+    presenceStatesChecked,
   };
 }
 
@@ -344,6 +424,7 @@ if (process.env.OATH_VALIDATE_WORLD_STANDALONE === '1') {
   console.log(`Maps scanned:     ${res.mapsScanned}`);
   console.log(`Entities checked: ${res.entitiesChecked}`);
   console.log(`Portals checked:  ${res.portalsChecked}`);
+  console.log(`Presence states:  ${res.presenceStatesChecked}`);
   console.log(`Warnings:         ${res.warnings.length}`);
   console.log(`Errors:           ${res.errors.length}`);
   if (res.warnings.length > 0) {
