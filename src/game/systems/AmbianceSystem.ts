@@ -1,6 +1,6 @@
 import Phaser from 'phaser';
 import { TILE_SIZE } from '@/game/art/tilesetBuilder';
-import type { BuildingDef, GroundTileType, WildlifeSpawn } from '@/types/game';
+import type { BuildingDef, GroundTileType, TimeOfDay, WildlifeSpawn } from '@/types/game';
 
 interface BirdEntity {
   sprite: Phaser.GameObjects.Image;
@@ -277,7 +277,14 @@ export class AmbianceSystem {
     }
   }
 
-  update(time: number, delta: number, playerX: number, playerY: number): void {
+  update(
+    time: number,
+    delta: number,
+    playerX: number,
+    playerY: number,
+    timeOfDay: TimeOfDay = 'golden_hour',
+  ): void {
+    const isNight = timeOfDay === 'night';
     // 1. Stepped pixel chimney smoke puffs (+ occasional orange hearth ember from smithy/cottage!)
     this.smokeTimer += delta;
     if (this.smokeTimer > 580) {
@@ -344,16 +351,16 @@ export class AmbianceSystem {
       }
     }
 
-    // 3. Golden pixel sunlight motes (crisp 1x1 / 2x2 pixels, zero vector circles)
+    // 3. Golden pixel sunlight motes (cool sparse moonlight flecks at night)
     this.moteTimer += delta;
-    if (this.moteTimer > 420) {
+    if (this.moteTimer > (isNight ? 780 : 420)) {
       this.moteTimer = 0;
       const cam = this.scene.cameras.main;
       const mx = Math.round(cam.worldView.x + Math.random() * cam.worldView.width);
       const my = Math.round(cam.worldView.y + Math.random() * cam.worldView.height);
       const mote = this.scene.add.image(mx, my, 'fx_pixel');
-      mote.setTint(0xffe9a3);
-      mote.setAlpha(0.5);
+      mote.setTint(isNight ? 0xb4ccff : 0xffe9a3);
+      mote.setAlpha(isNight ? 0.34 : 0.5);
       mote.setDepth(1400);
       this.scene.tweens.add({
         targets: mote,
@@ -365,8 +372,13 @@ export class AmbianceSystem {
       });
     }
 
-    // 4. Startling sparrows
+    // 4. Startling sparrows (roosting at night)
     for (const b of this.birds) {
+      if (isNight) {
+        if (b.sprite.visible) b.sprite.setVisible(false);
+        continue;
+      }
+      if (!b.startled && !b.sprite.visible) b.sprite.setVisible(true);
       const dist = Phaser.Math.Distance.Between(playerX, playerY, b.sprite.x, b.sprite.y);
       if (!b.startled && dist < 44) {
         b.startled = true;
@@ -412,8 +424,10 @@ export class AmbianceSystem {
       }
     }
 
-    // 5. Drifting butterflies
+    // 5. Drifting butterflies (hidden at night)
     for (const bf of this.butterflies) {
+      bf.sprite.setVisible(!isNight);
+      if (isNight) continue;
       const t = time * 0.0014 + bf.phase;
       bf.sprite.x = Math.round(bf.baseX + Math.sin(t) * 18);
       bf.sprite.y = Math.round(bf.baseY + Math.cos(t * 1.4) * 10);

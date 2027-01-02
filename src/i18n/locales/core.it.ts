@@ -18,6 +18,7 @@ export const CORE_IT: LocaleDictionary = {
   'time.afternoon': 'Pomeriggio',
   'time.golden_hour': 'Ora d\'Oro',
   'time.dusk': 'Crepuscolo',
+  'time.night': 'Mezzanotte',
   'time.interior': 'Interno Caldo',
   'time.vault': 'Cripta a Torce',
   'time.coastal_night': 'Notte di Nebbia Marina',

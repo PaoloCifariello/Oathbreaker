@@ -17,7 +17,7 @@ export const CORIN_DIALOGUE_RULES: DialogueRule[] = [
     id: 'corin_closed_evening',
     speaker: 'npc_corin',
     priority: 95,
-    when: [{ fact: 'core.timePhase', op: 'eq', value: 'dusk' }],
+    when: [{ fact: 'core.timePhase', op: 'in', value: ['dusk', 'night'] }],
     textKey: 'dlg.corin.closed_evening',
     choices: [{ labelKey: 'dlg.corin.closed_evening.leave', tag: 'leave', nextNodeId: null }],
   },

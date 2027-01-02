@@ -71,7 +71,7 @@ export const BRAM_DIALOGUE_RULES: DialogueRule[] = [
     id: 'bram_dusk_offduty',
     speaker: 'npc_bram',
     priority: 94,
-    when: [{ fact: 'core.timePhase', op: 'eq', value: 'dusk' }],
+    when: [{ fact: 'core.timePhase', op: 'in', value: ['dusk', 'night'] }],
     textKey: 'dlg.bram.inn_offduty',
     choices: [{ labelKey: 'dlg.bram.inn_offduty.leave', tag: 'leave', nextNodeId: null }],
   },

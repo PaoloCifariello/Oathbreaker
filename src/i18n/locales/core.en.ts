@@ -18,6 +18,7 @@ export const CORE_EN: LocaleDictionary = {
   'time.afternoon': 'Afternoon',
   'time.golden_hour': 'Golden Hour',
   'time.dusk': 'Lantern Dusk',
+  'time.night': 'Midnight',
   'time.interior': 'Interior Hearth',
   'time.vault': 'Torchlit Vault',
   'time.coastal_day': 'Sunlit Coast',

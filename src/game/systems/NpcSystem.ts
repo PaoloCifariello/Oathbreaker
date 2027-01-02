@@ -175,7 +175,7 @@ export class NpcSystem {
   ): void {
     this.isInteriorMap = isInterior;
     const liveFacts = useGameStore.getState().getLiveFacts();
-    const isDusk = timeOfDay === 'dusk';
+    const isDusk = timeOfDay === 'dusk' || timeOfDay === 'night';
 
     for (const sp of spawns) {
       if (!this.matchesSpawnConditions(sp, liveFacts)) continue;
@@ -196,7 +196,7 @@ export class NpcSystem {
     player?: Phaser.Physics.Arcade.Sprite,
   ): { added: ActiveNpc[]; removedIds: string[] } {
     const liveFacts = useGameStore.getState().getLiveFacts();
-    const isDusk = timeOfDay === 'dusk';
+    const isDusk = timeOfDay === 'dusk' || timeOfDay === 'night';
     const removedIds: string[] = [];
     const added: ActiveNpc[] = [];
 
@@ -236,7 +236,7 @@ export class NpcSystem {
    * Repositions NPCs with declarative `timeAnchors` cleanly when toggling between Day and Dusk.
    */
   applyTimeOfDay(timeOfDay: TimeOfDay, player?: Phaser.Physics.Arcade.Sprite): boolean {
-    const nextIsDusk = timeOfDay === 'dusk';
+    const nextIsDusk = timeOfDay === 'dusk' || timeOfDay === 'night';
     let phaseChanged = false;
 
     for (const npc of this.npcs) {

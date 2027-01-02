@@ -48,7 +48,13 @@ export class LightingSystem {
     worldH: number,
     initial: TimeOfDay,
     isInterior = false,
-    preset: LightingPreset = isInterior ? 'interior_warm' : initial === 'dusk' ? 'dusk' : 'golden_hour',
+    preset: LightingPreset = isInterior
+      ? 'interior_warm'
+      : initial === 'night'
+        ? 'night'
+        : initial === 'dusk'
+          ? 'dusk'
+          : 'golden_hour',
   ) {
     this.scene = scene;
     this.isInterior = isInterior;
@@ -81,7 +87,7 @@ export class LightingSystem {
     sprite.setDepth(1610);
     if (opts.tint !== undefined) {
       sprite.setTint(opts.tint);
-    } else if (this.preset === 'coastal_night') {
+    } else if (this.preset === 'coastal_night' || this.preset === 'night') {
       sprite.setTint(0xffad4a);
     } else if (this.preset === 'cellar_undercroft') {
       sprite.setTint(0xffa642);
@@ -130,8 +136,10 @@ export class LightingSystem {
     return (
       this.preset === 'coastal_night' ||
       this.preset === 'cellar_undercroft' ||
+      this.preset === 'night' ||
       this.preset === 'dusk' ||
-      this.timeOfDay === 'dusk'
+      this.timeOfDay === 'dusk' ||
+      this.timeOfDay === 'night'
     );
   }
 
@@ -173,6 +181,11 @@ export class LightingSystem {
       this.tintOverlay.setFillStyle(0x121122, 0.52);
       this.sunWashOverlay.setBlendMode(Phaser.BlendModes.NORMAL);
       this.sunWashOverlay.setFillStyle(0x15122b, 0.12);
+    } else if (this.preset === 'night') {
+      // Deep-indigo moonlit midnight tint contrasted with stepped amber lantern halos
+      this.tintOverlay.setFillStyle(0x0d1438, 0.58);
+      this.sunWashOverlay.setBlendMode(Phaser.BlendModes.NORMAL);
+      this.sunWashOverlay.setFillStyle(0x101433, 0.14);
     } else if (this.preset === 'coastal_day') {
       if (tod === 'afternoon') {
         // Bright sunlit Mediterranean / Adriatic sandstone & turquoise sea wash
@@ -184,6 +197,11 @@ export class LightingSystem {
         this.tintOverlay.setFillStyle(0xd97d3b, 0.12);
         this.sunWashOverlay.setBlendMode(Phaser.BlendModes.ADD);
         this.sunWashOverlay.setFillStyle(0xffbe59, 0.08);
+      } else if (tod === 'night') {
+        // Deep-indigo moonlit harbor night where stepped amber beacon & dock lanterns pop
+        this.tintOverlay.setFillStyle(0x0d1438, 0.58);
+        this.sunWashOverlay.setBlendMode(Phaser.BlendModes.NORMAL);
+        this.sunWashOverlay.setFillStyle(0x101433, 0.14);
       } else {
         // Vivid indigo-teal harbor twilight where stepped amber beacon & dock lanterns pop!
         this.tintOverlay.setFillStyle(0x162642, 0.44);
@@ -191,9 +209,16 @@ export class LightingSystem {
         this.sunWashOverlay.setFillStyle(0x22385c, 0.05);
       }
     } else if (this.isInterior) {
-      this.tintOverlay.setFillStyle(0x241816, 0.16);
-      this.sunWashOverlay.setBlendMode(Phaser.BlendModes.ADD);
-      this.sunWashOverlay.setFillStyle(0xffa947, 0.05);
+      if (tod === 'night') {
+        // Quiet midnight interior shadow: deep indigo gloom with warm bedside candle & hearth halos
+        this.tintOverlay.setFillStyle(0x0c112b, 0.56);
+        this.sunWashOverlay.setBlendMode(Phaser.BlendModes.NORMAL);
+        this.sunWashOverlay.setFillStyle(0x100e24, 0.14);
+      } else {
+        this.tintOverlay.setFillStyle(0x241816, 0.16);
+        this.sunWashOverlay.setBlendMode(Phaser.BlendModes.ADD);
+        this.sunWashOverlay.setFillStyle(0xffa947, 0.05);
+      }
     } else if (tod === 'afternoon') {
       this.tintOverlay.setFillStyle(0xfff4d4, 0.03);
       this.sunWashOverlay.setBlendMode(Phaser.BlendModes.ADD);
@@ -203,6 +228,11 @@ export class LightingSystem {
       this.tintOverlay.setFillStyle(0xc96b28, 0.14);
       this.sunWashOverlay.setBlendMode(Phaser.BlendModes.ADD);
       this.sunWashOverlay.setFillStyle(0xffad42, 0.09);
+    } else if (tod === 'night') {
+      // Deep-indigo moonlit village night paired with stepped amber lantern halos
+      this.tintOverlay.setFillStyle(0x0d1438, 0.58);
+      this.sunWashOverlay.setBlendMode(Phaser.BlendModes.NORMAL);
+      this.sunWashOverlay.setFillStyle(0x101433, 0.14);
     } else {
       // Hue-shifted cool twilight indigo so stepped amber lantern halos pop!
       this.tintOverlay.setFillStyle(0x1b204a, 0.42);
@@ -214,23 +244,29 @@ export class LightingSystem {
 
   private applyLightIntensity(): void {
     const alpha =
-      this.preset === 'coastal_night'
-        ? 0.94
+      this.preset === 'coastal_night' || this.preset === 'night'
+        ? 0.96
         : this.preset === 'cellar_undercroft'
           ? 0.9
           : this.preset === 'coastal_day'
-            ? this.timeOfDay === 'dusk'
-              ? 0.94
-              : this.timeOfDay === 'golden_hour'
-                ? 0.46
-                : 0.12
+            ? this.timeOfDay === 'night'
+              ? 0.98
+              : this.timeOfDay === 'dusk'
+                ? 0.94
+                : this.timeOfDay === 'golden_hour'
+                  ? 0.46
+                  : 0.12
             : this.isInterior
-              ? 0.78
+              ? this.timeOfDay === 'night'
+                ? 0.92
+                : 0.78
               : this.timeOfDay === 'afternoon'
                 ? 0.18
                 : this.timeOfDay === 'golden_hour'
                   ? 0.56
-                  : 0.92;
+                  : this.timeOfDay === 'night'
+                    ? 0.98
+                    : 0.92;
     for (const l of this.lights) {
       l.baseAlpha = alpha;
       l.sprite.setAlpha(alpha);

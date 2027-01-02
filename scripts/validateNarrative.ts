@@ -744,7 +744,12 @@ for (const npcId of daytimeMerchants) {
       r.priority > maxServicePrio &&
       !ruleReachesService(r.id) &&
       Boolean(r.when?.length) &&
-      r.when!.every((p) => p.fact === 'core.timePhase' && p.op === 'eq' && p.value === 'dusk'),
+      r.when!.every(
+        (p) =>
+          p.fact === 'core.timePhase' &&
+          ((p.op === 'eq' && p.value === 'dusk') ||
+            (p.op === 'in' && Array.isArray(p.value) && p.value.includes('dusk'))),
+      ),
   );
   if (!hasDuskOverride) {
     const ids = serviceRules.map((r) => `${r.id}(p=${r.priority})`).join(', ');

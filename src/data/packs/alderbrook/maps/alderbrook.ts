@@ -160,7 +160,7 @@ export const ALDERBROOK_MAP: MapDefinition = {
       doorPortal: {
         targetMapId: 'alderbrook_smithy_int',
         targetSpawnId: 'entry',
-        closedDuringPhases: ['dusk'],
+        closedDuringPhases: ['dusk', 'night'],
         closedTextKey: 'door.smithy.closed_evening',
       },
     },
@@ -251,7 +251,7 @@ export const ALDERBROOK_MAP: MapDefinition = {
       lightRadius: 44,
       examineTitle: 'Bram\'s Forge & Rune Anvil',
       openModal: 'forge',
-      closedDuringPhases: ['dusk'],
+      closedDuringPhases: ['dusk', 'night'],
       closedTextKey: 'door.smithy.closed_evening',
     },
     {
@@ -492,7 +492,9 @@ export const ALDERBROOK_MAP: MapDefinition = {
       facing: 'right',
       when: [
         { fact: 'prologue.stage', op: 'neq', value: 'dusk_arrival' },
+        { fact: 'prologue.stage', op: 'neq', value: 'night_pursuit' },
         { fact: 'core.timePhase', op: 'neq', value: 'dusk' },
+        { fact: 'core.timePhase', op: 'neq', value: 'night' },
       ],
       timeAnchors: {
         day: {
@@ -515,6 +517,10 @@ export const ALDERBROOK_MAP: MapDefinition = {
       tileX: 22,
       tileY: 10,
       facing: 'down',
+      when: [
+        { fact: 'prologue.stage', op: 'neq', value: 'night_pursuit' },
+        { fact: 'core.timePhase', op: 'neq', value: 'night' },
+      ],
       timeAnchors: {
         day: {
           x: 22,
@@ -534,7 +540,11 @@ export const ALDERBROOK_MAP: MapDefinition = {
       tileX: 31,
       tileY: 16,
       facing: 'left',
-      when: [{ fact: 'vault1.twistWitnessed', op: 'neq', value: true }],
+      when: [
+        { fact: 'vault1.twistWitnessed', op: 'neq', value: true },
+        { fact: 'prologue.stage', op: 'neq', value: 'night_pursuit' },
+        { fact: 'core.timePhase', op: 'neq', value: 'night' },
+      ],
       timeAnchors: {
         day: {
           x: 31,
@@ -556,7 +566,9 @@ export const ALDERBROOK_MAP: MapDefinition = {
       facing: 'right',
       when: [
         { fact: 'prologue.stage', op: 'neq', value: 'dusk_arrival' },
+        { fact: 'prologue.stage', op: 'neq', value: 'night_pursuit' },
         { fact: 'core.timePhase', op: 'neq', value: 'dusk' },
+        { fact: 'core.timePhase', op: 'neq', value: 'night' },
       ],
       timeAnchors: {
         day: {
@@ -578,7 +590,11 @@ export const ALDERBROOK_MAP: MapDefinition = {
       tileX: 9,
       tileY: 10,
       facing: 'down',
-      when: [{ fact: 'prologue.stage', op: 'neq', value: 'dusk_arrival' }],
+      when: [
+        { fact: 'prologue.stage', op: 'neq', value: 'dusk_arrival' },
+        { fact: 'prologue.stage', op: 'neq', value: 'night_pursuit' },
+        { fact: 'core.timePhase', op: 'neq', value: 'night' },
+      ],
       timeAnchors: {
         day: {
           x: 9,
@@ -600,7 +616,9 @@ export const ALDERBROOK_MAP: MapDefinition = {
       facing: 'down',
       when: [
         { fact: 'prologue.stage', op: 'neq', value: 'dusk_arrival' },
+        { fact: 'prologue.stage', op: 'neq', value: 'night_pursuit' },
         { fact: 'core.timePhase', op: 'neq', value: 'dusk' },
+        { fact: 'core.timePhase', op: 'neq', value: 'night' },
       ],
       timeAnchors: {
         day: {
@@ -625,6 +643,10 @@ export const ALDERBROOK_MAP: MapDefinition = {
       tileX: 20,
       tileY: 16,
       facing: 'left',
+      when: [
+        { fact: 'prologue.stage', op: 'neq', value: 'night_pursuit' },
+        { fact: 'core.timePhase', op: 'neq', value: 'night' },
+      ],
       timeAnchors: {
         day: {
           x: 20,

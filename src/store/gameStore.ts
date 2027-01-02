@@ -1293,7 +1293,9 @@ export const useGameStore = create<GameState>((set, get) => {
     },
 
     cycleTimeOfDay: () => {
-      const order: TimeOfDay[] = ['afternoon', 'golden_hour', 'dusk'];
+      const stage = get().getLiveFacts()['prologue.stage'];
+      if (stage === 'dusk_arrival' || stage === 'night_pursuit') return;
+      const order: TimeOfDay[] = ['afternoon', 'golden_hour', 'dusk', 'night'];
       const current = get().timeOfDay;
       const next = order[(order.indexOf(current) + 1) % order.length] ?? 'golden_hour';
       get().setTimeOfDay(next);

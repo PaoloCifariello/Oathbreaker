@@ -29,8 +29,8 @@ interface ActiveBarkBubble {
 
 function matchesTimePhase(phase: BarkTimePhase | undefined, timeOfDay: TimeOfDay): boolean {
   if (!phase) return true;
-  if (phase === 'day') return timeOfDay !== 'dusk';
-  if (phase === 'dusk') return timeOfDay === 'dusk';
+  if (phase === 'day') return timeOfDay !== 'dusk' && timeOfDay !== 'night';
+  if (phase === 'dusk') return timeOfDay === 'dusk' || timeOfDay === 'night';
   return phase === timeOfDay;
 }
 

@@ -525,12 +525,17 @@ export interface PortalDef {
   targetMapId?: string;
   targetSpawnId?: string;
   lockedText?: string;
+  /** Optional Fact Blackboard predicates that temporarily block stepping through this portal */
+  blockedWhen?: FactPredicate[];
+  /** Localized examine copy shown when blockedWhen evaluates to true */
+  blockedTextKey?: string;
 }
 
 export type LightingPreset =
   | 'golden_hour'
   | 'daylight'
   | 'dusk'
+  | 'night'
   | 'interior_warm'
   | 'coastal_day'
   | 'coastal_night'
@@ -697,4 +702,4 @@ export interface MapDefinition {
 }
 
 export type ScreenPhase = 'creator' | 'playing';
-export type TimeOfDay = 'afternoon' | 'golden_hour' | 'dusk';
+export type TimeOfDay = 'afternoon' | 'golden_hour' | 'dusk' | 'night';

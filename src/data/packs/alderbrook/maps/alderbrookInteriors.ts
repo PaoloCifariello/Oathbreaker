@@ -320,7 +320,7 @@ export const INN_INTERIOR: MapDefinition = {
       examineText:
         'Last night\'s entry: "Hooded traveler -- The Crow\'s Alcove. Paid in copper. Left before dawn, asked about the cedar ridge."',
       conditionalExamine: {
-        when: [{ fact: 'prologue.stage', op: 'eq', value: 'dusk_arrival' }],
+        when: [{ fact: 'prologue.stage', op: 'in', value: ['dusk_arrival', 'night_pursuit'] }],
         textKey: 'inn.ledger.dusk',
         skipEffects: true,
       },
@@ -421,27 +421,30 @@ export const INN_INTERIOR: MapDefinition = {
     { id: 'inn_amber_stool', kind: 'wood_stool', tileX: 18, tileY: 12, solid: true },
   ],
   npcs: [
-    // Mirella is always centered behind the U-shaped bar inside The Copper Kettle
+    // Mirella is always centered behind the U-shaped bar inside The Copper Kettle (asleep during midnight pursuit)
     {
       npcId: 'npc_mirella',
       tileX: 4,
       tileY: 3,
       facing: 'down',
       interactRadius: 42,
+      when: [{ fact: 'prologue.stage', op: 'neq', value: 'night_pursuit' }],
     },
-    // Permanent tavern regulars
+    // Permanent tavern regulars (gone to bed during midnight pursuit)
     {
       npcId: 'npc_tamsin',
       tileX: 6,
       tileY: 9,
       facing: 'left',
+      when: [{ fact: 'prologue.stage', op: 'neq', value: 'night_pursuit' }],
     },
-    // Dusk patrons (spawn when timePhase === 'dusk' OR prologue.stage === 'dusk_arrival')
+    // Dusk patrons (spawn when timePhase === 'dusk' OR prologue.stage === 'dusk_arrival'; absent at midnight)
     {
       npcId: 'npc_pip',
       tileX: 10,
       tileY: 4,
       facing: 'down',
+      when: [{ fact: 'prologue.stage', op: 'neq', value: 'night_pursuit' }],
       whenAny: [
         [{ fact: 'core.timePhase', op: 'eq', value: 'dusk' }],
         [{ fact: 'prologue.stage', op: 'eq', value: 'dusk_arrival' }],
@@ -452,6 +455,7 @@ export const INN_INTERIOR: MapDefinition = {
       tileX: 12,
       tileY: 5,
       facing: 'left',
+      when: [{ fact: 'prologue.stage', op: 'neq', value: 'night_pursuit' }],
       whenAny: [
         [{ fact: 'core.timePhase', op: 'eq', value: 'dusk' }],
         [{ fact: 'prologue.stage', op: 'eq', value: 'dusk_arrival' }],
@@ -462,6 +466,7 @@ export const INN_INTERIOR: MapDefinition = {
       tileX: 14,
       tileY: 11,
       facing: 'left',
+      when: [{ fact: 'prologue.stage', op: 'neq', value: 'night_pursuit' }],
       whenAny: [
         [{ fact: 'core.timePhase', op: 'eq', value: 'dusk' }],
         [{ fact: 'prologue.stage', op: 'eq', value: 'dusk_arrival' }],

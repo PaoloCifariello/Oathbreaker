@@ -21,7 +21,7 @@ import {
   getSignpostBinding,
   getWorldMapNodeForMapId,
 } from '@/systems/worldMap';
-import type { Direction, GroundTileType, MapDefinition } from '@/types/game';
+import type { Direction, GroundTileType, MapDefinition, TimeOfDay } from '@/types/game';
 
 interface InteractableTarget {
   id: string;
@@ -563,9 +563,10 @@ export class WorldScene extends Phaser.Scene {
 
   private resolveEffectiveTimeOfDay(
     map: MapDefinition,
-    storeTimeOfDay: 'afternoon' | 'golden_hour' | 'dusk',
-  ): 'afternoon' | 'golden_hour' | 'dusk' {
-    if (map.isInterior) return 'golden_hour';
+    storeTimeOfDay: TimeOfDay,
+  ): TimeOfDay {
+    if (map.isInterior) return storeTimeOfDay === 'night' ? 'night' : 'golden_hour';
+    if (map.lightingPreset === 'night') return 'night';
     if (
       map.lightingPreset === 'dusk' ||
       map.lightingPreset === 'coastal_night' ||
@@ -774,11 +775,15 @@ export class WorldScene extends Phaser.Scene {
     this.add.image(0, 0, groundKey).setOrigin(0).setDepth(1);
   }
 
-  private isClosedForTimePhase(closedDuringPhases?: Array<'afternoon' | 'golden_hour' | 'dusk'>): boolean {
+  private isClosedForTimePhase(closedDuringPhases?: TimeOfDay[]): boolean {
     if (!closedDuringPhases?.length) return false;
     const st = useGameStore.getState();
     if (closedDuringPhases.includes(st.timeOfDay)) return true;
-    if (closedDuringPhases.includes('dusk') && st.getLiveFacts()['prologue.stage'] === 'dusk_arrival') {
+    const stage = st.getLiveFacts()['prologue.stage'];
+    if (closedDuringPhases.includes('dusk') && stage === 'dusk_arrival') {
+      return true;
+    }
+    if (closedDuringPhases.includes('night') && stage === 'night_pursuit') {
       return true;
     }
     return false;
@@ -1511,8 +1516,9 @@ export class WorldScene extends Phaser.Scene {
     const pBody = this.player.body as Phaser.Physics.Arcade.Body | null;
     const pVx = pBody?.velocity.x ?? 0;
     const pVy = pBody?.velocity.y ?? 0;
+    const effectiveTime = this.resolveEffectiveTimeOfDay(this.mapDef, store.timeOfDay);
     this.lighting.update(time);
-    this.ambiance.update(time, delta, this.player.x, this.player.y);
+    this.ambiance.update(time, delta, this.player.x, this.player.y, effectiveTime);
     this.npcSystem.update(
       time,
       delta,
@@ -1536,7 +1542,7 @@ export class WorldScene extends Phaser.Scene {
       this.player.x,
       this.player.y,
       this.npcSystem.npcs,
-      this.resolveEffectiveTimeOfDay(this.mapDef, store.timeOfDay),
+      effectiveTime,
       locked || Boolean(store.examineNotice),
     );
 
@@ -1723,6 +1729,7 @@ export class WorldScene extends Phaser.Scene {
     if (this.portalCooldown <= 0) {
       const ptx = this.player.x / TILE_SIZE;
       const pty = this.player.y / TILE_SIZE;
+      const liveFacts = store.getLiveFacts();
       for (const portal of this.mapDef.portals) {
         if (
           ptx >= portal.tileX &&
@@ -1730,6 +1737,25 @@ export class WorldScene extends Phaser.Scene {
           pty >= portal.tileY &&
           pty <= portal.tileY + portal.tileH
         ) {
+          if (portal.blockedWhen && evaluateWhen(portal.blockedWhen, liveFacts)) {
+            this.portalCooldown = 900;
+            this.player.setVelocity(0, 0);
+            // Gently nudge player back inside the map boundary so they don't re-trigger immediately
+            const nudgeY =
+              portal.tileY <= 2 ? 14 : portal.tileY >= this.mapDef.height - 3 ? -14 : 0;
+            const nudgeX =
+              portal.tileX <= 2 ? 14 : portal.tileX >= this.mapDef.width - 3 ? -14 : 0;
+            this.player.setPosition(
+              Math.round(this.player.x + nudgeX),
+              Math.round(this.player.y + nudgeY),
+            );
+            audioSystem.playUiBlip();
+            store.showExamine(
+              this.tr(`map.${this.mapDef.id}.name`, this.mapDef.name),
+              this.tr(portal.blockedTextKey ?? 'passage.lockedDefault'),
+            );
+            return;
+          }
           if (portal.targetMapId && portal.targetSpawnId) {
             this.portalCooldown = 1000;
             this.transitionToMap(portal.targetMapId, portal.targetSpawnId);

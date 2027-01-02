@@ -83,18 +83,24 @@ export function HudOverlay() {
   const mapName = t(`map.${currentMapId}.name`, undefined, mapDef?.name ?? 'Alderbrook');
   const isSafeZone = Boolean(mapDef?.isSafeZone);
   const ambientLabel = mapDef?.isInterior
-    ? t('time.interior')
+    ? timeOfDay === 'night'
+      ? t('time.night')
+      : t('time.interior')
     : mapDef?.lightingPreset === 'coastal_day'
-      ? timeOfDay === 'dusk'
-        ? t('time.coastal_dusk')
-        : t('time.coastal_day')
+      ? timeOfDay === 'night'
+        ? t('time.coastal_night')
+        : timeOfDay === 'dusk'
+          ? t('time.coastal_dusk')
+          : t('time.coastal_day')
       : mapDef?.lightingPreset === 'coastal_night'
         ? t('time.coastal_night')
         : mapDef?.lightingPreset === 'cellar_undercroft'
           ? t('time.cellar_undercroft')
-          : mapDef?.lightingPreset === 'dusk'
-            ? t('time.vault')
-            : t(`time.${timeOfDay}`);
+          : mapDef?.lightingPreset === 'night'
+            ? t('time.night')
+            : mapDef?.lightingPreset === 'dusk'
+              ? t('time.vault')
+              : t(`time.${timeOfDay}`);
   const keepCanvasFocus = (e: React.MouseEvent<HTMLButtonElement>) => e.preventDefault();
 
   const trackedState = trackedQuestId ? quests[trackedQuestId] : undefined;
@@ -251,7 +257,7 @@ export function HudOverlay() {
             cycleTimeOfDay();
           }}
         >
-          [T] {timeOfDay === 'dusk' ? '☾' : '☀'} {t('hud.time')}
+          [T] {timeOfDay === 'dusk' || timeOfDay === 'night' ? '☾' : '☀'} {t('hud.time')}
         </button>
         <div className="hud-popover-anchor">
           <button
